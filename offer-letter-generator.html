@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Offer Letter Generator · Structure</title>
+<title>Offer &amp; Onboarding · structure</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-5 -5 29 32'%3E%3Crect x='-5' y='-5' width='29' height='32' rx='7' fill='%23F6F1E8'/%3E%3Crect x='0' y='0' width='19' height='5' rx='1.4' fill='%23292D30'/%3E%3Crect x='0' y='8.5' width='15' height='5' rx='1.4' fill='%23A33A32'/%3E%3Crect x='0' y='17' width='19' height='5' rx='1.4' fill='%23292D30'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -23250,6 +23250,24 @@ var __async = (__this, __arguments, generator) => {
   }
 
   @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } html { scroll-behavior: auto; } }
+  .plan-who { font-size: 15px; margin-bottom: 4px; }
+  .plan-phase { margin-top: 16px; }
+  .plan-phase h3 { font-size: 14px; font-weight: 600; margin-bottom: 6px; }
+  .plan-item { display: grid; grid-template-columns: 22px minmax(0,1fr) auto; gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); }
+  .plan-item.done input[type=text] { text-decoration: line-through; color: var(--text2); }
+  .plan-item input[type=text] { border: none; background: transparent; padding: 4px 0; font-size: 15px; }
+  .plan-x, .plan-add { border: 0; background: transparent; cursor: pointer; font-family: inherit; }
+  .plan-x { color: var(--text3); font-size: 16px; }
+  .plan-add { margin-top: 8px; font-weight: 600; font-size: 14px; color: var(--ink); }
+  #printMount { display: none; }
+  @media print {
+    body.printing-plan .progress-wrap,
+    body.printing-plan .main,
+    body.printing-plan .sc-bar,
+    body.printing-plan .sc-sub,
+    body.printing-plan .sc-brand { display: none !important; }
+    body.printing-plan #printMount { display: block !important; max-width: 720px; margin: 0 auto; padding: 12px 8px 24px; font-family: 'DM Sans', Arial, sans-serif; color: #292D30; }
+  }
 </style>
 </head>
 <body>
@@ -23271,6 +23289,8 @@ var __async = (__this, __arguments, generator) => {
     <div class="step-node" id="sn3" onclick="jump(3)" title="Terms">4</div>
     <div class="step-spacer"></div>
     <div class="step-node" id="sn4" onclick="jump(4)" title="Generate">5</div>
+    <div class="step-spacer"></div>
+    <div class="step-node" id="sn5" onclick="jump(5)" title="First 90 days">6</div>
   </div>
 </div>
 
@@ -23280,15 +23300,15 @@ var __async = (__this, __arguments, generator) => {
 <div class="screen active" id="s-intro">
   <div style="text-align:center;padding:10px 0 40px;max-width:520px;margin:0 auto">
     <div class="eyebrow">Owner tool · HR &amp; people</div>
-    <h1 class="intro-title">Offer Letter<br><em>Generator</em></h1>
-    <p style="font-size:16px;color:var(--text2);line-height:1.5;margin-bottom:32px">Fill in the details. Download a professional, ready-to-sign Word document in under 5 minutes.</p>
+    <h1 class="intro-title">Offer <em>&amp;</em><br>Onboarding</h1>
+    <p style="font-size:16px;color:var(--text2);line-height:1.5;margin-bottom:32px">Write the offer, download the letter, then build the first 90 days for the same person.</p>
     <button class="btn-primary" onclick="startTool()" style="font-size:16px;padding:14px 32px">Get started &rarr;</button>
   </div>
 </div>
 
 <!-- STEP 1: COMPANY -->
 <div class="screen" id="s0">
-  <div class="eyebrow">Step 1 of 5 · Company</div>
+  <div class="eyebrow">Step 1 of 6 · Company</div>
   <h2 class="screen-title">Your<br><em>company.</em></h2>
   <p class="screen-sub">This appears in the header and footer of the offer letter. <span style="color:var(--accent)">*</span> Required fields.</p>
 
@@ -23331,7 +23351,7 @@ var __async = (__this, __arguments, generator) => {
 
 <!-- STEP 2: EMPLOYEE -->
 <div class="screen" id="s1">
-  <div class="eyebrow">Step 2 of 5 · Employee</div>
+  <div class="eyebrow">Step 2 of 6 · Employee</div>
   <h2 class="screen-title">Who you're<br><em>hiring.</em></h2>
   <p class="screen-sub">Personal details that appear in the letter salutation and body.</p>
 
@@ -23360,7 +23380,7 @@ var __async = (__this, __arguments, generator) => {
 
 <!-- STEP 3: ROLE & PAY -->
 <div class="screen" id="s2">
-  <div class="eyebrow">Step 3 of 5 · Role &amp; pay</div>
+  <div class="eyebrow">Step 3 of 6 · Role &amp; pay</div>
   <h2 class="screen-title">The role<br>and <em>compensation.</em></h2>
   <p class="screen-sub">Everything about what they'll do and what they'll earn.</p>
 
@@ -23461,7 +23481,7 @@ var __async = (__this, __arguments, generator) => {
 
 <!-- STEP 4: TERMS -->
 <div class="screen" id="s3">
-  <div class="eyebrow">Step 4 of 5 · Terms</div>
+  <div class="eyebrow">Step 4 of 6 · Terms</div>
   <h2 class="screen-title">Benefits<br>and <em>terms.</em></h2>
   <p class="screen-sub">Standard language is prefilled. Adjust the dropdowns or edit the text directly. Uncheck any section to exclude it from the letter.</p>
 
@@ -23696,7 +23716,7 @@ var __async = (__this, __arguments, generator) => {
 
 <!-- STEP 5: GENERATE -->
 <div class="screen" id="s4">
-  <div class="eyebrow">Step 5 of 5 · Generate</div>
+  <div class="eyebrow">Step 5 of 6 · Generate</div>
   <h2 class="screen-title">Review and<br><em>download.</em></h2>
   <p class="screen-sub">Preview the letter, then download your Word document ready to send.</p>
 
@@ -23716,6 +23736,7 @@ var __async = (__this, __arguments, generator) => {
   <div class="btn-row" style="padding-top:0;border-top:none;margin-top:0">
     <button class="btn-secondary" onclick="goTo(3)">&larr; Back</button>
     <div class="sp"></div>
+    <button class="btn-secondary" onclick="goTo(5)">First 90 days &rarr;</button>
     <button class="btn-primary" id="generateBtn" onclick="generateLetter()">
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
       Generate Word document
@@ -23732,6 +23753,7 @@ var __async = (__this, __arguments, generator) => {
     <p>The Word document has been downloaded. Open it in Microsoft Word or Google Docs, review, and send.</p>
     <div style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap">
       <button class="btn-primary" style="font-size:14px;padding:10px 18px" onclick="generateLetter()">Download again</button>
+      <button class="btn-secondary" style="font-size:14px;padding:10px 18px" onclick="goTo(5)">First 90 days</button>
       <button class="btn-secondary" style="font-size:14px;padding:10px 18px" onclick="restart()">New offer letter</button>
     </div>
   </div>
@@ -23745,6 +23767,27 @@ var __async = (__this, __arguments, generator) => {
     <button class="btn-restart" onclick="restart()">&#8635; Start over</button>
   </div>
 </div>
+
+<!-- STEP 6: FIRST 90 DAYS -->
+<div class="screen" id="s5">
+  <div class="eyebrow">Step 6 of 6 · First 90 days</div>
+  <h2 class="screen-title">The first<br><em>90 days.</em></h2>
+  <p class="screen-sub">This is the same person and role as the letter. Check a line when it is done, then print it for the manager.</p>
+
+  <div class="card">
+    <div class="plan-who" id="planWho"></div>
+    <div class="field" style="margin-top:12px"><label for="planRoleNote">What this role owns</label><textarea id="planRoleNote" placeholder="The outcomes this person is here to deliver."></textarea></div>
+  </div>
+  <div class="card">
+    <div id="planList"></div>
+  </div>
+  <div class="btn-row">
+    <button class="btn-secondary" onclick="goTo(4)">&larr; Back</button>
+    <div class="sp"></div>
+    <button class="btn-primary" onclick="printPlan()">Print or save as PDF</button>
+  </div>
+</div>
+<div id="printMount"></div>
 
 </div><!-- /main -->
 
@@ -23769,20 +23812,21 @@ function goTo(n) {
   updateProgress(n);
   if(n===3) initTerms();
   if(n===4) buildSummary();
+  if(n===5) renderPlan();
   window.scrollTo({top:0,behavior:'smooth'});
 }
 
 function jump(n) { if(n <= currentStep || currentStep >= 0) goTo(n); }
 
 function updateProgress(n) {
-  for(var i=0;i<=4;i++){
+  for(var i=0;i<=5;i++){
     var nd = document.getElementById('sn'+i);
     if(!nd) continue;
     nd.classList.remove('active','done');
     if(i===n) nd.classList.add('active');
     else if(i<n) nd.classList.add('done');
   }
-  document.getElementById('progressFill').style.width = (n/4*100)+'%';
+  document.getElementById('progressFill').style.width = (n/5*100)+'%';
 }
 
 function restart() {
@@ -23798,6 +23842,112 @@ function restart() {
   document.querySelectorAll('.screen').forEach(function(s){s.classList.remove('active');});
   document.getElementById('s-intro').classList.add('active');
   currentStep = -1;
+  planItems = starterPlan();
+  var note = document.getElementById('planRoleNote');
+  if (note) note.value = '';
+}
+
+var PLAN_PHASES = ['Before day one', 'First day', 'First week', 'First 30 days', 'First 90 days'];
+function starterPlan() {
+  return [
+    ['Before day one', 'Send the offer, the start date, and the start time in writing.'],
+    ['Before day one', 'Tell the team who is joining and what the role owns.'],
+    ['Before day one', 'Prepare the workspace, the logins, and the tools.'],
+    ['Before day one', 'Share the handbook.'],
+    ['First day', 'Walk the workplace and introduce the people they will work with.'],
+    ['First day', 'Review the role: what they own, who they ask, and what done looks like.'],
+    ['First day', 'Confirm hours and the first-week plan.'],
+    ['First week', 'Shadow the work this role owns.'],
+    ['First week', 'Give them one real task and review it together.'],
+    ['First week', 'Name the outcome for the first 30 days.'],
+    ['First 30 days', 'They run the core work, with a check-in.'],
+    ['First 30 days', 'Write down what is clear and what is not.'],
+    ['First 90 days', 'They own the role without a daily check.'],
+    ['First 90 days', 'Have a short conversation: is the work clear, and is the role a fit?']
+  ].map(function (row, i) { return { id: 'item_' + i, phase: row[0], text: row[1], done: false }; });
+}
+var planItems = starterPlan();
+
+function planPerson() {
+  return {
+    name: [v('empFirst'), v('empLast')].filter(Boolean).join(' '),
+    role: v('jobTitle'),
+    department: v('dept'),
+    manager: v('reportsTo'),
+    startDate: v('startDate')
+  };
+}
+
+function renderPlan() {
+  var who = planPerson();
+  var bits = [who.name, who.role, who.department, who.manager ? 'Manager: ' + who.manager : '', who.startDate ? 'Start: ' + who.startDate : ''].filter(Boolean);
+  var hostWho = document.getElementById('planWho');
+  if (hostWho) hostWho.textContent = bits.join(' · ') || 'Add the employee and the role on the earlier steps.';
+  var note = document.getElementById('planRoleNote');
+  if (note && !note.value.trim()) {
+    var lines = getListRows('respList');
+    var purpose = v('roleDesc');
+    note.value = [purpose].concat(lines).filter(Boolean).join('\n');
+  }
+  var host = document.getElementById('planList');
+  if (!host) return;
+  host.innerHTML = '';
+  PLAN_PHASES.forEach(function (phase) {
+    var block = document.createElement('div');
+    block.className = 'plan-phase';
+    var title = document.createElement('h3');
+    title.textContent = phase;
+    block.appendChild(title);
+    planItems.forEach(function (item, index) {
+      if (item.phase !== phase) return;
+      var row = document.createElement('div');
+      row.className = 'plan-item' + (item.done ? ' done' : '');
+      row.innerHTML = '<input type="checkbox" aria-label="Done"><input type="text" aria-label="Plan item"><button type="button" class="plan-x" aria-label="Remove">×</button>';
+      var box = row.querySelector('input[type="checkbox"]');
+      var field = row.querySelector('input[type="text"]');
+      box.checked = !!item.done;
+      field.value = item.text;
+      box.onchange = function () { item.done = box.checked; row.classList.toggle('done', item.done); };
+      field.oninput = function () { item.text = field.value; };
+      row.querySelector('.plan-x').onclick = function () { planItems.splice(index, 1); renderPlan(); };
+      block.appendChild(row);
+    });
+    var add = document.createElement('button');
+    add.type = 'button';
+    add.className = 'plan-add';
+    add.textContent = '+ Add a line';
+    add.onclick = function () {
+      planItems.push({ id: 'item_' + Date.now(), phase: phase, text: '', done: false });
+      renderPlan();
+    };
+    block.appendChild(add);
+    host.appendChild(block);
+  });
+}
+
+function printPlan() {
+  renderPlan();
+  var who = planPerson();
+  var head = window.StructureCompany ? StructureCompany.letterheadHtml() : '';
+  var html = head + '<h1 style="font-size:28px;font-weight:500;letter-spacing:-0.03em;margin:0 0 8px">First 90 days</h1>';
+  html += '<p style="margin:0 0 16px;color:#6B6560">' + esc([who.name, who.role, who.department, who.manager ? 'Manager: ' + who.manager : '', who.startDate ? 'Start: ' + who.startDate : ''].filter(Boolean).join(' · ')) + '</p>';
+  var note = v('planRoleNote');
+  if (note) html += '<h2 style="font-size:16px;margin:16px 0 6px">What this role owns</h2><p>' + esc(note).replace(/\n/g, '<br>') + '</p>';
+  PLAN_PHASES.forEach(function (phase) {
+    var lines = planItems.filter(function (item) { return item.phase === phase && item.text.trim(); });
+    if (!lines.length) return;
+    html += '<h2 style="font-size:16px;margin:16px 0 6px">' + esc(phase) + '</h2><ul style="margin:0 0 8px 18px">';
+    lines.forEach(function (item) { html += '<li>' + (item.done ? 'Done. ' : '') + esc(item.text) + '</li>'; });
+    html += '</ul>';
+  });
+  var mount = document.getElementById('printMount');
+  mount.innerHTML = html;
+  var prev = document.title;
+  document.title = 'First 90 days · ' + (who.name || who.role || 'Role');
+  document.body.classList.add('printing-plan');
+  window.print();
+  document.body.classList.remove('printing-plan');
+  document.title = prev;
 }
 
 /* ===== LOGO ===== */
@@ -24064,7 +24214,7 @@ async function generateLetter() {
   document.getElementById('generateBtn').disabled = true;
 
   try {
-    var data = collectData();
+    var data = withLetterhead(collectData());
     if(!data.empFirst && !data.empLast) throw new Error('Please enter the employee name in Step 2.');
     if(!data.jobTitle) throw new Error('Please enter a job title in Step 3.');
     if(!data.companyName) throw new Error('Please enter the company name in Step 1.');
@@ -24227,31 +24377,28 @@ async function buildDocx(data) {
   // Build content
   var children = [];
 
-  // --- LOGO ---
+  // Client letterhead: logo, legal name, contact line.
+  var letterName = data.legalName || data.companyName || '';
   if(data.logoDataUrl) {
     try {
       var base64 = data.logoDataUrl.split(',')[1];
       var binary = atob(base64);
       var bytes = new Uint8Array(binary.length);
       for(var i=0;i<binary.length;i++) bytes[i] = binary.charCodeAt(i);
-      var imgType = data.logoType.includes('png')?'png':data.logoType.includes('jpg')||data.logoType.includes('jpeg')?'jpg':'png';
+      var imgType = (data.logoType||'').indexOf('png')>=0 ? 'png' : 'jpg';
       children.push(new Paragraph({
-        spacing: { before: 0, after: 200 },
-        children: [new ImageRun({ data: bytes, transformation: { width: 140, height: 50 }, type: imgType })]
+        spacing: { before: 0, after: 80 },
+        children: [new ImageRun({ data: bytes, transformation: { width: 160, height: 56 }, type: imgType })]
       }));
-    } catch(e) { /* skip logo if error */ }
+    } catch(e) { /* name still prints below */ }
   }
-
-  // --- COMPANY HEADER (if no logo) ---
-  if(!data.logoDataUrl && data.companyName) {
+  if(letterName) {
     children.push(new Paragraph({
       spacing: { before: 0, after: 40 },
-      children: [new TextRun({ text: data.companyName.toUpperCase(), bold: true, size: 32, color: RED, font: 'Arial', characterSpacing: 80 })]
+      children: [new TextRun({ text: letterName, bold: true, size: 32, color: DARK, font: 'Arial' })]
     }));
   }
-
-  // Company address line
-  var addrParts = [data.companyAddress, data.companyPhone, data.companyEmail].filter(Boolean);
+  var addrParts = [data.companyAddress, data.companyPhone, data.companyEmail, data.companyWebsite].filter(Boolean);
   if(addrParts.length) {
     children.push(new Paragraph({
       spacing: { before: 0, after: 200 },
@@ -24533,7 +24680,16 @@ function fillOfferFrom(company, id) {
   (company.roster || []).forEach(function (person) { if (person.id === id) row = person; });
   var src = id === 'chosen' ? chosen : row;
   if (!src) return;
-  if (company.company && company.company.name) setOffer('companyName', company.company.name);
+  var brand = company.company || {};
+  if (brand.legalName || brand.name) setOffer('companyName', brand.legalName || brand.name);
+  setOffer('companyAddress', brand.address);
+  setOffer('companyPhone', brand.phone);
+  setOffer('companyEmail', brand.email);
+  setOffer('companyWebsite', brand.website);
+  if (brand.logo) {
+    logoDataUrl = brand.logo;
+    logoType = brand.logo.indexOf('image/png') === 5 ? 'image/png' : 'image/jpeg';
+  }
   var names = splitPersonName(src.name);
   setOffer('empFirst', names.first);
   setOffer('empLast', names.last);
@@ -24573,23 +24729,56 @@ function restoreOffer(saved) {
       inputs[inputs.length - 1].value = line;
     });
   }
+  if (saved.onboarding) {
+    if (saved.onboarding.roleNote) setOffer('planRoleNote', saved.onboarding.roleNote);
+    if (saved.onboarding.items && saved.onboarding.items.length) planItems = saved.onboarding.items;
+  }
   if (currentStep < 0) startTool();
+}
+
+function withLetterhead(data) {
+  var brand = window.StructureCompany && StructureCompany.branding ? StructureCompany.branding() : null;
+  if (!brand) return data;
+  data.legalName = brand.legalName || data.companyName || brand.name || '';
+  if (!data.companyName) data.companyName = brand.legalName || brand.name || '';
+  if (!data.companyAddress && brand.address) data.companyAddress = brand.address;
+  if (!data.companyPhone && brand.phone) data.companyPhone = brand.phone;
+  if (!data.companyEmail && brand.email) data.companyEmail = brand.email;
+  if (!data.companyWebsite && brand.website) data.companyWebsite = brand.website;
+  if (!data.logoDataUrl && brand.logo) {
+    data.logoDataUrl = brand.logo;
+    data.logoType = brand.logo.indexOf('image/png') === 5 ? 'image/png' : 'image/jpeg';
+  }
+  return data;
 }
 
 function offerFileData(company) {
   if (company && company.company && company.company.name && !v('companyName')) setOffer('companyName', company.company.name);
-  var data = collectData();
+  var data = withLetterhead(collectData());
   if (data.logoDataUrl && data.logoDataUrl.length > 180000) {
     data.logoDataUrl = '';
     data.logoOmitted = true;
   }
+  if (company && company.company) {
+    if (data.companyName && !company.company.legalName) company.company.legalName = data.companyName;
+    if (data.companyAddress && !company.company.address) company.company.address = data.companyAddress;
+    if (data.companyPhone && !company.company.phone) company.company.phone = data.companyPhone;
+    if (data.companyEmail && !company.company.email) company.company.email = data.companyEmail;
+    if (data.companyWebsite && !company.company.website) company.company.website = data.companyWebsite;
+    if (data.logoDataUrl && !company.company.logo) company.company.logo = data.logoDataUrl;
+  }
+  data.onboarding = {
+    roleNote: v('planRoleNote'),
+    items: planItems
+  };
+  delete data.logoDataUrl;
   return data;
 }
 
 if (window.StructureCompany) {
   StructureCompany.mount({
     tool: 'offer',
-    title: 'Offer Letter',
+    title: 'Offer & Onboarding',
     useLabel: 'Fill the letter',
     choices: function (company) {
       var list = [];
@@ -24603,6 +24792,16 @@ if (window.StructureCompany) {
     },
     onUse: fillOfferFrom,
     onFile: function (company) {
+      var brand = company.company || {};
+      if (!v('companyName')) setOffer('companyName', brand.legalName || brand.name || '');
+      if (!v('companyAddress')) setOffer('companyAddress', brand.address || '');
+      if (!v('companyPhone')) setOffer('companyPhone', brand.phone || '');
+      if (!v('companyEmail')) setOffer('companyEmail', brand.email || '');
+      if (!v('companyWebsite')) setOffer('companyWebsite', brand.website || '');
+      if (!logoDataUrl && brand.logo) {
+        logoDataUrl = brand.logo;
+        logoType = brand.logo.indexOf('image/png') === 5 ? 'image/png' : 'image/jpeg';
+      }
       var saved = company.tools && company.tools.offer;
       if (saved && (saved.empFirst || saved.jobTitle || saved.companyName) && !v('empFirst') && !v('jobTitle')) restoreOffer(saved);
     },
