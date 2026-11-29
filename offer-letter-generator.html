@@ -23267,7 +23267,15 @@ var __async = (__this, __arguments, generator) => {
     body.printing-plan .sc-bar,
     body.printing-plan .sc-sub,
     body.printing-plan .sc-brand { display: none !important; }
-    body.printing-plan #printMount { display: block !important; max-width: 720px; margin: 0 auto; padding: 12px 8px 24px; font-family: 'DM Sans', Arial, sans-serif; color: #292D30; }
+    body.printing-plan #printMount { display: block !important; max-width: none; margin: 0; padding: 0; font-family: 'DM Sans', Arial, sans-serif; color: #292D30; font-size: 11pt; line-height: 1.5; }
+    body.printing-plan #printMount h1 { font-size: 28pt; font-weight: 500; letter-spacing: -0.03em; margin: 8px 0 6px; }
+    body.printing-plan #printMount h2 { font-size: 14pt; font-weight: 600; margin: 18px 0 6px; break-after: avoid; }
+    body.printing-plan #printMount p { margin: 0 0 8px; orphans: 3; widows: 3; }
+    body.printing-plan #printMount ul { margin: 4px 0 10px 1.15em; }
+    body.printing-plan #printMount table { width: 100%; border-collapse: collapse; margin: 6px 0 12px; font-size: 10.5pt; }
+    body.printing-plan #printMount th, body.printing-plan #printMount td { text-align: left; padding: 5px 8px; border-bottom: 1px solid #E3D9CA; }
+    body.printing-plan #printMount th { font-size: 8.5pt; letter-spacing: 0.06em; text-transform: uppercase; color: #6B6560; font-weight: 600; }
+    body.printing-plan #printMount .doc-logo { display: block; max-height: 52px; max-width: 180px; margin: 0 0 16px; }
   }
 </style>
 </head>
@@ -23782,6 +23790,7 @@ var __async = (__this, __arguments, generator) => {
   </div>
 </div>
 </div><!-- /main -->
+<style id="planPageCss"></style>
 <div id="printMount"></div>
 
 <script src="structure-company.js"></script>
@@ -24033,38 +24042,80 @@ function renderPlan() {
   decision.appendChild(extend);
 }
 
+function cssString(value) { return String(value || '').replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\n/g, ' '); }
+function headerLogo(src) {
+  return new Promise(function (resolve) {
+    if (!src || src.indexOf('data:image/') !== 0) { resolve(''); return; }
+    var img = new Image();
+    img.onload = function () {
+      var height = 20;
+      var width = Math.max(1, Math.round(img.width * (height / img.height)));
+      if (width > 110) { width = 110; height = Math.max(1, Math.round(img.height * (110 / img.width))); }
+      var canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      canvas.getContext('2d').drawImage(img, 0, 0, width, height);
+      resolve(canvas.toDataURL('image/png'));
+    };
+    img.onerror = function () { resolve(''); };
+    img.src = src;
+  });
+}
 function printPlan() {
   renderPlan();
   var who = planPerson();
-  var head = window.StructureCompany ? StructureCompany.letterheadHtml() : '';
-  var html = head + '<h1 style="font-size:28px;font-weight:500;margin:0 0 8px">30 / 60 / 90 day plan</h1>';
-  html += '<p>This is a management template, not legal advice. Completing it does not change at-will employment and does not delay leave the law requires.</p>';
-  html += '<p>' + esc([who.name, who.role, who.manager ? 'Supervisor: ' + who.manager : '', who.startDate ? 'Start: ' + who.startDate : ''].filter(Boolean).join(' · ')) + '</p>';
-  function list(title, items) {
-    html += '<h2 style="font-size:16px;margin:16px 0 6px">' + esc(title) + '</h2><ul style="margin:0 0 8px 18px">';
-    items.forEach(function (item) { if (item.text && item.text.trim()) html += '<li>' + (item.done ? 'Done. ' : '') + esc(item.text) + '</li>'; });
+  var brand = window.StructureCompany ? StructureCompany.branding() : {};
+  var company = brand.legalName || brand.name || 'the company';
+  headerLogo(brand.logo).then(function (tiny) {
+    var left = tiny ? 'url("' + tiny + '") "   ' + cssString(company) + '"' : '"' + cssString(company) + '"';
+    document.getElementById('planPageCss').textContent = '@page { size: letter; margin: 0.92in 0.9in 0.85in;'
+      + '@top-left { content: ' + left + '; font-family: "DM Sans", Arial, sans-serif; font-size: 9pt; color: #6B6560; }'
+      + '@top-right { content: "30 / 60 / 90"; font-family: "DM Sans", Arial, sans-serif; font-size: 9pt; color: #6B6560; }'
+      + '@bottom-left { content: "Confidential, for employees of ' + cssString(company) + '"; font-family: "DM Sans", Arial, sans-serif; font-size: 8pt; color: #6B6560; }'
+      + '@bottom-right { content: counter(page); font-family: "DM Sans", Arial, sans-serif; font-size: 9pt; color: #292D30; } }'
+      + '@page :first { @top-left { content: none; } @top-right { content: none; } }';
+    var html = '';
+    if (brand.logo) html += '<img class="doc-logo" src="' + brand.logo + '" alt="">';
+    html += '<h1>30 / 60 / 90 day plan</h1>';
+    html += '<p>' + esc([who.name, who.role, who.manager ? 'Supervisor: ' + who.manager : '', who.startDate ? 'Start: ' + who.startDate : ''].filter(Boolean).join(' · ')) + '</p>';
+    html += '<p>This is a management template, not legal advice. Completing it does not change at-will employment and does not delay leave the law requires.</p>';
+    function list(title, items) {
+      html += '<h2>' + esc(title) + '</h2><ul>';
+      items.forEach(function (item) { if (item.text && item.text.trim()) html += '<li>' + (item.done ? 'Done. ' : '') + esc(item.text) + '</li>'; });
+      html += '</ul>';
+    }
+    list('1. Before the start date', plan90.before);
+    var stageNo = 2;
+    ['d30','d60','d90'].forEach(function (key) {
+      var stage = plan90.stages[key];
+      list(stageNo + '. ' + stage.title, stage.training);
+      stageNo += 1;
+      var goals = stage.goals.filter(function (goal) { return goal && goal.trim(); });
+      if (goals.length) html += '<p><strong>Goals. </strong>' + esc(goals.join(' · ')) + '</p>';
+      html += '<table><thead><tr><th>Area</th><th>Rating</th></tr></thead><tbody>';
+      RATE_AREAS.forEach(function (area) {
+        html += '<tr><td>' + esc(area[1]) + '</td><td>' + esc(plan90.ratings[key][area[0]] || '') + '</td></tr>';
+      });
+      html += '</tbody></table>';
+    });
+    html += '<h2>5. Check-in questions</h2><p><strong>For the employee</strong></p><ul>';
+    CHECK_EMP.forEach(function (item) { html += '<li>' + esc(item) + '</li>'; });
+    html += '</ul><p><strong>For the supervisor</strong></p><ul>';
+    CHECK_SUP.forEach(function (item) { html += '<li>' + esc(item) + '</li>'; });
     html += '</ul>';
-  }
-  list('Before the start date', plan90.before);
-  ['d30','d60','d90'].forEach(function (key) {
-    var stage = plan90.stages[key];
-    list(stage.title, stage.training);
-    html += '<p>' + esc(stage.goals.filter(Boolean).join(' · ')) + '</p>';
-    html += '<p>Rating: ' + esc(RATE_AREAS.map(function (area) { return plan90.ratings[key][area[0]] ? area[1] + ' ' + plan90.ratings[key][area[0]] : ''; }).filter(Boolean).join('; ')) + '</p>';
+    var labels = { pass: 'Pass', extend: 'Extend', part: 'Part ways' };
+    html += '<h2>6. Decision at 90 days</h2><p>' + esc(labels[plan90.decision] || 'Not chosen') + (plan90.extendDate ? '. Next review: ' + esc(plan90.extendDate) : '') + '</p>';
+    if (plan90.decisionNote) html += '<p>' + esc(plan90.decisionNote) + '</p>';
+    document.getElementById('printMount').innerHTML = html;
+    var prev = document.title;
+    document.title = '30 / 60 / 90 · ' + (who.name || who.role || 'Role');
+    document.body.classList.add('printing-plan');
+    window.print();
+    setTimeout(function () {
+      document.body.classList.remove('printing-plan');
+      document.title = prev;
+    }, 1500);
   });
-  var labels = { pass: 'Pass', extend: 'Extend', part: 'Part ways' };
-  html += '<h2 style="font-size:16px">Decision at 90 days</h2><p>' + esc(labels[plan90.decision] || 'Not chosen') + (plan90.extendDate ? '. Next review: ' + esc(plan90.extendDate) : '') + '</p>';
-  if (plan90.decisionNote) html += '<p>' + esc(plan90.decisionNote) + '</p>';
-  var mount = document.getElementById('printMount');
-  mount.innerHTML = html;
-  var prev = document.title;
-  document.title = '30 / 60 / 90 · ' + (who.name || who.role || 'Role');
-  document.body.classList.add('printing-plan');
-  window.print();
-  setTimeout(function () {
-    document.body.classList.remove('printing-plan');
-    document.title = prev;
-  }, 1500);
 }
 
 /* ===== LOGO ===== */
@@ -24419,7 +24470,8 @@ async function buildDocx(data) {
 
   var {
     Document, Packer, Paragraph, TextRun, ImageRun,
-    AlignmentType, BorderStyle, WidthType, LevelFormat
+    AlignmentType, BorderStyle, WidthType, LevelFormat,
+    Header, Footer, PageNumber, TabStopType
   } = lib;
 
   var empFullName = (data.empFirst+' '+data.empLast).trim();
@@ -24439,8 +24491,8 @@ async function buildDocx(data) {
   function sectionHead(text) {
     return new Paragraph({
       spacing: { before: 280, after: 80 },
-      border: { bottom: { style: BorderStyle.SINGLE, size: 6, color: RED, space: 4 } },
-      children: [new TextRun({ text: text.toUpperCase(), bold: true, size: 20, color: RED, font: 'Arial', characterSpacing: 40 })]
+      border: { bottom: { style: BorderStyle.SINGLE, size: 6, color: DARK, space: 4 } },
+      children: [new TextRun({ text: text.toUpperCase(), bold: true, size: 20, color: DARK, font: 'Arial', characterSpacing: 40 })]
     });
   }
 
@@ -24490,6 +24542,19 @@ async function buildDocx(data) {
       ]
     });
   }
+  function offerFooter(name) {
+    return new Footer({
+      children: [new Paragraph({
+        tabStops: [{ type: TabStopType.RIGHT, position: 10080 }],
+        border: { top: { style: BorderStyle.SINGLE, size: 6, color: 'E3D9CA', space: 6 } },
+        children: [
+          new TextRun({ text: 'Confidential, for employees of ' + (name || 'the company'), font: 'Arial', size: 16, color: '6B6560' }),
+          new TextRun({ text: '\t', font: 'Arial', size: 16 }),
+          new TextRun({ children: [PageNumber.CURRENT], font: 'Arial', size: 16, color: '292D30' })
+        ]
+      })]
+    });
+  }
 
   // Build content
   var children = [];
@@ -24526,7 +24591,7 @@ async function buildDocx(data) {
   // Divider
   children.push(new Paragraph({
     spacing: { before: 0, after: 240 },
-    border: { bottom: { style: BorderStyle.SINGLE, size: 8, color: RED, space: 4 } },
+    border: { bottom: { style: BorderStyle.SINGLE, size: 8, color: DARK, space: 4 } },
     children: [new TextRun('')]
   }));
 
@@ -24734,7 +24799,7 @@ async function buildDocx(data) {
   }));
   children.push(new Paragraph({
     spacing: { before: 0, after: 160 },
-    children: [new TextRun({ text: 'CANDIDATE ACCEPTANCE', bold: true, size: 20, color: RED, font: 'Arial', characterSpacing: 60 })]
+    children: [new TextRun({ text: 'CANDIDATE ACCEPTANCE', bold: true, size: 20, color: DARK, font: 'Arial', characterSpacing: 60 })]
   }));
   children.push(new Paragraph({
     spacing: { before: 0, after: 160 },
@@ -24760,10 +24825,28 @@ async function buildDocx(data) {
     },
     sections: [{
       properties: {
+        titlePage: true,
         page: {
           size: { width: 12240, height: 15840 },
-          margin: { top: 1440, right: 1440, bottom: 1440, left: 1440 }
+          margin: { top: 1220, right: 1080, bottom: 1080, left: 1080, header: 560, footer: 560 }
         }
+      },
+      headers: {
+        first: new Header({ children: [new Paragraph({ children: [new TextRun('')] })] }),
+        default: new Header({
+          children: [new Paragraph({
+            tabStops: [{ type: TabStopType.RIGHT, position: 10080 }],
+            border: { bottom: { style: BorderStyle.SINGLE, size: 6, color: 'E3D9CA', space: 4 } },
+            children: [
+              new TextRun({ text: letterName || 'Offer of employment', font: 'Arial', size: 16, color: '6B6560' }),
+              new TextRun({ text: '\tOffer of employment', font: 'Arial', size: 16, color: '6B6560' })
+            ]
+          })]
+        })
+      },
+      footers: {
+        first: offerFooter(letterName),
+        default: offerFooter(letterName)
       },
       children: children
     }]

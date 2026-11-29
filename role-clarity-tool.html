@@ -234,6 +234,21 @@
   .remove-btn:hover { color: var(--text); }
   .btn-restart { display: inline-flex; align-items: center; gap: 7px; font-size: 14px; font-weight: 500; color: var(--text2); background: none; border: none; cursor: pointer; font-family: 'DM Sans', sans-serif; margin-top: 32px; transition: color 200ms var(--ease); }
   .btn-restart:hover { color: var(--text); }
+  .change-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .review-row { padding: 10px 0; border-bottom: 1px solid var(--border); }
+  .review-row.changed { background: #F5EAD6; margin: 0 -8px; padding: 10px 8px; border-radius: 8px; }
+  #reviewPrint { display: none; }
+  #reviewPrint h1 { font-size: 26pt; font-weight: 500; letter-spacing: -0.03em; margin: 8px 0; }
+  #reviewPrint h2 { font-size: 14pt; font-weight: 600; margin: 16px 0 6px; break-after: avoid; }
+  #reviewPrint p, #reviewPrint li { margin: 0 0 6px; orphans: 3; widows: 3; }
+  #reviewPrint ul { margin: 4px 0 10px 1.15em; }
+  #reviewPrint table { width: 100%; border-collapse: collapse; margin: 6px 0 12px; }
+  #reviewPrint th, #reviewPrint td { text-align: left; padding: 6px 8px; border-bottom: 1px solid #E3D9CA; vertical-align: top; }
+  #reviewPrint tr.changed td { background: #F5EAD6; }
+  #reviewPrint .doc-logo { display: block; max-height: 52px; max-width: 180px; margin: 0 0 14px; }
+  #reviewPrint .sig { display: grid; grid-template-columns: 1.4fr 0.8fr; gap: 22px 28px; margin-top: 16px; break-inside: avoid; }
+  #reviewPrint .sig label { display: block; font-size: 8.5pt; letter-spacing: 0.08em; text-transform: uppercase; color: #6B6560; }
+  #reviewPrint .sig .line { border-bottom: 1px solid #292D30; height: 32px; }
 
   hr.div { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
 
@@ -251,7 +266,14 @@
     .site-header, .progress-wrap, .btn-row, .btn-restart, .add-link, .remove-btn, .analysis-loading, input, select, textarea, button { display: none !important; }
     .main { max-width: 100% !important; padding: 0 !important; }
     .screen { display: block !important; page-break-inside: avoid; }
-    #s-preintro { display: none !important; }
+    #s-preintro, #s-review { display: none !important; }
+    body.printing-review .site-header,
+    body.printing-review .progress-wrap,
+    body.printing-review .main,
+    body.printing-review .sc-bar,
+    body.printing-review .sc-sub,
+    body.printing-review .sc-brand { display: none !important; }
+    body.printing-review #reviewPrint { display: block !important; color: #292D30; font-family: 'DM Sans', Arial, sans-serif; font-size: 11pt; line-height: 1.5; }
     .screen-title { font-size: 18pt !important; color: #292D30 !important; }
     .screen-title em { color: #292D30 !important; }
     .eyebrow { color: #6B6560 !important; font-size: 9pt !important; }
@@ -337,8 +359,11 @@
       <div class="eyebrow" style="text-align:center">Owner tool · Operations &amp; HR</div>
       <h1 class="intro-title">The <em>Role Clarity</em><br>Tool</h1>
       <p style="font-size:16px;color:var(--text2);line-height:1.5;max-width:440px;margin:0 auto 24px">Before you reorganize anything, get clear on what's actually happening and why.</p>
-      <button class="btn-primary" onclick="startTool()" style="font-size:15px;padding:13px 28px">I'm ready &rarr;</button>
-      <div style="font-size:13px;color:var(--text3);margin-top:12px">or keep reading below</div>
+      <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
+        <button class="btn-primary" onclick="startTool()" style="font-size:15px;padding:13px 28px">Clarify a role</button>
+        <button class="btn-secondary" onclick="startReview()" style="font-size:15px;padding:13px 22px">Role review</button>
+      </div>
+      <div style="font-size:13px;color:var(--text3);margin-top:12px">Role review is the sit-down after the new org is drawn. Or keep reading below.</div>
     </div>
 
     <div style="margin-bottom:24px">
@@ -380,7 +405,10 @@
     </div>
 
     <div style="text-align:center">
-      <button class="btn-primary" onclick="startTool()" style="font-size:15px;padding:13px 28px">I'm ready &rarr;</button>
+      <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
+        <button class="btn-primary" onclick="startTool()" style="font-size:15px;padding:13px 28px">Clarify a role</button>
+        <button class="btn-secondary" onclick="startReview()" style="font-size:15px;padding:13px 22px">Role review</button>
+      </div>
     </div>
   </div>
 </div>
@@ -589,7 +617,27 @@
   </div>
 </div>
 
+<div class="screen" id="s-review">
+  <div class="eyebrow">Sit-down · After a reorganization</div>
+  <h2 class="screen-title">Role review</h2>
+  <p class="screen-sub">Choose the person. Their new role and work come from the future org in the company file. Walk the page together, mark what changed, and leave with next steps.</p>
+  <div class="card">
+    <div class="field"><label for="reviewPerson">Person</label>
+      <select id="reviewPerson"><option value="">Choose someone from the company file</option></select>
+    </div>
+    <div id="reviewWho" style="font-size:14px;color:var(--text2)"></div>
+  </div>
+  <div id="reviewBody"></div>
+  <div class="btn-row">
+    <button class="btn-secondary" type="button" onclick="backToIntro()">Back</button>
+    <div class="sp"></div>
+    <button class="btn-primary" type="button" onclick="printReview()">Print the review</button>
+  </div>
+</div>
+
 </div><!-- /main -->
+<style id="reviewPageCss"></style>
+<div id="reviewPrint"></div>
 
 <script src="structure-company.js"></script>
 <script>
@@ -1083,8 +1131,336 @@ function restoreRole(saved) {
   goTo(0);
 }
 
+var reviewMode = false;
+var savedReviews = {};
+var review = blankReview();
+
+function blankReview() {
+  return {
+    personId: '', name: '', oldRole: '', role: '', manager: '', purpose: '',
+    responsibilities: [{ text: '' }],
+    daily: [{ text: '' }],
+    weekly: [{ text: '' }],
+    expectations: [{ text: '' }],
+    changes: [{ item: '', before: '', now: '' }],
+    questions: '',
+    steps: [{ text: '' }],
+    employeeDate: '',
+    managerDate: ''
+  };
+}
+function startReview() {
+  reviewMode = true;
+  document.getElementById('progressWrap').style.display = 'none';
+  document.querySelectorAll('.screen').forEach(function (screen) { screen.classList.remove('active'); });
+  document.getElementById('s-review').classList.add('active');
+  fillReviewPeople();
+  renderReview();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+function backToIntro() {
+  reviewMode = false;
+  document.querySelectorAll('.screen').forEach(function (screen) { screen.classList.remove('active'); });
+  document.getElementById('s-preintro').classList.add('active');
+}
+function activeCompany() {
+  return companyApi && companyApi.get ? companyApi.get() : null;
+}
+function currentActs(company, personId) {
+  var rows = [];
+  (company.activities || []).forEach(function (act) {
+    (act.assignments || []).forEach(function (row) {
+      if (row.personId === personId) rows.push({ name: act.name, pct: row.pct || 0 });
+    });
+  });
+  return rows;
+}
+function futureSeat(company, personId) {
+  var found = null;
+  (company.seats || []).forEach(function (seat) {
+    if (seat.personId === personId) found = seat;
+  });
+  return found;
+}
+function diffChanges(oldActs, nowActs, oldRole, newRole) {
+  var rows = [];
+  if (oldRole && newRole && oldRole !== newRole) rows.push({ item: 'Role', before: oldRole, now: newRole });
+  var oldBy = {};
+  var nowBy = {};
+  oldActs.forEach(function (act) { oldBy[String(act.name).toLowerCase()] = act; });
+  nowActs.forEach(function (act) { nowBy[String(act.name).toLowerCase()] = act; });
+  var names = [];
+  oldActs.concat(nowActs).forEach(function (act) { if (names.indexOf(act.name) < 0) names.push(act.name); });
+  names.forEach(function (name) {
+    var oldItem = oldBy[name.toLowerCase()];
+    var nowItem = nowBy[name.toLowerCase()];
+    var before = oldItem ? name + (oldItem.pct ? ' (' + oldItem.pct + '%)' : '') : 'Not in the previous role';
+    var now = nowItem ? name + (nowItem.pct ? ' (' + nowItem.pct + '%)' : '') : 'No longer in this role';
+    if (!oldItem || !nowItem || before !== now) rows.push({ item: name, before: before, now: now });
+  });
+  if (!rows.length) rows.push({ item: '', before: '', now: '' });
+  return rows;
+}
+function stashReview() {
+  if (review.personId) savedReviews[review.personId] = JSON.parse(JSON.stringify(review));
+}
+function fillReviewPeople() {
+  var select = document.getElementById('reviewPerson');
+  if (!select) return;
+  var company = activeCompany();
+  var current = review.personId;
+  select.innerHTML = '<option value="">Choose someone from the company file</option>';
+  ((company && company.roster) || []).forEach(function (person) {
+    if (!person.name && !person.role) return;
+    var option = document.createElement('option');
+    option.value = person.id;
+    option.textContent = (person.name || 'Unnamed') + (person.role ? ', ' + person.role : '');
+    select.appendChild(option);
+  });
+  select.value = current;
+  select.onchange = function () {
+    stashReview();
+    if (!select.value || !company) { review = blankReview(); renderReview(); return; }
+    openReviewPerson(company, select.value);
+  };
+}
+function openReviewPerson(company, personId) {
+  reviewMode = true;
+  document.getElementById('progressWrap').style.display = 'none';
+  document.querySelectorAll('.screen').forEach(function (screen) { screen.classList.remove('active'); });
+  document.getElementById('s-review').classList.add('active');
+  var person = null;
+  (company.roster || []).forEach(function (row) { if (row.id === personId) person = row; });
+  if (!person) return;
+  if (savedReviews[personId]) review = JSON.parse(JSON.stringify(savedReviews[personId]));
+  else {
+    var seat = futureSeat(company, personId);
+    var nowActs = seat && seat.activities && seat.activities.length ? seat.activities : currentActs(company, personId);
+    review = blankReview();
+    review.personId = person.id;
+    review.name = person.name || '';
+    review.oldRole = person.role || '';
+    review.role = (seat && seat.title) || person.role || '';
+    review.manager = person.manager || '';
+    review.responsibilities = nowActs.length ? nowActs.map(function (act) { return { text: act.name }; }) : [{ text: '' }];
+    review.changes = diffChanges(currentActs(company, personId), nowActs, review.oldRole, review.role);
+  }
+  fillReviewPeople();
+  renderReview();
+}
+function textInput(value, oninput, placeholder) {
+  var input = document.createElement('input');
+  input.type = 'text';
+  input.value = value || '';
+  input.placeholder = placeholder || '';
+  input.oninput = oninput;
+  return input;
+}
+function listEditor(host, items, placeholder, blank) {
+  var list = document.createElement('div');
+  host.appendChild(list);
+  items.forEach(function (item, index) {
+    var row = document.createElement('div');
+    row.className = 'review-row';
+    row.style.display = 'grid';
+    row.style.gridTemplateColumns = '1fr auto';
+    row.style.gap = '8px';
+    row.style.alignItems = 'center';
+    var field = textInput(item.text, function () { item.text = field.value; }, placeholder);
+    var remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'remove-btn';
+    remove.textContent = '×';
+    remove.onclick = function () { items.splice(index, 1); if (!items.length) items.push(blank()); renderReview(); };
+    row.appendChild(field);
+    row.appendChild(remove);
+    list.appendChild(row);
+  });
+  var add = document.createElement('button');
+  add.type = 'button';
+  add.className = 'add-link';
+  add.textContent = '+ Add a line';
+  add.onclick = function () { items.push(blank()); renderReview(); };
+  host.appendChild(add);
+}
+function renderReview() {
+  var who = document.getElementById('reviewWho');
+  var bits = [review.name, review.role, review.oldRole && review.oldRole !== review.role ? 'Was: ' + review.oldRole : '', review.manager ? 'Manager: ' + review.manager : ''].filter(Boolean);
+  who.textContent = bits.join(' · ');
+  var select = document.getElementById('reviewPerson');
+  if (select && review.personId) select.value = review.personId;
+  var body = document.getElementById('reviewBody');
+  body.innerHTML = '';
+  function card(title, hint) {
+    var el = document.createElement('div');
+    el.className = 'card';
+    var h = document.createElement('div');
+    h.className = 'card-title';
+    h.textContent = title;
+    el.appendChild(h);
+    if (hint) {
+      var p = document.createElement('p');
+      p.className = 'screen-sub';
+      p.style.marginTop = '0';
+      p.textContent = hint;
+      el.appendChild(p);
+    }
+    body.appendChild(el);
+    return el;
+  }
+  var purpose = card('1. Role and purpose', review.role ? 'New role: ' + review.role : 'The new role from the future org.');
+  var purposeField = document.createElement('textarea');
+  purposeField.placeholder = 'Why this role exists, in a sentence or two.';
+  purposeField.value = review.purpose;
+  purposeField.oninput = function () { review.purpose = purposeField.value; };
+  purpose.appendChild(purposeField);
+  var roleField = textInput(review.role, function () { review.role = roleField.value; }, 'Role title');
+  roleField.style.marginTop = '8px';
+  purpose.appendChild(roleField);
+  listEditor(card('2. Responsibilities', 'The work this role owns now.'), review.responsibilities, 'A responsibility', function () { return { text: '' }; });
+  listEditor(card('3. Daily processes', 'What a normal day looks like.'), review.daily, 'A daily process', function () { return { text: '' }; });
+  listEditor(card('4. Weekly processes', 'What repeats through the week.'), review.weekly, 'A weekly process', function () { return { text: '' }; });
+  listEditor(card('5. Expectations', 'How success is measured.'), review.expectations, 'A measure of success', function () { return { text: '' }; });
+  var changed = card('6. What changed', 'Before and now. A row is highlighted when the two notes differ.');
+  review.changes.forEach(function (item, index) {
+    var row = document.createElement('div');
+    row.className = 'review-row' + (item.before.trim() && item.before.trim() !== item.now.trim() ? ' changed' : '');
+    var label = textInput(item.item, function () { item.item = label.value; }, 'What');
+    var grid = document.createElement('div');
+    grid.className = 'change-grid';
+    grid.style.marginTop = '8px';
+    var before = textInput(item.before, function () {
+      item.before = before.value;
+      row.className = 'review-row' + (item.before.trim() && item.before.trim() !== item.now.trim() ? ' changed' : '');
+    }, 'Before');
+    var now = textInput(item.now, function () {
+      item.now = now.value;
+      row.className = 'review-row' + (item.before.trim() && item.before.trim() !== item.now.trim() ? ' changed' : '');
+    }, 'Now');
+    grid.appendChild(before);
+    grid.appendChild(now);
+    var remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'remove-btn';
+    remove.textContent = '×';
+    remove.onclick = function () { review.changes.splice(index, 1); if (!review.changes.length) review.changes.push({ item: '', before: '', now: '' }); renderReview(); };
+    row.appendChild(label);
+    row.appendChild(grid);
+    row.appendChild(remove);
+    changed.appendChild(row);
+  });
+  var addChange = document.createElement('button');
+  addChange.type = 'button';
+  addChange.className = 'add-link';
+  addChange.textContent = '+ Add a change';
+  addChange.onclick = function () { review.changes.push({ item: '', before: '', now: '' }); renderReview(); };
+  changed.appendChild(addChange);
+  var questions = card('7. Questions or concerns', 'What the person raised in the meeting.');
+  var q = document.createElement('textarea');
+  q.value = review.questions;
+  q.placeholder = 'Questions, worries, or things still open.';
+  q.oninput = function () { review.questions = q.value; };
+  questions.appendChild(q);
+  listEditor(card('8. Agreed next steps', 'What you both will do after this meeting.'), review.steps, 'A next step', function () { return { text: '' }; });
+  var sign = card('Sign-off', 'The print leaves a line for each signature and the date.');
+  var dates = document.createElement('div');
+  dates.className = 'fg2';
+  function dateField(label, key) {
+    var wrap = document.createElement('div');
+    wrap.className = 'field';
+    var lab = document.createElement('label');
+    lab.textContent = label;
+    var input = document.createElement('input');
+    input.type = 'date';
+    input.value = review[key] || '';
+    input.onchange = function () { review[key] = input.value; };
+    wrap.appendChild(lab);
+    wrap.appendChild(input);
+    dates.appendChild(wrap);
+  }
+  dateField('Employee date', 'employeeDate');
+  dateField('Manager date', 'managerDate');
+  sign.appendChild(dates);
+}
+function reviewLines(items) {
+  return (items || []).map(function (item) { return item.text && item.text.trim(); }).filter(Boolean);
+}
+function printReview() {
+  stashReview();
+  var brand = window.StructureCompany ? StructureCompany.branding() : {};
+  var company = brand.legalName || brand.name || 'the company';
+  headerLogo(brand.logo).then(function (tiny) {
+    var left = tiny ? 'url("' + tiny + '") "   ' + cssString(company) + '"' : '"' + cssString(company) + '"';
+    document.getElementById('reviewPageCss').textContent = '@page { size: letter; margin: 0.92in 0.9in 0.85in;'
+      + '@top-left { content: ' + left + '; font-family: "DM Sans", Arial, sans-serif; font-size: 9pt; color: #6B6560; }'
+      + '@top-right { content: "Role review"; font-family: "DM Sans", Arial, sans-serif; font-size: 9pt; color: #6B6560; }'
+      + '@bottom-left { content: "Confidential, for employees of ' + cssString(company) + '"; font-family: "DM Sans", Arial, sans-serif; font-size: 8pt; color: #6B6560; }'
+      + '@bottom-right { content: counter(page); font-family: "DM Sans", Arial, sans-serif; font-size: 9pt; color: #292D30; } }'
+      + '@page :first { @top-left { content: none; } @top-right { content: none; } }';
+    var html = '';
+    if (brand.logo) html += '<img class="doc-logo" src="' + brand.logo + '" alt="">';
+    html += '<h1>Role review</h1>';
+    html += '<p>' + esc([review.name, review.role, review.manager ? 'Manager: ' + review.manager : ''].filter(Boolean).join(' · ')) + '</p>';
+    function block(title, lines) {
+      html += '<h2>' + esc(title) + '</h2>';
+      if (!lines.length) { html += '<p></p>'; return; }
+      html += '<ul>';
+      lines.forEach(function (line) { html += '<li>' + esc(line) + '</li>'; });
+      html += '</ul>';
+    }
+    html += '<h2>1. Role and purpose</h2><p>' + esc(review.role) + '</p>';
+    if (review.purpose) html += '<p>' + esc(review.purpose) + '</p>';
+    block('2. Responsibilities', reviewLines(review.responsibilities));
+    block('3. Daily processes', reviewLines(review.daily));
+    block('4. Weekly processes', reviewLines(review.weekly));
+    block('5. Expectations', reviewLines(review.expectations));
+    html += '<h2>6. What changed</h2><table><thead><tr><th>Before</th><th>Now</th></tr></thead><tbody>';
+    review.changes.forEach(function (item) {
+      if (!item.before && !item.now && !item.item) return;
+      var changed = item.before.trim() !== item.now.trim();
+      html += '<tr class="' + (changed ? 'changed' : '') + '"><td>' + esc(item.before || item.item) + '</td><td>' + esc(item.now) + '</td></tr>';
+    });
+    html += '</tbody></table>';
+    html += '<h2>7. Questions or concerns</h2><p>' + esc(review.questions) + '</p>';
+    block('8. Agreed next steps', reviewLines(review.steps));
+    html += '<h2>Sign-off</h2><div class="sig">';
+    html += '<div><label>Employee signature</label><div class="line"></div></div><div><label>Date</label><div class="line">' + esc(review.employeeDate) + '</div></div>';
+    html += '<div><label>Manager signature</label><div class="line"></div></div><div><label>Date</label><div class="line">' + esc(review.managerDate) + '</div></div>';
+    html += '</div>';
+    document.getElementById('reviewPrint').innerHTML = html;
+    var prev = document.title;
+    document.title = 'Role review · ' + (review.name || review.role || 'Role');
+    document.body.classList.add('printing-review');
+    window.print();
+    setTimeout(function () {
+      document.body.classList.remove('printing-review');
+      document.title = prev;
+    }, 1500);
+  });
+}
+function cssString(value) { return String(value || '').replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\n/g, ' '); }
+function headerLogo(src) {
+  return new Promise(function (resolve) {
+    if (!src || src.indexOf('data:image/') !== 0) { resolve(''); return; }
+    var img = new Image();
+    img.onload = function () {
+      var height = 20;
+      var width = Math.max(1, Math.round(img.width * (height / img.height)));
+      if (width > 110) { width = 110; height = Math.max(1, Math.round(img.height * (110 / img.width))); }
+      var canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      canvas.getContext('2d').drawImage(img, 0, 0, width, height);
+      resolve(canvas.toDataURL('image/png'));
+    };
+    img.onerror = function () { resolve(''); };
+    img.src = src;
+  });
+}
+
+var companyApi = null;
 if (window.StructureCompany) {
-  StructureCompany.mount({
+  companyApi = StructureCompany.mount({
     tool: 'roleClarity',
     title: 'Role Clarity',
     useLabel: 'Bring in their work',
@@ -1093,10 +1469,16 @@ if (window.StructureCompany) {
         return { id: row.id, label: (row.name || 'Unnamed') + (row.role ? ', ' + row.role : '') };
       });
     },
-    onUse: fillRolePerson,
+    onUse: function (company, personId) {
+      if (reviewMode) openReviewPerson(company, personId);
+      else fillRolePerson(company, personId);
+    },
     onFile: function (company) {
       var saved = company.tools && company.tools.roleClarity;
       if (saved && (saved.personName || (saved.tasks && saved.tasks.length)) && !S.tasks.length) restoreRole(saved);
+      var book = company.tools && company.tools.roleReview && company.tools.roleReview.people;
+      savedReviews = book ? JSON.parse(JSON.stringify(book)) : {};
+      fillReviewPeople();
     },
     rosterFromTool: function () {
       return [{
@@ -1106,7 +1488,12 @@ if (window.StructureCompany) {
         manager: (document.getElementById('reportsTo') || {}).value || ''
       }];
     },
-    toolData: function () {
+    toolData: function (company) {
+      stashReview();
+      if (company) {
+        company.tools = company.tools || {};
+        company.tools.roleReview = { people: savedReviews };
+      }
       return {
         personName: (document.getElementById('empName') || {}).value || '',
         role: (document.getElementById('jobTitle') || {}).value || '',

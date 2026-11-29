@@ -52,12 +52,36 @@
   details { margin-top: 8px; font-size: 13px; color: var(--stone); }
   #printMount { display: none; }
   @media (max-width: 700px) { .grid, .grid3, .hol { grid-template-columns: 1fr; } main { padding: 24px 16px 64px; } }
+  #printMount .hb-cover { page: cover; break-after: page; height: 9.05in; display: flex; flex-direction: column; justify-content: center; }
+  #printMount .hb-cover img { display: block; max-height: 96px; max-width: 280px; width: auto; margin: 0 0 40px; }
+  #printMount .hb-cover h1 { font-size: 40pt; font-weight: 500; letter-spacing: -0.035em; line-height: 1.02; margin: 0; }
+  #printMount .hb-cover .legal { font-size: 14pt; margin-top: 16px; }
+  #printMount .hb-cover .rule { width: 64px; height: 1px; background: #292D30; margin: 22px 0; }
+  #printMount .hb-cover .when { font-size: 11pt; color: #6B6560; }
+  #printMount .hb-toc { break-before: page; }
+  #printMount .hb-toc h2, #printMount .hb-part > h2, #printMount .hb-ack h2 { font-size: 22pt; font-weight: 500; letter-spacing: -0.03em; line-height: 1.15; margin: 0 0 16px; }
+  #printMount .hb-kicker, #printMount .part-label { font-size: 9pt; letter-spacing: 0.14em; text-transform: uppercase; color: #6B6560; font-weight: 600; margin: 0 0 6px; }
+  #printMount .part-label { margin: 16px 0 4px; }
+  #printMount .hb-toc ol { list-style: none; margin: 0; padding: 0; }
+  #printMount .hb-toc li { display: flex; gap: 12px; padding: 4px 0; border-bottom: 1px solid #E3D9CA; break-inside: avoid; }
+  #printMount .hb-toc .n { width: 1.8em; color: #6B6560; }
+  #printMount .hb-note { margin-top: 22px; font-size: 9pt; line-height: 1.45; color: #6B6560; }
+  #printMount .hb-part { break-before: page; }
+  #printMount .hb-sec { margin: 0 0 14px; }
+  #printMount .hb-sec h3 { font-size: 13pt; font-weight: 600; letter-spacing: -0.02em; margin: 16px 0 6px; break-after: avoid; break-inside: avoid; }
+  #printMount .hb-sec h3 .num { margin-right: 8px; }
+  #printMount .hb-sec p { margin: 0 0 8px; orphans: 3; widows: 3; }
+  #printMount .hb-sec ul { margin: 4px 0 8px 1.15em; }
+  #printMount .hb-sec li { margin: 2px 0; }
+  #printMount .hb-ack { break-before: page; break-after: avoid; }
+  #printMount .hb-ack .ack-text { margin: 0 0 28px; }
+  #printMount .sig { display: grid; grid-template-columns: 1.5fr 0.8fr; gap: 26px 32px; margin-top: 8px; }
+  #printMount .sig .full { grid-column: 1 / -1; }
+  #printMount .sig label { display: block; font-size: 8.5pt; letter-spacing: 0.08em; text-transform: uppercase; color: #6B6560; margin-bottom: 0; }
+  #printMount .sig .line { border-bottom: 1px solid #292D30; height: 36px; }
   @media print {
-    .sc-bar, .sc-sub, .sc-brand, main { display: none !important; }
-    #printMount { display: block; max-width: 740px; margin: 0 auto; padding: 8px; font-family: 'DM Sans', Arial, sans-serif; color: #292D30; font-size: 13px; line-height: 1.45; }
-    #printMount h1 { font-size: 26px; font-weight: 500; margin: 8px 0; }
-    #printMount h2 { font-size: 16px; margin: 16px 0 4px; }
-    #printMount .ack { break-before: page; }
+    .sc-bar, .sc-sub, .sc-brand, main, .flag, .tags, .tag { display: none !important; }
+    #printMount { display: block !important; max-width: none; margin: 0; padding: 0; font-family: 'DM Sans', Arial, sans-serif; color: #292D30; font-size: 11pt; line-height: 1.5; }
   }
 </style>
 </head>
@@ -133,6 +157,7 @@
 
   <p style="margin-top:16px"><button type="button" class="btn" id="printBtn">Print or save as PDF</button></p>
 </main>
+<style id="hbPageCss"></style>
 <div id="printMount"></div>
 <script src="structure-company.js"></script>
 <script>
@@ -407,6 +432,9 @@ function renderClauses() {
   list.forEach(function (clause) {
     var art = document.createElement('article');
     art.className = 'clause';
+    art.dataset.n = clause.n;
+    art.dataset.title = clause.title;
+    art.dataset.id = clause.id;
     var head = document.createElement('header');
     var h = document.createElement('h3');
     h.textContent = clause.n + '. ' + clause.title;
@@ -538,30 +566,129 @@ function applyDoc(data) {
   renderClauses();
   renderTodo();
 }
+var HANDBOOK_PARTS = [
+  { kicker: 'Part 1', title: 'The company', from: 1, to: 3 },
+  { kicker: 'Part 2', title: 'How we work', from: 4, to: 16 },
+  { kicker: 'Part 3', title: 'Hiring', from: 17, to: 19 },
+  { kicker: 'Part 4', title: 'Pay and hours', from: 20, to: 24 },
+  { kicker: 'Part 5', title: 'Time away from work', from: 25, to: 35 },
+  { kicker: 'Part 6', title: 'Benefits and leaving', from: 36, to: 38 },
+  { kicker: 'Part 7', title: 'Workplace standards', from: 39, to: 44 }
+];
+function cssString(value) { return String(value || '').replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\n/g, ' '); }
+function longDate(iso) {
+  if (!iso) return '';
+  var parts = String(iso).split('-');
+  if (parts.length !== 3) return iso;
+  var date = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+  if (isNaN(date.getTime())) return iso;
+  return date.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+}
+function paras(text) {
+  var bits = String(text || '').split(/\n+/).map(function (line) { return line.trim(); }).filter(Boolean);
+  if (!bits.length) return '<p></p>';
+  return bits.map(function (line) { return '<p>' + esc(line) + '</p>'; }).join('');
+}
+function headerLogo(src) {
+  return new Promise(function (resolve) {
+    if (!src || src.indexOf('data:image/') !== 0) { resolve(''); return; }
+    var img = new Image();
+    img.onload = function () {
+      var height = 20;
+      var width = Math.max(1, Math.round(img.width * (height / img.height)));
+      if (width > 110) { width = 110; height = Math.max(1, Math.round(img.height * (110 / img.width))); }
+      var canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      canvas.getContext('2d').drawImage(img, 0, 0, width, height);
+      resolve(canvas.toDataURL('image/png'));
+    };
+    img.onerror = function () { resolve(''); };
+    img.src = src;
+  });
+}
+function handbookSections() {
+  var rows = [];
+  document.querySelectorAll('#clauses article').forEach(function (art) {
+    if (art.dataset.id === 'ack') return;
+    rows.push({
+      n: art.dataset.n,
+      title: art.dataset.title,
+      text: (art.querySelector('textarea') || {}).value || ''
+    });
+  });
+  var picked = chosenHolidays();
+  var holiday = { n: '25', title: 'Holidays', holidays: picked.length ? picked : ['No holidays selected yet.'] };
+  var at = -1;
+  rows.forEach(function (row, index) { if (at < 0 && Number(row.n) > 25) at = index; });
+  if (at < 0) rows.push(holiday); else rows.splice(at, 0, holiday);
+  return rows;
+}
+function pageRules(name, logoUrl, rightLabel) {
+  var left = logoUrl ? 'url("' + logoUrl + '") "   ' + cssString(name) + '"' : '"' + cssString(name) + '"';
+  return '@page { size: letter; margin: 0.92in 0.9in 0.85in;'
+    + '@top-left { content: ' + left + '; font-family: "DM Sans", Arial, sans-serif; font-size: 9pt; color: #6B6560; }'
+    + '@top-right { content: "' + cssString(rightLabel) + '"; font-family: "DM Sans", Arial, sans-serif; font-size: 9pt; color: #6B6560; }'
+    + '@bottom-left { content: "Confidential, for employees of ' + cssString(name) + '"; font-family: "DM Sans", Arial, sans-serif; font-size: 8pt; color: #6B6560; }'
+    + '@bottom-right { content: counter(page); font-family: "DM Sans", Arial, sans-serif; font-size: 9pt; color: #292D30; } }'
+    + '@page cover { margin: 0.9in 1in; @top-left { content: none; } @top-right { content: none; } @bottom-left { content: none; } @bottom-right { content: none; } }';
+}
 function printDoc() {
   var c = ctx();
-  var head = window.StructureCompany ? StructureCompany.letterheadHtml() : '<h2>' + esc(nameOf(c)) + '</h2>';
-  var html = head + '<h1>Employee handbook</h1><p>' + esc(LEGAL) + '</p>';
-  html += '<p>Last updated: ' + esc(c.updated || 'not set') + '. Legal review by: ' + esc(c.counsel || 'not yet reviewed') + '.</p>';
-  var holidayBlock = '<h2>25. Holidays</h2><p>The company will publish this list each year. It can change.</p><ul>';
-  var picked = chosenHolidays();
-  if (!picked.length) holidayBlock += '<li>No holidays selected yet.</li>';
-  picked.forEach(function (name) { holidayBlock += '<li>' + esc(name) + '</li>'; });
-  holidayBlock += '</ul>';
-  document.querySelectorAll('#clauses textarea').forEach(function (area) {
-    var title = area.parentNode.querySelector('h3').textContent;
-    var block = '<h2>' + esc(title) + '</h2><p>' + esc(area.value).replace(/\n/g, '<br>') + '</p>';
-    if (title.indexOf('45.') === 0) {
-      html += '<section class="ack">' + block;
-      html += '<p>Printed name: ______________________________</p><p>Signature: ______________________________ Date: ______________</p></section>';
-      return;
-    }
-    html += block;
-    if (title.indexOf('24.') === 0) html += holidayBlock;
+  var brand = window.StructureCompany ? StructureCompany.branding() : {};
+  var company = c.legal || c.short || 'the company';
+  var when = c.updated ? longDate(c.updated) : '';
+  headerLogo(brand.logo).then(function (tiny) {
+    document.getElementById('hbPageCss').textContent = pageRules(company, tiny, 'Employee Handbook');
+    var sections = handbookSections();
+    var ackArt = document.querySelector('#clauses article[data-id="ack"] textarea');
+    var ackText = ackArt ? ackArt.value : '';
+    var html = '<section class="hb-cover">';
+    if (brand.logo) html += '<img src="' + brand.logo + '" alt="">';
+    html += '<h1>Employee Handbook</h1>';
+    html += '<div class="legal">' + esc(company) + '</div>';
+    html += '<div class="rule"></div>';
+    html += '<div class="when">' + esc(when ? 'Effective ' + when : 'Effective date not set') + '</div>';
+    html += '</section>';
+    html += '<section class="hb-toc"><h2>Contents</h2><p class="hb-note">' + esc(LEGAL) + '</p>';
+    HANDBOOK_PARTS.forEach(function (part) {
+      html += '<div class="part-label">' + esc(part.kicker + '. ' + part.title) + '</div><ol>';
+      sections.forEach(function (section) {
+        var n = Number(section.n);
+        if (n < part.from || n > part.to) return;
+        html += '<li><span class="n">' + esc(section.n) + '</span><span>' + esc(section.title) + '</span></li>';
+      });
+      html += '</ol>';
+    });
+    html += '<div class="part-label">Close</div><ol><li><span class="n">45</span><span>Employee acknowledgment</span></li></ol></section>';
+    HANDBOOK_PARTS.forEach(function (part) {
+      html += '<section class="hb-part"><p class="hb-kicker">' + esc(part.kicker) + '</p><h2>' + esc(part.title) + '</h2>';
+      sections.forEach(function (section) {
+        var n = Number(section.n);
+        if (n < part.from || n > part.to) return;
+        html += '<section class="hb-sec"><h3><span class="num">' + esc(section.n) + '</span>' + esc(section.title) + '</h3>';
+        if (section.holidays) {
+          html += '<p>The company observes the days below. The list is published each year and can change.</p><ul>';
+          section.holidays.forEach(function (name) { html += '<li>' + esc(name) + '</li>'; });
+          html += '</ul>';
+        } else html += paras(section.text);
+        html += '</section>';
+      });
+      html += '</section>';
+    });
+    html += '<section class="hb-ack"><p class="hb-kicker">For the employee file</p><h2>Employee acknowledgment</h2>';
+    html += '<div class="ack-text">' + paras(ackText) + '</div>';
+    html += '<div class="sig">';
+    html += '<div class="full"><label>Employee name</label><div class="line"></div></div>';
+    html += '<div><label>Employee signature</label><div class="line"></div></div>';
+    html += '<div><label>Date</label><div class="line"></div></div>';
+    html += '<div><label>Manager or HR signature</label><div class="line"></div></div>';
+    html += '<div><label>Date</label><div class="line"></div></div>';
+    html += '</div></section>';
+    document.getElementById('printMount').innerHTML = html;
+    document.title = 'Employee Handbook';
+    window.print();
   });
-  document.getElementById('printMount').innerHTML = html;
-  document.title = 'Handbook · ' + (c.legal || c.short);
-  window.print();
 }
 document.getElementById('legalNote').textContent = LEGAL;
 ['shortName','hrContact','altContact','officer','state','headcount','nyIncome','updated','counsel','pto','remote','phones','vehicles','dress','equipment'].forEach(function (id) {
