@@ -591,6 +591,7 @@
 
 </div><!-- /main -->
 
+<script src="structure-company.js"></script>
 <script>
 var S = {
   tasks: [],
@@ -602,7 +603,7 @@ var S = {
 };
 
 var FREQ_OPTS = ['Daily','Multiple/week','Weekly','Bi-weekly','Monthly','Ad hoc'];
-var BELONGS_OPTS = ['Yes \u2013 core role','Scope creep','Unclear'];
+var BELONGS_OPTS = ['Yes, core role','Scope creep','Unclear'];
 var REDIST_OPTS = ['Stays','Moves to team','Drop it','Need a hire'];
 
 function startTool() {
@@ -687,7 +688,7 @@ function renderMemberAvatars() {
 /* ── TASKS ── */
 function addTask() {
   var id = 'task_'+Date.now();
-  S.tasks.push({id:id, desc:'', freq:'Weekly', belongs:'Yes \u2013 core role'});
+  S.tasks.push({id:id, desc:'', freq:'Weekly', belongs:'Yes, core role'});
   renderTasks();
 }
 
@@ -713,7 +714,7 @@ function renderTasks() {
 
 function renderTaskStats() {
   var total = S.tasks.length;
-  var belongs = S.tasks.filter(function(t){return t.belongs==='Yes \u2013 core role';}).length;
+  var belongs = S.tasks.filter(function(t){return t.belongs==='Yes, core role';}).length;
   var creep = S.tasks.filter(function(t){return t.belongs==='Scope creep';}).length;
   document.getElementById('statTotal').textContent = total;
   document.getElementById('statBelongs').textContent = belongs;
@@ -856,11 +857,11 @@ Conversation plan: ${convPlan}
 Timeline: ${timeline}
 
 Respond with:
-1. ROOT CAUSE CONFIRMATION &ndash; does the diagnosis match what the task audit shows? Agree or push back in 2 sentences.
-2. BIGGEST RISK &ndash; what's the one thing most likely to go wrong if this isn't fixed?
-3. REDISTRIBUTION GAPS &ndash; any tasks that seem misassigned, dropped too quickly, or missing a clear owner?
-4. CONVERSATION GUIDANCE &ndash; what's the one thing the owner must communicate clearly to the employee?
-5. 30-DAY CHECK &ndash; what should the owner look for in 30 days to know if the change is working?
+1. ROOT CAUSE CONFIRMATION : does the diagnosis match what the task audit shows? Agree or push back in 2 sentences.
+2. BIGGEST RISK : what's the one thing most likely to go wrong if this isn't fixed?
+3. REDISTRIBUTION GAPS : any tasks that seem misassigned, dropped too quickly, or missing a clear owner?
+4. CONVERSATION GUIDANCE : what's the one thing the owner must communicate clearly to the employee?
+5. 30-DAY CHECK : what should the owner look for in 30 days to know if the change is working?
 
 Be direct. No filler. Write for a business owner.`;
 
@@ -931,12 +932,12 @@ function exportTaskList() {
   var date = new Date().toLocaleDateString('en-US', {month:'long', day:'numeric', year:'numeric'});
 
   var total = S.tasks.filter(function(t){return t.desc.trim();}).length;
-  var core = S.tasks.filter(function(t){return t.belongs==='Yes \u2013 core role';}).length;
+  var core = S.tasks.filter(function(t){return t.belongs==='Yes, core role';}).length;
   var creep = S.tasks.filter(function(t){return t.belongs==='Scope creep';}).length;
   var unclear = S.tasks.filter(function(t){return t.belongs==='Unclear';}).length;
 
   var byCategory = {
-    'Yes \u2013 core role': [],
+    'Yes, core role': [],
     'Scope creep': [],
     'Unclear': []
   };
@@ -985,7 +986,7 @@ function exportTaskList() {
   html += '</div>';
 
   var sections = [
-    {key:'Yes \u2013 core role', label:'Core role tasks', headCls:'sh-core'},
+    {key:'Yes, core role', label:'Core role tasks', headCls:'sh-core'},
     {key:'Scope creep',          label:'Scope creep: does not belong here', headCls:'sh-creep'},
     {key:'Unclear',              label:'Unclear: needs a decision', headCls:'sh-unclear'}
   ];
@@ -1020,6 +1021,109 @@ function exportTaskList() {
 }
 
 function esc(s){return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+
+function setField(id, value) {
+  var el = document.getElementById(id);
+  if (el && value != null) el.value = value;
+}
+
+function fillRolePerson(company, personId) {
+  var row = null;
+  (company.roster || []).forEach(function (person) { if (person.id === personId) row = person; });
+  if (!row) return;
+  document.getElementById('s-preintro').classList.remove('active');
+  document.getElementById('progressWrap').style.display = 'block';
+  setField('empName', row.name);
+  setField('jobTitle', row.role);
+  setField('dept', row.department);
+  setField('reportsTo', row.manager);
+  var acts = StructureCompany.activitiesForPerson(company, row.id);
+  S.tasks = acts.map(function (act, i) {
+    return {
+      id: 'task_file_' + i,
+      desc: act.name,
+      freq: 'Weekly',
+      belongs: act.role === 'helper' ? 'Unclear' : 'Yes, core role'
+    };
+  });
+  S.members = (company.roster || []).filter(function (person) { return person.id !== row.id && person.name; }).map(function (person) {
+    return { id: person.id, name: person.name + (person.role ? ', ' + person.role : '') };
+  });
+  renderTasks();
+  renderMembers();
+  goTo(0);
+}
+
+function restoreRole(saved) {
+  if (!saved) return;
+  document.getElementById('s-preintro').classList.remove('active');
+  document.getElementById('progressWrap').style.display = 'block';
+  setField('empName', saved.personName);
+  setField('jobTitle', saved.role);
+  setField('dept', saved.department);
+  setField('reportsTo', saved.manager);
+  setField('tenure', saved.tenure);
+  setField('rolePurpose', saved.purpose);
+  var list = document.getElementById('intendedList');
+  if (list) {
+    list.innerHTML = '';
+    (saved.intended || []).forEach(function (line) {
+      addSimpleRow('intendedList');
+      var inputs = list.querySelectorAll('input');
+      inputs[inputs.length - 1].value = line;
+    });
+  }
+  S.tasks = saved.tasks || [];
+  S.members = saved.members || [];
+  S.diagnosis = saved.diagnosis || null;
+  S.redistDecisions = saved.redistDecisions || {};
+  S.redistAssign = saved.redistAssign || {};
+  renderTasks();
+  renderMembers();
+  goTo(0);
+}
+
+if (window.StructureCompany) {
+  StructureCompany.mount({
+    tool: 'roleClarity',
+    title: 'Role Clarity',
+    useLabel: 'Bring in their work',
+    choices: function (company) {
+      return (company.roster || []).filter(function (row) { return row.name || row.role; }).map(function (row) {
+        return { id: row.id, label: (row.name || 'Unnamed') + (row.role ? ', ' + row.role : '') };
+      });
+    },
+    onUse: fillRolePerson,
+    onFile: function (company) {
+      var saved = company.tools && company.tools.roleClarity;
+      if (saved && (saved.personName || (saved.tasks && saved.tasks.length)) && !S.tasks.length) restoreRole(saved);
+    },
+    rosterFromTool: function () {
+      return [{
+        name: (document.getElementById('empName') || {}).value || '',
+        role: (document.getElementById('jobTitle') || {}).value || '',
+        department: (document.getElementById('dept') || {}).value || '',
+        manager: (document.getElementById('reportsTo') || {}).value || ''
+      }];
+    },
+    toolData: function () {
+      return {
+        personName: (document.getElementById('empName') || {}).value || '',
+        role: (document.getElementById('jobTitle') || {}).value || '',
+        department: (document.getElementById('dept') || {}).value || '',
+        manager: (document.getElementById('reportsTo') || {}).value || '',
+        tenure: (document.getElementById('tenure') || {}).value || '',
+        purpose: (document.getElementById('rolePurpose') || {}).value || '',
+        intended: getSimpleRows('intendedList'),
+        members: S.members,
+        tasks: S.tasks,
+        diagnosis: S.diagnosis,
+        redistDecisions: S.redistDecisions,
+        redistAssign: S.redistAssign
+      };
+    }
+  });
+}
 </script>
 </body>
 </html>

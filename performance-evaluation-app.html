@@ -1382,10 +1382,10 @@
     <p class="screen-sub">Three options per question. No nuance. Pick the one that's most true.</p>
 
     <div class="score-strip">
-      <div class="score-tile"><div class="st-label">Core values</div><div class="st-val" id="sc-cv">—</div></div>
-      <div class="score-tile"><div class="st-label">Performance</div><div class="st-val" id="sc-pf">—</div></div>
-      <div class="score-tile"><div class="st-label">Role-specific</div><div class="st-val" id="sc-rs">—</div></div>
-      <div class="score-tile"><div class="st-label">Overall</div><div class="st-val" id="sc-ov">—</div></div>
+      <div class="score-tile"><div class="st-label">Core values</div><div class="st-val" id="sc-cv">n/a</div></div>
+      <div class="score-tile"><div class="st-label">Performance</div><div class="st-val" id="sc-pf">n/a</div></div>
+      <div class="score-tile"><div class="st-label">Role-specific</div><div class="st-val" id="sc-rs">n/a</div></div>
+      <div class="score-tile"><div class="st-label">Overall</div><div class="st-val" id="sc-ov">n/a</div></div>
     </div>
 
     <!-- Core Values -->
@@ -1393,7 +1393,7 @@
       <div class="eval-block-head">
         <div class="icon">♡</div>
         <h3>Core value questions</h3>
-        <span class="cat-score" id="cs-cv">—</span>
+        <span class="cat-score" id="cs-cv">n/a</span>
       </div>
       <div class="col-labels">
         <span>Question</span>
@@ -1409,7 +1409,7 @@
       <div class="eval-block-head">
         <div class="icon">◈</div>
         <h3>Basic performance</h3>
-        <span class="cat-score" id="cs-pf">—</span>
+        <span class="cat-score" id="cs-pf">n/a</span>
       </div>
       <div class="col-labels">
         <span>Question</span>
@@ -1424,7 +1424,7 @@
       <div class="eval-block-head">
         <div class="icon">◎</div>
         <h3>Role-specific questions</h3>
-        <span class="cat-score" id="cs-rs">—</span>
+        <span class="cat-score" id="cs-rs">n/a</span>
       </div>
       <div class="col-labels">
         <span>Question</span>
@@ -1523,9 +1523,9 @@
         <div class="field"><label>Weeks / year</label><input type="number" id="weeksYear" value="52" oninput="calcPay()"></div>
       </div>
       <div class="metrics-row" id="payBreakdown" style="display:none">
-        <div class="metric-tile"><div class="ml">Annual</div><div class="mv" id="annualAmt">—</div></div>
-        <div class="metric-tile"><div class="ml">Monthly</div><div class="mv" id="monthlyAmt">—</div></div>
-        <div class="metric-tile"><div class="ml">Weekly</div><div class="mv" id="weeklyAmt">—</div></div>
+        <div class="metric-tile"><div class="ml">Annual</div><div class="mv" id="annualAmt">n/a</div></div>
+        <div class="metric-tile"><div class="ml">Monthly</div><div class="mv" id="monthlyAmt">n/a</div></div>
+        <div class="metric-tile"><div class="ml">Weekly</div><div class="mv" id="weeklyAmt">n/a</div></div>
       </div>
     </div>
 
@@ -1668,7 +1668,7 @@
 
     <div class="card">
       <div class="card-title">Bring in a list of employees</div>
-      <p class="hint">Upload a spreadsheet, or paste names. Role and department are optional. The blank list opens in Excel or Google Sheets and includes two sample names — replace them with your people. Everyone you add joins this review.</p>
+      <p class="hint">Upload a spreadsheet, or paste names. Role and department are optional. The blank list opens in Excel or Google Sheets and includes two sample names. Replace them with your people. Everyone you add joins this review. A company file or an owner pack opens from the bar at the top.</p>
       <div class="action-row">
         <button type="button" class="btn-secondary" onclick="downloadEmployeeTemplate()">Download a blank list</button>
         <button type="button" class="btn-secondary" onclick="document.getElementById('employeeFile').click()">Upload CSV or Excel</button>
@@ -1706,6 +1706,7 @@
 
 </div><!-- /main -->
 
+<script src="structure-company.js"></script>
 <script>
 var S = {
   gwc: {g:null, w:null, c:null},
@@ -1866,7 +1867,7 @@ function evalAvg(prefix, count) {
 }
 
 function scoreLabel(v) {
-  if (v === null) return {text:'—', cls:''};
+  if (v === null) return {text:'n/a', cls:''};
   if (v >= 1.6) return {text:'Strong', cls:'good'};
   if (v >= 0.8) return {text:'Mixed', cls:'warn'};
   return {text:'At risk', cls:'bad'};
@@ -1990,7 +1991,7 @@ function calcPay() {
       cls = 'warn'; guidance = 'Complete the evaluation scoring to get a pay recommendation tied to performance.';
     }
 
-    raiseEl.innerHTML = '<div class="pay-result ' + cls + '"><h4>' + pctIncrease + '% increase → $' + fmt(newAnnual) + '/yr</h4><p>' + guidance + (inRange ? ' New pay would be ' + (withinMarket ? 'within' : 'above') + ' market range ($' + fmt(mktL) + '–$' + fmt(mktH) + ').' : '') + '</p></div>';
+    raiseEl.innerHTML = '<div class="pay-result ' + cls + '"><h4>' + pctIncrease + '% increase → $' + fmt(newAnnual) + '/yr</h4><p>' + guidance + (inRange ? ' New pay would be ' + (withinMarket ? 'within' : 'above') + ' market range ($' + fmt(mktL) + ' to $' + fmt(mktH) + ').' : '') + '</p></div>';
   } else raiseEl.innerHTML = '';
 }
 
@@ -2028,20 +2029,20 @@ Role purpose: ${purpose}
 Responsibilities: ${resps}
 Values evaluated: ${vals}
 
-Evaluation scores — Core values: ${cvS}, Basic performance: ${pfS}, Role-specific: ${rsS}, Overall: ${ovS}
+Evaluation scores: Core values: ${cvS}, Basic performance: ${pfS}, Role-specific: ${rsS}, Overall: ${ovS}
 GWC: Get it = ${gwcG}, Want it = ${gwcW}, Capacity = ${gwcC}
 
-Compensation: Current = $${cur} (${payType}), Market range: $${mktL}–$${mktH}, Raise requested: ${raise ? '$' + raise : 'none'}
+Compensation: Current = $${cur} (${payType}), Market range: $${mktL} to $${mktH}, Raise requested: ${raise ? '$' + raise : 'none'}
 
-Feedback — General: ${fbG}. Positive: ${fbP}. Improvement areas: ${fbI}. Structure changes: ${fbC}
+Feedback: General: ${fbG}. Positive: ${fbP}. Improvement areas: ${fbI}. Structure changes: ${fbC}
 Quarterly goals: ${qGoals}
 Weekly metrics: ${metrics}
 
 Respond with:
-1. WHERE THIS PERSON STANDS — a 2-3 sentence honest summary
-2. ROOT CAUSE — is the gap in product (role clarity), process (no system), or people (will/skill/fit)?
-3. NEXT STEPS — 3-4 specific, actionable steps with a who and a when
-4. PAY DECISION — if a raise was requested, give a clear yes/no recommendation with one sentence of reasoning
+1. WHERE THIS PERSON STANDS: a 2-3 sentence honest summary
+2. ROOT CAUSE: is the gap in product (role clarity), process (no system), or people (will/skill/fit)?
+3. NEXT STEPS: 3-4 specific, actionable steps with a who and a when
+4. PAY DECISION: if a raise was requested, give a clear yes/no recommendation with one sentence of reasoning
 
 Be direct. No filler. No disclaimers. Write for a business owner who has limited time and needs clarity.`;
 
@@ -2760,7 +2761,7 @@ function renderCompare() {
   session.employees.forEach(function(emp){
     var score = scoreSummary(emp);
     var gwc = gwcSummary(emp);
-    if (score.text === '—' && gwc === 'GWC not answered') return;
+    if (score.text === 'n/a' && gwc === 'GWC not answered') return;
     any = true;
     var row = document.createElement('div');
     row.className = 'compare-row';
@@ -2984,7 +2985,7 @@ function onSessionFile(input) {
       showTeam();
       persistNow();
     } catch (err) {
-      setFileMsg('That file isn\'t a review this page can open. Use a file you downloaded from here.');
+      setFileMsg('That file is not a review. Open a company file or an owner pack from the bar at the top. Use this button for a review you downloaded from here.');
     }
   };
   reader.readAsText(file);
@@ -3211,6 +3212,54 @@ window.addEventListener('pagehide', function(){ if (!loading) persistNow(); });
 document.addEventListener('visibilitychange', function(){
   if (document.visibilityState === 'hidden' && !loading) persistNow();
 });
+
+if (window.StructureCompany) {
+  StructureCompany.mount({
+    tool: 'performance',
+    title: 'Performance Evaluation',
+    useLabel: 'Add to this review',
+    choices: function (company) {
+      var count = (company.roster || []).filter(function (row) { return row.name; }).length;
+      if (!count) return [];
+      return [{ id: 'roster', label: count === 1 ? '1 person from the company file' : count + ' people from the company file' }];
+    },
+    onUse: function (company) {
+      var result = addPeople((company.roster || []).map(function (row) {
+        return { name: row.name, role: row.role, dept: row.department };
+      }));
+      var session = activeSession();
+      if (session) {
+        session.employees.forEach(function (emp) {
+          var name = String((emp.fields && emp.fields.empName) || '').trim().toLowerCase();
+          (company.roster || []).forEach(function (row) {
+            if (row.name && row.name.trim().toLowerCase() === name) emp.companyPersonId = row.id;
+          });
+        });
+      }
+      showTeam();
+      var added = result.added === 1 ? 'Added 1 person.' : 'Added ' + result.added + ' people.';
+      if (result.skipped) added += ' ' + result.skipped + ' already on this review were left as they are.';
+      setImportMsg(added);
+    },
+    rosterFromTool: function () {
+      if (!loading) captureCurrent();
+      var session = activeSession();
+      if (!session) return [];
+      return session.employees.map(function (emp) {
+        return {
+          id: emp.companyPersonId || '',
+          name: (emp.fields && emp.fields.empName) || '',
+          role: (emp.fields && emp.fields.jobTitle) || '',
+          department: (emp.fields && emp.fields.dept) || ''
+        };
+      });
+    },
+    toolData: function () {
+      var session = activeSession();
+      return { reviewName: session ? (session.name || '') : '' };
+    }
+  });
+}
 </script>
 </body>
 </html>
