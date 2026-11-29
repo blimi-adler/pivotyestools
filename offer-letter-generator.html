@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Offer Letter Generator · Structure</title>
+<title>Offer &amp; Onboarding · structure</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-5 -5 29 32'%3E%3Crect x='-5' y='-5' width='29' height='32' rx='7' fill='%23F6F1E8'/%3E%3Crect x='0' y='0' width='19' height='5' rx='1.4' fill='%23292D30'/%3E%3Crect x='0' y='8.5' width='15' height='5' rx='1.4' fill='%23A33A32'/%3E%3Crect x='0' y='17' width='19' height='5' rx='1.4' fill='%23292D30'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -23092,11 +23092,11 @@ var __async = (__this, __arguments, generator) => {
   :root {
     /* Structure brand palette */
     --ink: #292D30;
-    --cream: #F6F1E8;
+    --cream: #FFFFFF;
     --white: #FFFFFF;
-    --sand: #ECE3D4;
-    --line: #E3D9CA;
-    --card-border: #DDD5C6;
+    --sand: #F4F4F4;
+    --line: #E4E4E4;
+    --card-border: #E4E4E4;
     --stone: #6B6560;
     --brand-red: #A33A32;
 
@@ -23107,9 +23107,9 @@ var __async = (__this, __arguments, generator) => {
     --accent: var(--ink); --accent2: var(--ink);
     --accent-bg: var(--sand); --accent-border: var(--card-border);
     --green: #2E6B4E; --green-bg: #E6EFE7; --green-border: rgba(46,107,78,0.25);
-    --red: #A33A32; --red-bg: #F4E4E1; --red-border: rgba(163,58,50,0.25);
+    --red: #A33A32; --red-bg: #F7F7F7; --red-border: rgba(163,58,50,0.25);
     --radius: 18px; --radius-sm: 10px;
-    --shadow: 0 24px 48px -32px rgba(41,45,48,.25);
+    --shadow: none;
     --ease: cubic-bezier(.22,.75,.22,1);
   }
   html { scroll-behavior: smooth; }
@@ -23209,7 +23209,7 @@ var __async = (__this, __arguments, generator) => {
   .btn-primary:active { transform: scale(0.98); }
   .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
   .btn-secondary { display: inline-flex; align-items: center; gap: 8px; padding: 12px 20px; background: var(--white); color: var(--ink); border: 1px solid var(--card-border); border-radius: 10px; font-size: 14px; font-weight: 500; cursor: pointer; transition: all 0.2s var(--ease); }
-  .btn-secondary:hover { background: var(--cream); border-color: var(--stone); }
+  .btn-secondary:hover { background: #F4F4F4; border-color: var(--stone); }
   .btn-row { display: flex; gap: 8px; align-items: center; margin-top: 32px; padding-top: 24px; border-top: 1px solid var(--line); flex-wrap: wrap; }
   .btn-row .sp { flex: 1; }
   .btn-row .btn-secondary { padding: 12px 16px; }
@@ -23250,6 +23250,34 @@ var __async = (__this, __arguments, generator) => {
   }
 
   @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } html { scroll-behavior: auto; } }
+  .plan-who { font-size: 15px; margin-bottom: 4px; }
+  .plan-phase { margin-top: 16px; }
+  .plan-phase h3 { font-size: 14px; font-weight: 600; margin-bottom: 6px; }
+  .plan-item { display: grid; grid-template-columns: 22px minmax(0,1fr) auto; gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); }
+  .plan-item.done input[type=text] { text-decoration: line-through; color: var(--text2); }
+  .plan-item input[type=text] { border: none; background: transparent; padding: 4px 0; font-size: 15px; }
+  .plan-x, .plan-add { border: 0; background: transparent; cursor: pointer; font-family: inherit; }
+  .plan-x { color: var(--text3); font-size: 16px; }
+  .plan-add { margin-top: 8px; font-weight: 600; font-size: 14px; color: var(--ink); }
+  #printMount { display: none; }
+  @media print {
+    html, body { background: #fff !important; }
+    body.printing-plan .site-header,
+    body.printing-plan .progress-wrap,
+    body.printing-plan .main,
+    body.printing-plan .sc-bar,
+    body.printing-plan .sc-sub,
+    body.printing-plan .sc-brand { display: none !important; }
+    body.printing-plan #printMount { display: block !important; max-width: none; margin: 0; padding: 0; font-family: 'DM Sans', Arial, sans-serif; color: #292D30; font-size: 11pt; line-height: 1.5; }
+    body.printing-plan #printMount h1 { font-size: 28pt; font-weight: 500; letter-spacing: -0.03em; margin: 8px 0 6px; }
+    body.printing-plan #printMount h2 { font-size: 14pt; font-weight: 600; margin: 18px 0 6px; break-after: avoid; }
+    body.printing-plan #printMount p { margin: 0 0 8px; orphans: 3; widows: 3; }
+    body.printing-plan #printMount ul { margin: 4px 0 10px 1.15em; }
+    body.printing-plan #printMount table { width: 100%; border-collapse: collapse; margin: 6px 0 12px; font-size: 10.5pt; }
+    body.printing-plan #printMount th, body.printing-plan #printMount td { text-align: left; padding: 5px 8px; border-bottom: 1px solid #E4E4E4; }
+    body.printing-plan #printMount th { font-size: 8.5pt; letter-spacing: 0.06em; text-transform: uppercase; color: #6B6560; font-weight: 600; }
+    body.printing-plan #printMount .doc-logo { display: block; max-height: 52px; max-width: 180px; margin: 0 0 16px; }
+  }
 </style>
 </head>
 <body>
@@ -23271,6 +23299,8 @@ var __async = (__this, __arguments, generator) => {
     <div class="step-node" id="sn3" onclick="jump(3)" title="Terms">4</div>
     <div class="step-spacer"></div>
     <div class="step-node" id="sn4" onclick="jump(4)" title="Generate">5</div>
+    <div class="step-spacer"></div>
+    <div class="step-node" id="sn5" onclick="jump(5)" title="30/60/90">6</div>
   </div>
 </div>
 
@@ -23280,15 +23310,15 @@ var __async = (__this, __arguments, generator) => {
 <div class="screen active" id="s-intro">
   <div style="text-align:center;padding:10px 0 40px;max-width:520px;margin:0 auto">
     <div class="eyebrow">Owner tool · HR &amp; people</div>
-    <h1 class="intro-title">Offer Letter<br><em>Generator</em></h1>
-    <p style="font-size:16px;color:var(--text2);line-height:1.5;margin-bottom:32px">Fill in the details. Download a professional, ready-to-sign Word document in under 5 minutes.</p>
+    <h1 class="intro-title">Offer <em>&amp;</em><br>Onboarding</h1>
+    <p style="font-size:16px;color:var(--text2);line-height:1.5;margin-bottom:32px">Write the offer, download the letter, then build the first 90 days for the same person.</p>
     <button class="btn-primary" onclick="startTool()" style="font-size:16px;padding:14px 32px">Get started &rarr;</button>
   </div>
 </div>
 
 <!-- STEP 1: COMPANY -->
 <div class="screen" id="s0">
-  <div class="eyebrow">Step 1 of 5 · Company</div>
+  <div class="eyebrow">Step 1 of 6 · Company</div>
   <h2 class="screen-title">Your<br><em>company.</em></h2>
   <p class="screen-sub">This appears in the header and footer of the offer letter. <span style="color:var(--accent)">*</span> Required fields.</p>
 
@@ -23331,7 +23361,7 @@ var __async = (__this, __arguments, generator) => {
 
 <!-- STEP 2: EMPLOYEE -->
 <div class="screen" id="s1">
-  <div class="eyebrow">Step 2 of 5 · Employee</div>
+  <div class="eyebrow">Step 2 of 6 · Employee</div>
   <h2 class="screen-title">Who you're<br><em>hiring.</em></h2>
   <p class="screen-sub">Personal details that appear in the letter salutation and body.</p>
 
@@ -23360,7 +23390,7 @@ var __async = (__this, __arguments, generator) => {
 
 <!-- STEP 3: ROLE & PAY -->
 <div class="screen" id="s2">
-  <div class="eyebrow">Step 3 of 5 · Role &amp; pay</div>
+  <div class="eyebrow">Step 3 of 6 · Role &amp; pay</div>
   <h2 class="screen-title">The role<br>and <em>compensation.</em></h2>
   <p class="screen-sub">Everything about what they'll do and what they'll earn.</p>
 
@@ -23461,7 +23491,7 @@ var __async = (__this, __arguments, generator) => {
 
 <!-- STEP 4: TERMS -->
 <div class="screen" id="s3">
-  <div class="eyebrow">Step 4 of 5 · Terms</div>
+  <div class="eyebrow">Step 4 of 6 · Terms</div>
   <h2 class="screen-title">Benefits<br>and <em>terms.</em></h2>
   <p class="screen-sub">Standard language is prefilled. Adjust the dropdowns or edit the text directly. Uncheck any section to exclude it from the letter.</p>
 
@@ -23696,7 +23726,7 @@ var __async = (__this, __arguments, generator) => {
 
 <!-- STEP 5: GENERATE -->
 <div class="screen" id="s4">
-  <div class="eyebrow">Step 5 of 5 · Generate</div>
+  <div class="eyebrow">Step 5 of 6 · Generate</div>
   <h2 class="screen-title">Review and<br><em>download.</em></h2>
   <p class="screen-sub">Preview the letter, then download your Word document ready to send.</p>
 
@@ -23716,6 +23746,7 @@ var __async = (__this, __arguments, generator) => {
   <div class="btn-row" style="padding-top:0;border-top:none;margin-top:0">
     <button class="btn-secondary" onclick="goTo(3)">&larr; Back</button>
     <div class="sp"></div>
+    <button class="btn-secondary" onclick="goTo(5)">First 90 days &rarr;</button>
     <button class="btn-primary" id="generateBtn" onclick="generateLetter()">
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
       Generate Word document
@@ -23732,6 +23763,7 @@ var __async = (__this, __arguments, generator) => {
     <p>The Word document has been downloaded. Open it in Microsoft Word or Google Docs, review, and send.</p>
     <div style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap">
       <button class="btn-primary" style="font-size:14px;padding:10px 18px" onclick="generateLetter()">Download again</button>
+      <button class="btn-secondary" style="font-size:14px;padding:10px 18px" onclick="goTo(5)">First 90 days</button>
       <button class="btn-secondary" style="font-size:14px;padding:10px 18px" onclick="restart()">New offer letter</button>
     </div>
   </div>
@@ -23746,8 +23778,23 @@ var __async = (__this, __arguments, generator) => {
   </div>
 </div>
 
+<!-- STEP 6: FIRST 90 DAYS -->
+<div class="screen" id="s5">
+  <div class="eyebrow">Step 6 of 6 · 30 / 60 / 90</div>
+  <h2 class="screen-title">Train and<br><em>evaluate.</em></h2>
+  <p class="screen-sub">The same person and role as the letter. Set goals and training for each stage, rate them at 30, 60, and 90 days, and choose Pass, Extend, or Part ways. This plan does not change at-will employment and is not legal advice.</p>
+  <div id="planRoot"></div>
+  <div class="btn-row">
+    <button class="btn-secondary" onclick="goTo(4)">&larr; Back</button>
+    <div class="sp"></div>
+    <button class="btn-primary" onclick="printPlan()">Print or save as PDF</button>
+  </div>
+</div>
 </div><!-- /main -->
+<style id="planPageCss"></style>
+<div id="printMount"></div>
 
+<script src="structure-company.js"></script>
 <script>
 var logoDataUrl = null;
 var logoType = 'image/png';
@@ -23768,20 +23815,21 @@ function goTo(n) {
   updateProgress(n);
   if(n===3) initTerms();
   if(n===4) buildSummary();
+  if(n===5) renderPlan();
   window.scrollTo({top:0,behavior:'smooth'});
 }
 
 function jump(n) { if(n <= currentStep || currentStep >= 0) goTo(n); }
 
 function updateProgress(n) {
-  for(var i=0;i<=4;i++){
+  for(var i=0;i<=5;i++){
     var nd = document.getElementById('sn'+i);
     if(!nd) continue;
     nd.classList.remove('active','done');
     if(i===n) nd.classList.add('active');
     else if(i<n) nd.classList.add('done');
   }
-  document.getElementById('progressFill').style.width = (n/4*100)+'%';
+  document.getElementById('progressFill').style.width = (n/5*100)+'%';
 }
 
 function restart() {
@@ -23797,6 +23845,278 @@ function restart() {
   document.querySelectorAll('.screen').forEach(function(s){s.classList.remove('active');});
   document.getElementById('s-intro').classList.add('active');
   currentStep = -1;
+  plan90 = starterPlan90();
+}
+
+var RATE_AREAS = [
+  ['knowledge', 'Role knowledge and use of tools'],
+  ['quality', 'Quality and accuracy of work'],
+  ['reliability', 'Reliability and communication'],
+  ['ownership', 'Ownership and problem-solving'],
+  ['values', 'Values, conduct, and teamwork'],
+  ['overall', 'Overall for this period']
+];
+var RATE_LEVELS = ['Exceeds', 'Meets', 'Developing', 'Does not meet'];
+var CHECK_EMP = [
+  'What do you understand better now than you did at the last check-in?',
+  'What is still unclear?',
+  'What work are you proud of from this period?',
+  'Where do you need more training or support?',
+  'What would you change about the role, the process, or the tools?',
+  'Do you have the tools, access, and information you need?'
+];
+var CHECK_SUP = [
+  'What is the employee doing well?',
+  'Where is the work not yet at the standard?',
+  'Is the employee meeting the goals and measures for this period?',
+  'Has the employee shown reliability, communication, and ownership?',
+  'What training or support will you provide before the next checkpoint?',
+  'Are there attendance, conduct, or policy issues that must be addressed? Do not count legally protected leave as a problem.'
+];
+function blankRatings() { return { knowledge:'', quality:'', reliability:'', ownership:'', values:'', overall:'' }; }
+function lines(arr) { return arr.map(function (text) { return { text: text, done: false }; }); }
+function starterPlan90() {
+  return {
+    before: lines([
+      'Job description is final and has been shared',
+      'Offer letter and Form I-9 guidance are ready',
+      'This plan has role-specific goals and training items',
+      'Workspace, tools, access, and logins are ready',
+      'Handbook and key procedures are ready to share',
+      'First-week schedule, including shadowing, is on the calendar',
+      'Weekly 1:1s are on the calendar for 90 days',
+      'The team knows the start date'
+    ]),
+    stages: {
+      d30: { title: 'Days 1 to 30: Learn the role and the tools', goal: 'Understands the company, the role, and the tools well enough to start the core work with close support.', training: lines(['Read the handbook and sign the acknowledgment','Complete required new-hire training, including any required harassment-prevention training','Learn the path of a typical job or customer from start to finish','Shadow live examples of the core work','Practice the core work with review before it goes to a customer']), goals: ['','',''] },
+      d60: { title: 'Days 31 to 60: Handle the core work', goal: 'Handles day-to-day work, with the supervisor available for exceptions.', training: lines(['Own the daily or weekly rhythm of the role','Handle ordinary issues directly, and loop in the supervisor for exceptions','Use the work system as the record of the work','Bring one process gap, with a suggested fix']), goals: ['','',''] },
+      d90: { title: 'Days 61 to 90: Own the role', goal: 'Runs the role from start to finish and can suggest one improvement.', training: lines(['Run the role with the supervisor reviewing rather than doing the work','Meet the measures on a regular basis','Bring at least one concrete improvement','Complete any remaining required training']), goals: ['','',''] }
+    },
+    ratings: { d30: blankRatings(), d60: blankRatings(), d90: blankRatings() },
+    measures: [{ name:'', target:'', how:'' }, { name:'', target:'', how:'' }, { name:'', target:'', how:'' }],
+    decision: '',
+    decisionNote: '',
+    extendDate: ''
+  };
+}
+var plan90 = starterPlan90();
+
+function planPerson() {
+  return {
+    name: [v('empFirst'), v('empLast')].filter(Boolean).join(' '),
+    role: v('jobTitle'),
+    department: v('dept'),
+    manager: v('reportsTo'),
+    startDate: v('startDate')
+  };
+}
+
+function renderChecks(host, items, addLabel) {
+  host.innerHTML = '';
+  items.forEach(function (item, index) {
+    var row = document.createElement('div');
+    row.className = 'plan-item' + (item.done ? ' done' : '');
+    row.innerHTML = '<input type="checkbox" aria-label="Done"><input type="text" aria-label="Item"><button type="button" class="plan-x" aria-label="Remove">×</button>';
+    var box = row.querySelector('input[type="checkbox"]');
+    var field = row.querySelector('input[type="text"]');
+    box.checked = !!item.done;
+    field.value = item.text;
+    box.onchange = function () { item.done = box.checked; row.classList.toggle('done', item.done); };
+    field.oninput = function () { item.text = field.value; };
+    row.querySelector('.plan-x').onclick = function () { items.splice(index, 1); renderPlan(); };
+    host.appendChild(row);
+  });
+  var add = document.createElement('button');
+  add.type = 'button';
+  add.className = 'plan-add';
+  add.textContent = addLabel || '+ Add a line';
+  add.onclick = function () { items.push({ text: '', done: false }); renderPlan(); };
+  host.appendChild(add);
+}
+function renderRating(host, key) {
+  var table = document.createElement('div');
+  RATE_AREAS.forEach(function (area) {
+    var row = document.createElement('div');
+    row.style.cssText = 'display:grid;grid-template-columns:minmax(140px,1.2fr) repeat(4,1fr);gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line);font-size:13px';
+    var label = document.createElement('div');
+    label.textContent = area[1];
+    row.appendChild(label);
+    RATE_LEVELS.forEach(function (level) {
+      var lab = document.createElement('label');
+      lab.className = 'checkline';
+      lab.style.margin = '0';
+      var box = document.createElement('input');
+      box.type = 'radio';
+      box.name = 'rate-' + key + '-' + area[0];
+      box.checked = plan90.ratings[key][area[0]] === level;
+      box.onchange = function () { plan90.ratings[key][area[0]] = level; };
+      lab.appendChild(box);
+      lab.appendChild(document.createTextNode(level));
+      row.appendChild(lab);
+    });
+    table.appendChild(row);
+  });
+  host.appendChild(table);
+}
+function renderPlan() {
+  var who = planPerson();
+  var root = document.getElementById('planRoot');
+  if (!root) return;
+  root.innerHTML = '';
+  var whoCard = document.createElement('div');
+  whoCard.className = 'card';
+  whoCard.innerHTML = '<div class="plan-who"></div><p class="screen-sub" style="margin:8px 0 0">This is a management plan, not legal advice. Completing it does not change at-will employment and does not delay leave the law requires.</p>';
+  whoCard.querySelector('.plan-who').textContent = [who.name, who.role, who.manager ? 'Supervisor: ' + who.manager : '', who.startDate ? 'Start: ' + who.startDate : ''].filter(Boolean).join(' · ') || 'Add the employee and the role on the earlier steps.';
+  root.appendChild(whoCard);
+
+  function card(title, text) {
+    var el = document.createElement('div');
+    el.className = 'card';
+    var h = document.createElement('div');
+    h.className = 'card-title';
+    h.textContent = title;
+    el.appendChild(h);
+    if (text) { var p = document.createElement('p'); p.className = 'screen-sub'; p.style.marginTop = '0'; p.textContent = text; el.appendChild(p); }
+    root.appendChild(el);
+    return el;
+  }
+  var before = card('Before the start date', 'This is the company\'s work, not the employee\'s.');
+  var beforeHost = document.createElement('div');
+  before.appendChild(beforeHost);
+  renderChecks(beforeHost, plan90.before);
+
+  ['d30','d60','d90'].forEach(function (key) {
+    var stage = plan90.stages[key];
+    var el = card(stage.title, stage.goal);
+    var train = document.createElement('div');
+    el.appendChild(train);
+    renderChecks(train, stage.training, '+ Add a training item');
+    stage.goals.forEach(function (goal, i) {
+      var field = document.createElement('input');
+      field.type = 'text';
+      field.placeholder = 'Goal ' + (i + 1);
+      field.value = goal;
+      field.style.marginTop = '8px';
+      field.oninput = function () { stage.goals[i] = field.value; };
+      el.appendChild(field);
+    });
+    var rateTitle = document.createElement('div');
+    rateTitle.className = 'card-title';
+    rateTitle.style.marginTop = '14px';
+    rateTitle.textContent = 'Rating at ' + (key === 'd30' ? '30' : key === 'd60' ? '60' : '90') + ' days';
+    el.appendChild(rateTitle);
+    renderRating(el, key);
+  });
+
+  var questions = card('Check-in questions', 'Use the same questions at 30, 60, and 90 days.');
+  var q = document.createElement('div');
+  q.innerHTML = '<p style="font-weight:600;margin-bottom:6px">For the employee</p><ol style="margin:0 0 12px 18px"></ol><p style="font-weight:600;margin-bottom:6px">For the supervisor</p><ol style="margin:0 0 0 18px"></ol>';
+  CHECK_EMP.forEach(function (item) { var li = document.createElement('li'); li.textContent = item; q.querySelectorAll('ol')[0].appendChild(li); });
+  CHECK_SUP.forEach(function (item) { var li = document.createElement('li'); li.textContent = item; q.querySelectorAll('ol')[1].appendChild(li); });
+  questions.appendChild(q);
+
+  var decision = card('Decision at 90 days', 'Tell the employee in the meeting, then confirm it in writing. If the decision is close, or if there is legal risk, speak with employment counsel first.');
+  ['pass','extend','part'].forEach(function (key) {
+    var labels = { pass: 'Pass. They met the 90-day goals and continue in the role.', extend: 'Extend. More training and time can close the gap. Set the next date.', part: 'Part ways. They have not met the standard. Follow the handbook separation process and pay earned wages on time.' };
+    var lab = document.createElement('label');
+    lab.className = 'checkline';
+    var box = document.createElement('input');
+    box.type = 'radio';
+    box.name = 'plan-decision';
+    box.checked = plan90.decision === key;
+    box.onchange = function () { plan90.decision = key; };
+    lab.appendChild(box);
+    lab.appendChild(document.createTextNode(labels[key]));
+    decision.appendChild(lab);
+  });
+  var note = document.createElement('textarea');
+  note.placeholder = 'Facts behind the decision, not labels.';
+  note.value = plan90.decisionNote;
+  note.oninput = function () { plan90.decisionNote = note.value; };
+  decision.appendChild(note);
+  var extend = document.createElement('input');
+  extend.type = 'date';
+  extend.value = plan90.extendDate;
+  extend.style.marginTop = '8px';
+  extend.setAttribute('aria-label', 'Next review date if extended');
+  extend.onchange = function () { plan90.extendDate = extend.value; };
+  decision.appendChild(extend);
+}
+
+function cssString(value) { return String(value || '').replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\n/g, ' '); }
+function headerLogo(src) {
+  return new Promise(function (resolve) {
+    if (!src || src.indexOf('data:image/') !== 0) { resolve(''); return; }
+    var img = new Image();
+    img.onload = function () {
+      var height = 20;
+      var width = Math.max(1, Math.round(img.width * (height / img.height)));
+      if (width > 110) { width = 110; height = Math.max(1, Math.round(img.height * (110 / img.width))); }
+      var canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      canvas.getContext('2d').drawImage(img, 0, 0, width, height);
+      resolve(canvas.toDataURL('image/png'));
+    };
+    img.onerror = function () { resolve(''); };
+    img.src = src;
+  });
+}
+function printPlan() {
+  renderPlan();
+  var who = planPerson();
+  var brand = window.StructureCompany ? StructureCompany.branding() : {};
+  var company = brand.legalName || brand.name || 'the company';
+  headerLogo(brand.logo).then(function (tiny) {
+    var left = tiny ? 'url("' + tiny + '") "   ' + cssString(company) + '"' : '"' + cssString(company) + '"';
+    document.getElementById('planPageCss').textContent = '@page { size: letter; margin: 0.92in 0.9in 0.85in;'
+      + '@top-left { content: ' + left + '; font-family: "DM Sans", Arial, sans-serif; font-size: 9pt; color: #6B6560; }'
+      + '@top-right { content: "30 / 60 / 90"; font-family: "DM Sans", Arial, sans-serif; font-size: 9pt; color: #6B6560; }'
+      + '@bottom-left { content: "Confidential, for employees of ' + cssString(company) + '"; font-family: "DM Sans", Arial, sans-serif; font-size: 8pt; color: #6B6560; }'
+      + '@bottom-right { content: counter(page); font-family: "DM Sans", Arial, sans-serif; font-size: 9pt; color: #292D30; } }'
+      + '@page :first { @top-left { content: none; } @top-right { content: none; } }';
+    var html = '';
+    if (brand.logo) html += '<img class="doc-logo" src="' + brand.logo + '" alt="">';
+    html += '<h1>30 / 60 / 90 day plan</h1>';
+    html += '<p>' + esc([who.name, who.role, who.manager ? 'Supervisor: ' + who.manager : '', who.startDate ? 'Start: ' + who.startDate : ''].filter(Boolean).join(' · ')) + '</p>';
+    html += '<p>This is a management template, not legal advice. Completing it does not change at-will employment and does not delay leave the law requires.</p>';
+    function list(title, items) {
+      html += '<h2>' + esc(title) + '</h2><ul>';
+      items.forEach(function (item) { if (item.text && item.text.trim()) html += '<li>' + (item.done ? 'Done. ' : '') + esc(item.text) + '</li>'; });
+      html += '</ul>';
+    }
+    list('1. Before the start date', plan90.before);
+    var stageNo = 2;
+    ['d30','d60','d90'].forEach(function (key) {
+      var stage = plan90.stages[key];
+      list(stageNo + '. ' + stage.title, stage.training);
+      stageNo += 1;
+      var goals = stage.goals.filter(function (goal) { return goal && goal.trim(); });
+      if (goals.length) html += '<p><strong>Goals. </strong>' + esc(goals.join(' · ')) + '</p>';
+      html += '<table><thead><tr><th>Area</th><th>Rating</th></tr></thead><tbody>';
+      RATE_AREAS.forEach(function (area) {
+        html += '<tr><td>' + esc(area[1]) + '</td><td>' + esc(plan90.ratings[key][area[0]] || '') + '</td></tr>';
+      });
+      html += '</tbody></table>';
+    });
+    html += '<h2>5. Check-in questions</h2><p><strong>For the employee</strong></p><ul>';
+    CHECK_EMP.forEach(function (item) { html += '<li>' + esc(item) + '</li>'; });
+    html += '</ul><p><strong>For the supervisor</strong></p><ul>';
+    CHECK_SUP.forEach(function (item) { html += '<li>' + esc(item) + '</li>'; });
+    html += '</ul>';
+    var labels = { pass: 'Pass', extend: 'Extend', part: 'Part ways' };
+    html += '<h2>6. Decision at 90 days</h2><p>' + esc(labels[plan90.decision] || 'Not chosen') + (plan90.extendDate ? '. Next review: ' + esc(plan90.extendDate) : '') + '</p>';
+    if (plan90.decisionNote) html += '<p>' + esc(plan90.decisionNote) + '</p>';
+    document.getElementById('printMount').innerHTML = html;
+    var prev = document.title;
+    document.title = '30 / 60 / 90 · ' + (who.name || who.role || 'Role');
+    document.body.classList.add('printing-plan');
+    window.print();
+    setTimeout(function () {
+      document.body.classList.remove('printing-plan');
+      document.title = prev;
+    }, 1500);
+  });
 }
 
 /* ===== LOGO ===== */
@@ -24054,7 +24374,7 @@ function updateAtWillClause() {
   document.getElementById('atwillClause').value = clause;
 }
 
-/* ===== ASYNC buildDocx — read updated fields ===== */
+/* ===== ASYNC buildDocx: read updated fields ===== */
 
 
 async function generateLetter() {
@@ -24063,7 +24383,7 @@ async function generateLetter() {
   document.getElementById('generateBtn').disabled = true;
 
   try {
-    var data = collectData();
+    var data = withLetterhead(collectData());
     if(!data.empFirst && !data.empLast) throw new Error('Please enter the employee name in Step 2.');
     if(!data.jobTitle) throw new Error('Please enter a job title in Step 3.');
     if(!data.companyName) throw new Error('Please enter the company name in Step 1.');
@@ -24116,7 +24436,7 @@ function collectData() {
     incentiveType: v('incentiveType'),
     incentiveDetails: v('incentiveDetails'),
     // Terms
-    // Terms — read from prefilled clauses, respect include checkboxes
+    // Terms: read from prefilled clauses, respect include checkboxes
     vacDetails: chk('inc-vac') ? v('vacDetails') : '',
     benefits: chk('inc-benefits') ? v('benefitsClause') : '',
     noncompeteDetails: chk('inc-noncompete') ? v('noncompeteDetails') : '',
@@ -24145,13 +24465,14 @@ function fmtPay(data) {
 }
 
 async function buildDocx(data) {
-  // docx is embedded inline — always available as window.docx
+  // docx is embedded inline and available as window.docx
   var lib = window.docx;
   if(!lib || !lib.Packer) throw new Error('Document library not available. Please refresh the page.');
 
   var {
     Document, Packer, Paragraph, TextRun, ImageRun,
-    AlignmentType, BorderStyle, WidthType, LevelFormat
+    AlignmentType, BorderStyle, WidthType, LevelFormat,
+    Header, Footer, PageNumber, TabStopType
   } = lib;
 
   var empFullName = (data.empFirst+' '+data.empLast).trim();
@@ -24171,8 +24492,8 @@ async function buildDocx(data) {
   function sectionHead(text) {
     return new Paragraph({
       spacing: { before: 280, after: 80 },
-      border: { bottom: { style: BorderStyle.SINGLE, size: 6, color: RED, space: 4 } },
-      children: [new TextRun({ text: text.toUpperCase(), bold: true, size: 20, color: RED, font: 'Arial', characterSpacing: 40 })]
+      border: { bottom: { style: BorderStyle.SINGLE, size: 6, color: DARK, space: 4 } },
+      children: [new TextRun({ text: text.toUpperCase(), bold: true, size: 20, color: DARK, font: 'Arial', characterSpacing: 40 })]
     });
   }
 
@@ -24222,35 +24543,45 @@ async function buildDocx(data) {
       ]
     });
   }
+  function offerFooter(name) {
+    return new Footer({
+      children: [new Paragraph({
+        tabStops: [{ type: TabStopType.RIGHT, position: 10080 }],
+        border: { top: { style: BorderStyle.SINGLE, size: 6, color: 'E3D9CA', space: 6 } },
+        children: [
+          new TextRun({ text: 'Confidential, for employees of ' + (name || 'the company'), font: 'Arial', size: 16, color: '6B6560' }),
+          new TextRun({ text: '\t', font: 'Arial', size: 16 }),
+          new TextRun({ children: [PageNumber.CURRENT], font: 'Arial', size: 16, color: '292D30' })
+        ]
+      })]
+    });
+  }
 
   // Build content
   var children = [];
 
-  // --- LOGO ---
+  // Client letterhead: logo, legal name, contact line.
+  var letterName = data.legalName || data.companyName || '';
   if(data.logoDataUrl) {
     try {
       var base64 = data.logoDataUrl.split(',')[1];
       var binary = atob(base64);
       var bytes = new Uint8Array(binary.length);
       for(var i=0;i<binary.length;i++) bytes[i] = binary.charCodeAt(i);
-      var imgType = data.logoType.includes('png')?'png':data.logoType.includes('jpg')||data.logoType.includes('jpeg')?'jpg':'png';
+      var imgType = (data.logoType||'').indexOf('png')>=0 ? 'png' : 'jpg';
       children.push(new Paragraph({
-        spacing: { before: 0, after: 200 },
-        children: [new ImageRun({ data: bytes, transformation: { width: 140, height: 50 }, type: imgType })]
+        spacing: { before: 0, after: 80 },
+        children: [new ImageRun({ data: bytes, transformation: { width: 160, height: 56 }, type: imgType })]
       }));
-    } catch(e) { /* skip logo if error */ }
+    } catch(e) { /* name still prints below */ }
   }
-
-  // --- COMPANY HEADER (if no logo) ---
-  if(!data.logoDataUrl && data.companyName) {
+  if(letterName) {
     children.push(new Paragraph({
       spacing: { before: 0, after: 40 },
-      children: [new TextRun({ text: data.companyName.toUpperCase(), bold: true, size: 32, color: RED, font: 'Arial', characterSpacing: 80 })]
+      children: [new TextRun({ text: letterName, bold: true, size: 32, color: DARK, font: 'Arial' })]
     }));
   }
-
-  // Company address line
-  var addrParts = [data.companyAddress, data.companyPhone, data.companyEmail].filter(Boolean);
+  var addrParts = [data.companyAddress, data.companyPhone, data.companyEmail, data.companyWebsite].filter(Boolean);
   if(addrParts.length) {
     children.push(new Paragraph({
       spacing: { before: 0, after: 200 },
@@ -24261,7 +24592,7 @@ async function buildDocx(data) {
   // Divider
   children.push(new Paragraph({
     spacing: { before: 0, after: 240 },
-    border: { bottom: { style: BorderStyle.SINGLE, size: 8, color: RED, space: 4 } },
+    border: { bottom: { style: BorderStyle.SINGLE, size: 8, color: DARK, space: 4 } },
     children: [new TextRun('')]
   }));
 
@@ -24469,7 +24800,7 @@ async function buildDocx(data) {
   }));
   children.push(new Paragraph({
     spacing: { before: 0, after: 160 },
-    children: [new TextRun({ text: 'CANDIDATE ACCEPTANCE', bold: true, size: 20, color: RED, font: 'Arial', characterSpacing: 60 })]
+    children: [new TextRun({ text: 'CANDIDATE ACCEPTANCE', bold: true, size: 20, color: DARK, font: 'Arial', characterSpacing: 60 })]
   }));
   children.push(new Paragraph({
     spacing: { before: 0, after: 160 },
@@ -24495,16 +24826,193 @@ async function buildDocx(data) {
     },
     sections: [{
       properties: {
+        titlePage: true,
         page: {
           size: { width: 12240, height: 15840 },
-          margin: { top: 1440, right: 1440, bottom: 1440, left: 1440 }
+          margin: { top: 1220, right: 1080, bottom: 1080, left: 1080, header: 560, footer: 560 }
         }
+      },
+      headers: {
+        first: new Header({ children: [new Paragraph({ children: [new TextRun('')] })] }),
+        default: new Header({
+          children: [new Paragraph({
+            tabStops: [{ type: TabStopType.RIGHT, position: 10080 }],
+            border: { bottom: { style: BorderStyle.SINGLE, size: 6, color: 'E3D9CA', space: 4 } },
+            children: [
+              new TextRun({ text: letterName || 'Offer of employment', font: 'Arial', size: 16, color: '6B6560' }),
+              new TextRun({ text: '\tOffer of employment', font: 'Arial', size: 16, color: '6B6560' })
+            ]
+          })]
+        })
+      },
+      footers: {
+        first: offerFooter(letterName),
+        default: offerFooter(letterName)
       },
       children: children
     }]
   });
 
   return Packer.toBlob(doc);
+}
+
+function setOffer(id, value) {
+  var el = document.getElementById(id);
+  if (el && value != null && value !== '') el.value = value;
+}
+
+function splitPersonName(name) {
+  var parts = String(name || '').trim().split(/\s+/).filter(Boolean);
+  if (!parts.length) return { first: '', last: '' };
+  if (parts.length === 1) return { first: parts[0], last: '' };
+  return { first: parts.slice(0, -1).join(' '), last: parts[parts.length - 1] };
+}
+
+function oneAmount(text) {
+  var nums = String(text || '').match(/\d[\d,]*(?:\.\d+)?/g);
+  if (!nums || nums.length !== 1) return '';
+  var n = Number(nums[0].replace(/,/g, ''));
+  return isFinite(n) && n > 0 ? String(n) : '';
+}
+
+function fillOfferFrom(company, id) {
+  var chosen = company.tools && company.tools.rightHire && company.tools.rightHire.chosen;
+  var row = null;
+  (company.roster || []).forEach(function (person) { if (person.id === id) row = person; });
+  var src = id === 'chosen' ? chosen : row;
+  if (!src) return;
+  var brand = company.company || {};
+  if (brand.legalName || brand.name) setOffer('companyName', brand.legalName || brand.name);
+  setOffer('companyAddress', brand.address);
+  setOffer('companyPhone', brand.phone);
+  setOffer('companyEmail', brand.email);
+  setOffer('companyWebsite', brand.website);
+  if (brand.logo) {
+    logoDataUrl = brand.logo;
+    logoType = brand.logo.indexOf('image/png') === 5 ? 'image/png' : 'image/jpeg';
+  }
+  var names = splitPersonName(src.name);
+  setOffer('empFirst', names.first);
+  setOffer('empLast', names.last);
+  setOffer('jobTitle', src.role || '');
+  setOffer('dept', src.department || '');
+  setOffer('reportsTo', src.reportsTo || src.manager || '');
+  setOffer('workHours', src.workHours || '');
+  if (src.empType) setOffer('empType', src.empType);
+  setOffer('roleDesc', src.purpose || '');
+  if (src.responsibilities && src.responsibilities.length) {
+    var list = document.getElementById('respList');
+    list.innerHTML = '';
+    src.responsibilities.forEach(function (line) {
+      addListRow('respList');
+      var inputs = list.querySelectorAll('input');
+      inputs[inputs.length - 1].value = line;
+    });
+  }
+  var amount = oneAmount(src.salaryRange);
+  if (amount) setOffer('payAmount', amount);
+  if (currentStep < 0) startTool();
+  else goTo(0);
+}
+
+function restoreOffer(saved) {
+  if (!saved) return;
+  Object.keys(saved).forEach(function (key) {
+    if (key === 'responsibilities' || key === 'logoDataUrl' || key === 'logoType' || key === 'logoOmitted') return;
+    setOffer(key, saved[key]);
+  });
+  if (saved.responsibilities && saved.responsibilities.length) {
+    var list = document.getElementById('respList');
+    list.innerHTML = '';
+    saved.responsibilities.forEach(function (line) {
+      addListRow('respList');
+      var inputs = list.querySelectorAll('input');
+      inputs[inputs.length - 1].value = line;
+    });
+  }
+  if (saved.plan90) plan90 = saved.plan90;
+  if (currentStep < 0) startTool();
+}
+
+function withLetterhead(data) {
+  var brand = window.StructureCompany && StructureCompany.branding ? StructureCompany.branding() : null;
+  if (!brand) return data;
+  data.legalName = brand.legalName || data.companyName || brand.name || '';
+  if (!data.companyName) data.companyName = brand.legalName || brand.name || '';
+  if (!data.companyAddress && brand.address) data.companyAddress = brand.address;
+  if (!data.companyPhone && brand.phone) data.companyPhone = brand.phone;
+  if (!data.companyEmail && brand.email) data.companyEmail = brand.email;
+  if (!data.companyWebsite && brand.website) data.companyWebsite = brand.website;
+  if (!data.logoDataUrl && brand.logo) {
+    data.logoDataUrl = brand.logo;
+    data.logoType = brand.logo.indexOf('image/png') === 5 ? 'image/png' : 'image/jpeg';
+  }
+  return data;
+}
+
+function offerFileData(company) {
+  if (company && company.company && company.company.name && !v('companyName')) setOffer('companyName', company.company.name);
+  var data = withLetterhead(collectData());
+  if (data.logoDataUrl && data.logoDataUrl.length > 180000) {
+    data.logoDataUrl = '';
+    data.logoOmitted = true;
+  }
+  if (company && company.company) {
+    if (data.companyName && !company.company.legalName) company.company.legalName = data.companyName;
+    if (data.companyAddress && !company.company.address) company.company.address = data.companyAddress;
+    if (data.companyPhone && !company.company.phone) company.company.phone = data.companyPhone;
+    if (data.companyEmail && !company.company.email) company.company.email = data.companyEmail;
+    if (data.companyWebsite && !company.company.website) company.company.website = data.companyWebsite;
+    if (data.logoDataUrl && !company.company.logo) company.company.logo = data.logoDataUrl;
+  }
+  data.plan90 = plan90;
+  if (company) {
+    company.tools = company.tools || {};
+    company.tools.plan90 = company.tools.plan90 || { people: {} };
+    var key = planPerson().name.trim().toLowerCase();
+    if (key) company.tools.plan90.people[key] = plan90;
+  }
+  delete data.logoDataUrl;
+  return data;
+}
+
+if (window.StructureCompany) {
+  StructureCompany.mount({
+    tool: 'offer',
+    title: 'Offer & Onboarding',
+    useLabel: 'Fill the letter',
+    choices: function (company) {
+      var list = [];
+      var chosen = company.tools && company.tools.rightHire && company.tools.rightHire.chosen;
+      if (chosen && chosen.name) list.push({ id: 'chosen', label: 'Chosen candidate: ' + chosen.name });
+      (company.roster || []).forEach(function (row) {
+        if (!row.name && !row.role) return;
+        list.push({ id: row.id, label: (row.name || 'Unnamed') + (row.role ? ', ' + row.role : '') });
+      });
+      return list;
+    },
+    onUse: fillOfferFrom,
+    onFile: function (company) {
+      var brand = company.company || {};
+      if (!v('companyName')) setOffer('companyName', brand.legalName || brand.name || '');
+      if (!v('companyAddress')) setOffer('companyAddress', brand.address || '');
+      if (!v('companyPhone')) setOffer('companyPhone', brand.phone || '');
+      if (!v('companyEmail')) setOffer('companyEmail', brand.email || '');
+      if (!v('companyWebsite')) setOffer('companyWebsite', brand.website || '');
+      if (!logoDataUrl && brand.logo) {
+        logoDataUrl = brand.logo;
+        logoType = brand.logo.indexOf('image/png') === 5 ? 'image/png' : 'image/jpeg';
+      }
+      var saved = company.tools && company.tools.offer;
+      if (saved && (saved.empFirst || saved.jobTitle || saved.companyName) && !v('empFirst') && !v('jobTitle')) restoreOffer(saved);
+    },
+    rosterFromTool: function () {
+      var name = [v('empFirst'), v('empLast')].filter(Boolean).join(' ');
+      if (!name) return [];
+      return [{ name: name, role: v('jobTitle'), department: v('dept'), manager: v('reportsTo') }];
+    },
+    toolData: offerFileData
+  });
 }
 
 function downloadDocx(blob, data) {

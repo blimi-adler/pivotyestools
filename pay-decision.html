@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pay Decision · structure</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-5 -5 29 32'%3E%3Crect x='-5' y='-5' width='29' height='32' rx='7' fill='%23F6F1E8'/%3E%3Crect x='0' y='0' width='19' height='5' rx='1.4' fill='%23292D30'/%3E%3Crect x='0' y='8.5' width='15' height='5' rx='1.4' fill='%23A33A32'/%3E%3Crect x='0' y='17' width='19' height='5' rx='1.4' fill='%23292D30'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --ink: #292D30; --red: #A33A32; --cream: #FFFFFF; --white: #FFFFFF;
+    --sand: #F4F4F4; --line: #E4E4E4; --cardb: #E4E4E4; --stone: #6B6560;
+    --shadow: none;
+  }
+  body { background: var(--cream); color: var(--ink); font-family: 'DM Sans', Arial, sans-serif; font-size: 16px; line-height: 1.5; min-height: 100vh; }
+  button, input, select, textarea { font-family: inherit; color: inherit; }
+  main { max-width: 760px; margin: 0 auto; padding: 36px 24px 80px; }
+  .eyebrow { font-size: 14px; font-weight: 500; color: var(--stone); margin-bottom: 10px; }
+  h1 { font-size: clamp(36px, 6vw, 52px); font-weight: 500; letter-spacing: -0.04em; line-height: 1.02; }
+  h1 em { font-style: normal; color: var(--red); }
+  .lede { margin: 14px 0 28px; max-width: 540px; color: var(--stone); font-size: 17px; }
+  .card { background: var(--white); border: 1px solid var(--cardb); border-radius: 18px; box-shadow: var(--shadow); padding: 22px; margin-bottom: 16px; }
+  .card h2 { font-size: 18px; font-weight: 600; letter-spacing: -0.02em; margin-bottom: 6px; }
+  .hint { font-size: 14px; color: var(--stone); margin-bottom: 16px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  label { display: block; font-size: 13px; font-weight: 500; color: var(--stone); margin-bottom: 6px; }
+  input, select, textarea { width: 100%; border: 1px solid var(--line); background: var(--white); border-radius: 10px; padding: 10px 12px; font-size: 15px; }
+  input:focus, select:focus, textarea:focus { outline: 2px solid var(--ink); outline-offset: 1px; }
+  textarea { min-height: 72px; resize: vertical; }
+  .field { margin-bottom: 14px; }
+  .answer { background: var(--white); border: 1px solid var(--cardb); border-radius: 14px; padding: 18px; }
+  .answer-kicker { font-size: 13px; font-weight: 600; color: var(--stone); }
+  .answer h3 { font-size: 32px; font-weight: 500; letter-spacing: -0.03em; margin: 4px 0 8px; }
+  .math { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  .pill { background: var(--white); border: 1px solid var(--cardb); border-radius: 999px; padding: 4px 10px; font-size: 13px; font-weight: 500; }
+  @media (max-width: 640px) { .grid { grid-template-columns: 1fr; } main { padding: 24px 16px 64px; } }
+  @media print { html, body { background: #fff !important; } .card { box-shadow: none; border-color: #E4E4E4; } }
+</style>
+</head>
+<body>
+<main>
+  <p class="eyebrow">Owner tool · Compensation</p>
+  <h1>The <em>Pay</em> Decision</h1>
+  <p class="lede">A new hire, a raise, or a role change. Put the number next to the range you are using and a read on performance. The answer is a sentence you can say out loud.</p>
+
+  <div class="card">
+    <h2>The question</h2>
+    <p class="hint">Open a company file to bring in a person. Pay you type here is saved only from this tool.</p>
+    <div class="grid">
+      <div class="field">
+        <label for="kind">What are you deciding?</label>
+        <select id="kind">
+          <option value="new-hire">New hire offer</option>
+          <option value="raise">Raise request</option>
+          <option value="role-change">Role change</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="performance">Performance read</label>
+        <select id="performance">
+          <option value="meets">Meets the role</option>
+          <option value="mixed">Inconsistent</option>
+          <option value="below">Does not meet the role</option>
+          <option value="unknown">Not reviewed yet</option>
+        </select>
+      </div>
+    </div>
+    <div class="grid">
+      <div class="field"><label for="personName">Name</label><input id="personName" type="text" placeholder="Full name"></div>
+      <div class="field"><label for="role">Role</label><input id="role" type="text" placeholder="Job title"></div>
+    </div>
+    <div class="field"><label for="ask">What they asked for</label><textarea id="ask" placeholder="In their words, if you have them."></textarea></div>
+  </div>
+
+  <div class="card">
+    <h2>The numbers</h2>
+    <p class="hint">Use yearly amounts. You type the market range. This page does not look it up.</p>
+    <div class="grid">
+      <div class="field"><label for="current">Current pay</label><input id="current" type="number" min="0" step="1" placeholder="0 if this is a new hire"></div>
+      <div class="field"><label for="proposed">Pay you are considering</label><input id="proposed" type="number" min="0" step="1" placeholder="Yearly amount"></div>
+      <div class="field"><label for="low">Range, low</label><input id="low" type="number" min="0" step="1" placeholder="Low end"></div>
+      <div class="field"><label for="high">Range, high</label><input id="high" type="number" min="0" step="1" placeholder="High end"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>The answer</h2>
+    <div class="answer" id="answer">
+      <div class="answer-kicker">Recommendation</div>
+      <h3 id="answerTitle">Not yet</h3>
+      <p id="answerDetail">Enter the pay you are considering.</p>
+      <div class="math" id="math"></div>
+    </div>
+  </div>
+</main>
+<script src="structure-company.js"></script>
+<script>
+var personId = '';
+
+function money(n) {
+  var v = Number(n);
+  if (!isFinite(v) || !v) return '$0';
+  return '$' + Math.round(v).toLocaleString('en-US');
+}
+
+function readForm() {
+  return {
+    kind: document.getElementById('kind').value,
+    performance: document.getElementById('performance').value,
+    name: document.getElementById('personName').value.trim(),
+    role: document.getElementById('role').value.trim(),
+    ask: document.getElementById('ask').value.trim(),
+    current: Number(document.getElementById('current').value || 0),
+    proposed: Number(document.getElementById('proposed').value || 0),
+    low: Number(document.getElementById('low').value || 0),
+    high: Number(document.getElementById('high').value || 0),
+    personId: personId
+  };
+}
+
+function showAnswer() {
+  var form = readForm();
+  var result = StructureCompany.recommendPay(form);
+  document.getElementById('answerTitle').textContent = result.answer;
+  document.getElementById('answerDetail').textContent = result.detail;
+  var bits = [];
+  if (form.proposed) bits.push(money(form.proposed) + ' a year');
+  if (result.pct != null) bits.push((result.pct > 0 ? '+' : '') + result.pct + '% from current pay');
+  if (result.band === 'in') bits.push('Inside the range you entered');
+  if (result.band === 'below') bits.push('Under the range you entered');
+  if (result.band === 'above') bits.push('Above the range you entered');
+  document.getElementById('math').innerHTML = bits.map(function (bit) {
+    return '<span class="pill"></span>';
+  }).join('');
+  Array.prototype.forEach.call(document.querySelectorAll('#math .pill'), function (el, i) { el.textContent = bits[i]; });
+}
+
+function fillPerson(company, id) {
+  var row = null;
+  (company.roster || []).forEach(function (person) { if (person.id === id) row = person; });
+  if (!row) return;
+  personId = row.id;
+  document.getElementById('personName').value = row.name || '';
+  document.getElementById('role').value = row.role || '';
+  var saved = company.tools && company.tools.pay && company.tools.pay.personId === row.id ? company.tools.pay : null;
+  if (saved) {
+    ['kind', 'performance', 'ask', 'current', 'proposed', 'low', 'high'].forEach(function (key) {
+      if (saved[key] != null && document.getElementById(key)) document.getElementById(key).value = saved[key];
+    });
+  }
+  showAnswer();
+}
+
+document.addEventListener('input', showAnswer);
+document.addEventListener('change', showAnswer);
+
+StructureCompany.mount({
+  tool: 'pay',
+  title: 'Pay Decision',
+  useLabel: 'Use this person',
+  choices: function (company) {
+    return (company.roster || []).filter(function (row) { return row.name; }).map(function (row) {
+      return { id: row.id, label: row.name + (row.role ? ', ' + row.role : '') };
+    });
+  },
+  onUse: fillPerson,
+  onFile: function (company) {
+    var saved = company.tools && company.tools.pay;
+    if (!saved || !saved.name) return;
+    personId = saved.personId || '';
+    document.getElementById('personName').value = saved.name || '';
+    document.getElementById('role').value = saved.role || '';
+    ['kind', 'performance', 'ask', 'current', 'proposed', 'low', 'high'].forEach(function (key) {
+      if (saved[key] != null && saved[key] !== '' && document.getElementById(key)) document.getElementById(key).value = saved[key];
+    });
+    showAnswer();
+  },
+  rosterFromTool: function () {
+    var form = readForm();
+    if (!form.name) return [];
+    return [{ id: personId, name: form.name, role: form.role }];
+  },
+  toolData: function () { return readForm(); }
+});
+showAnswer();
+</script>
+</body>
+</html>
