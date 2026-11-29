@@ -10,9 +10,9 @@
 <style>
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
   :root {
-    --ink: #292D30; --red: #A33A32; --cream: #F6F1E8; --white: #FFFFFF;
-    --sand: #ECE3D4; --line: #E3D9CA; --cardb: #DDD5C6; --stone: #6B6560;
-    --shadow: 0 24px 48px -32px rgba(41,45,48,.25);
+    --ink: #292D30; --red: #A33A32; --cream: #FFFFFF; --white: #FFFFFF;
+    --sand: #F4F4F4; --line: #E4E4E4; --cardb: #E4E4E4; --stone: #6B6560;
+    --shadow: none;
   }
   body { background: var(--cream); color: var(--ink); font-family: 'DM Sans', Arial, sans-serif; font-size: 16px; line-height: 1.5; }
   button, input, select, textarea { font-family: inherit; color: inherit; }
@@ -35,11 +35,8 @@
   [hidden] { display: none !important; }
   .checkline input { width: auto; }
   .tags { display: flex; gap: 6px; flex-wrap: wrap; }
-  .tag { font-size: 12px; font-weight: 600; border-radius: 999px; padding: 2px 8px; background: var(--sand); }
-  .tag.state { background: #E7EEF2; }
-  .tag.policy { background: #F4E4E1; }
-  .tag.holidays { background: #E6EFE7; }
-  .flag { font-size: 12px; font-weight: 600; color: #8F5E17; background: #F5EAD6; border-radius: 999px; padding: 2px 8px; }
+  .tag, .tag.state, .tag.policy, .tag.holidays { font-size: 12px; font-weight: 600; border-radius: 999px; padding: 2px 8px; background: #fff; color: var(--ink); border: 1px solid var(--line); }
+  .flag { font-size: 12px; font-weight: 600; color: var(--red); background: #fff; border: 1px solid var(--line); border-radius: 999px; padding: 2px 8px; }
   .clause { padding: 16px 18px; margin-bottom: 12px; }
   .clause header { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; }
   .clause .num { font-size: 13px; color: var(--stone); }
@@ -63,7 +60,7 @@
   #printMount .hb-kicker, #printMount .part-label { font-size: 9pt; letter-spacing: 0.14em; text-transform: uppercase; color: #6B6560; font-weight: 600; margin: 0 0 6px; }
   #printMount .part-label { margin: 16px 0 4px; }
   #printMount .hb-toc ol { list-style: none; margin: 0; padding: 0; }
-  #printMount .hb-toc li { display: flex; gap: 12px; padding: 4px 0; border-bottom: 1px solid #E3D9CA; break-inside: avoid; }
+  #printMount .hb-toc li { display: flex; gap: 12px; padding: 4px 0; border-bottom: 1px solid #E4E4E4; break-inside: avoid; }
   #printMount .hb-toc .n { width: 1.8em; color: #6B6560; }
   #printMount .hb-note { margin-top: 22px; font-size: 9pt; line-height: 1.45; color: #6B6560; }
   #printMount .hb-part { break-before: page; }
@@ -80,6 +77,7 @@
   #printMount .sig label { display: block; font-size: 8.5pt; letter-spacing: 0.08em; text-transform: uppercase; color: #6B6560; margin-bottom: 0; }
   #printMount .sig .line { border-bottom: 1px solid #292D30; height: 36px; }
   @media print {
+    html, body { background: #fff !important; }
     .sc-bar, .sc-sub, .sc-brand, main, .flag, .tags, .tag { display: none !important; }
     #printMount { display: block !important; max-width: none; margin: 0; padding: 0; font-family: 'DM Sans', Arial, sans-serif; color: #292D30; font-size: 11pt; line-height: 1.5; }
   }
