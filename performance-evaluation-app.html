@@ -2723,6 +2723,14 @@ function renderTeam() {
       meta.textContent = (where ? where + ' · ' : '') + status.label + stepBit;
       main.appendChild(nameField);
       main.appendChild(meta);
+      if (emp.plan90 && (emp.plan90.decision || (emp.plan90.ratings && emp.plan90.ratings.d90))) {
+        var planNote = document.createElement('div');
+        planNote.className = 'person-meta';
+        var decisionLabel = { pass: 'Pass', extend: 'Extend', part: 'Part ways' }[emp.plan90.decision] || 'No 90-day decision yet';
+        var overall = emp.plan90.ratings && emp.plan90.ratings.d90 && emp.plan90.ratings.d90.overall;
+        planNote.textContent = 'From the 30/60/90 plan: ' + decisionLabel + (overall ? ' · 90-day overall ' + overall : '');
+        main.appendChild(planNote);
+      }
       var actions = document.createElement('div');
       actions.className = 'person-actions';
       var pill = document.createElement('span');
@@ -3213,6 +3221,16 @@ document.addEventListener('visibilitychange', function(){
   if (document.visibilityState === 'hidden' && !loading) persistNow();
 });
 
+function attachPlan90(company) {
+  var book = company && company.tools && company.tools.plan90 && company.tools.plan90.people;
+  var session = activeSession();
+  if (!book || !session) return;
+  session.employees.forEach(function (emp) {
+    var key = String((emp.fields && emp.fields.empName) || '').trim().toLowerCase();
+    if (book[key]) emp.plan90 = book[key];
+  });
+}
+
 if (window.StructureCompany) {
   StructureCompany.mount({
     tool: 'performance',
@@ -3223,6 +3241,7 @@ if (window.StructureCompany) {
       if (!count) return [];
       return [{ id: 'roster', label: count === 1 ? '1 person from the company file' : count + ' people from the company file' }];
     },
+    onFile: function (company) { attachPlan90(company); if (activeSession()) showTeam(); },
     onUse: function (company) {
       var result = addPeople((company.roster || []).map(function (row) {
         return { name: row.name, role: row.role, dept: row.department };
@@ -3236,6 +3255,7 @@ if (window.StructureCompany) {
           });
         });
       }
+      attachPlan90(company);
       showTeam();
       var added = result.added === 1 ? 'Added 1 person.' : 'Added ' + result.added + ' people.';
       if (result.skipped) added += ' ' + result.skipped + ' already on this review were left as they are.';

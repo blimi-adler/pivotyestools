@@ -23261,6 +23261,7 @@ var __async = (__this, __arguments, generator) => {
   .plan-add { margin-top: 8px; font-weight: 600; font-size: 14px; color: var(--ink); }
   #printMount { display: none; }
   @media print {
+    body.printing-plan .site-header,
     body.printing-plan .progress-wrap,
     body.printing-plan .main,
     body.printing-plan .sc-bar,
@@ -23290,7 +23291,7 @@ var __async = (__this, __arguments, generator) => {
     <div class="step-spacer"></div>
     <div class="step-node" id="sn4" onclick="jump(4)" title="Generate">5</div>
     <div class="step-spacer"></div>
-    <div class="step-node" id="sn5" onclick="jump(5)" title="First 90 days">6</div>
+    <div class="step-node" id="sn5" onclick="jump(5)" title="30/60/90">6</div>
   </div>
 </div>
 
@@ -23770,26 +23771,18 @@ var __async = (__this, __arguments, generator) => {
 
 <!-- STEP 6: FIRST 90 DAYS -->
 <div class="screen" id="s5">
-  <div class="eyebrow">Step 6 of 6 · First 90 days</div>
-  <h2 class="screen-title">The first<br><em>90 days.</em></h2>
-  <p class="screen-sub">This is the same person and role as the letter. Check a line when it is done, then print it for the manager.</p>
-
-  <div class="card">
-    <div class="plan-who" id="planWho"></div>
-    <div class="field" style="margin-top:12px"><label for="planRoleNote">What this role owns</label><textarea id="planRoleNote" placeholder="The outcomes this person is here to deliver."></textarea></div>
-  </div>
-  <div class="card">
-    <div id="planList"></div>
-  </div>
+  <div class="eyebrow">Step 6 of 6 · 30 / 60 / 90</div>
+  <h2 class="screen-title">Train and<br><em>evaluate.</em></h2>
+  <p class="screen-sub">The same person and role as the letter. Set goals and training for each stage, rate them at 30, 60, and 90 days, and choose Pass, Extend, or Part ways. This plan does not change at-will employment and is not legal advice.</p>
+  <div id="planRoot"></div>
   <div class="btn-row">
     <button class="btn-secondary" onclick="goTo(4)">&larr; Back</button>
     <div class="sp"></div>
     <button class="btn-primary" onclick="printPlan()">Print or save as PDF</button>
   </div>
 </div>
-<div id="printMount"></div>
-
 </div><!-- /main -->
+<div id="printMount"></div>
 
 <script src="structure-company.js"></script>
 <script>
@@ -23842,31 +23835,61 @@ function restart() {
   document.querySelectorAll('.screen').forEach(function(s){s.classList.remove('active');});
   document.getElementById('s-intro').classList.add('active');
   currentStep = -1;
-  planItems = starterPlan();
-  var note = document.getElementById('planRoleNote');
-  if (note) note.value = '';
+  plan90 = starterPlan90();
 }
 
-var PLAN_PHASES = ['Before day one', 'First day', 'First week', 'First 30 days', 'First 90 days'];
-function starterPlan() {
-  return [
-    ['Before day one', 'Send the offer, the start date, and the start time in writing.'],
-    ['Before day one', 'Tell the team who is joining and what the role owns.'],
-    ['Before day one', 'Prepare the workspace, the logins, and the tools.'],
-    ['Before day one', 'Share the handbook.'],
-    ['First day', 'Walk the workplace and introduce the people they will work with.'],
-    ['First day', 'Review the role: what they own, who they ask, and what done looks like.'],
-    ['First day', 'Confirm hours and the first-week plan.'],
-    ['First week', 'Shadow the work this role owns.'],
-    ['First week', 'Give them one real task and review it together.'],
-    ['First week', 'Name the outcome for the first 30 days.'],
-    ['First 30 days', 'They run the core work, with a check-in.'],
-    ['First 30 days', 'Write down what is clear and what is not.'],
-    ['First 90 days', 'They own the role without a daily check.'],
-    ['First 90 days', 'Have a short conversation: is the work clear, and is the role a fit?']
-  ].map(function (row, i) { return { id: 'item_' + i, phase: row[0], text: row[1], done: false }; });
+var RATE_AREAS = [
+  ['knowledge', 'Role knowledge and use of tools'],
+  ['quality', 'Quality and accuracy of work'],
+  ['reliability', 'Reliability and communication'],
+  ['ownership', 'Ownership and problem-solving'],
+  ['values', 'Values, conduct, and teamwork'],
+  ['overall', 'Overall for this period']
+];
+var RATE_LEVELS = ['Exceeds', 'Meets', 'Developing', 'Does not meet'];
+var CHECK_EMP = [
+  'What do you understand better now than you did at the last check-in?',
+  'What is still unclear?',
+  'What work are you proud of from this period?',
+  'Where do you need more training or support?',
+  'What would you change about the role, the process, or the tools?',
+  'Do you have the tools, access, and information you need?'
+];
+var CHECK_SUP = [
+  'What is the employee doing well?',
+  'Where is the work not yet at the standard?',
+  'Is the employee meeting the goals and measures for this period?',
+  'Has the employee shown reliability, communication, and ownership?',
+  'What training or support will you provide before the next checkpoint?',
+  'Are there attendance, conduct, or policy issues that must be addressed? Do not count legally protected leave as a problem.'
+];
+function blankRatings() { return { knowledge:'', quality:'', reliability:'', ownership:'', values:'', overall:'' }; }
+function lines(arr) { return arr.map(function (text) { return { text: text, done: false }; }); }
+function starterPlan90() {
+  return {
+    before: lines([
+      'Job description is final and has been shared',
+      'Offer letter and Form I-9 guidance are ready',
+      'This plan has role-specific goals and training items',
+      'Workspace, tools, access, and logins are ready',
+      'Handbook and key procedures are ready to share',
+      'First-week schedule, including shadowing, is on the calendar',
+      'Weekly 1:1s are on the calendar for 90 days',
+      'The team knows the start date'
+    ]),
+    stages: {
+      d30: { title: 'Days 1 to 30: Learn the role and the tools', goal: 'Understands the company, the role, and the tools well enough to start the core work with close support.', training: lines(['Read the handbook and sign the acknowledgment','Complete required new-hire training, including any required harassment-prevention training','Learn the path of a typical job or customer from start to finish','Shadow live examples of the core work','Practice the core work with review before it goes to a customer']), goals: ['','',''] },
+      d60: { title: 'Days 31 to 60: Handle the core work', goal: 'Handles day-to-day work, with the supervisor available for exceptions.', training: lines(['Own the daily or weekly rhythm of the role','Handle ordinary issues directly, and loop in the supervisor for exceptions','Use the work system as the record of the work','Bring one process gap, with a suggested fix']), goals: ['','',''] },
+      d90: { title: 'Days 61 to 90: Own the role', goal: 'Runs the role from start to finish and can suggest one improvement.', training: lines(['Run the role with the supervisor reviewing rather than doing the work','Meet the measures on a regular basis','Bring at least one concrete improvement','Complete any remaining required training']), goals: ['','',''] }
+    },
+    ratings: { d30: blankRatings(), d60: blankRatings(), d90: blankRatings() },
+    measures: [{ name:'', target:'', how:'' }, { name:'', target:'', how:'' }, { name:'', target:'', how:'' }],
+    decision: '',
+    decisionNote: '',
+    extendDate: ''
+  };
 }
-var planItems = starterPlan();
+var plan90 = starterPlan90();
 
 function planPerson() {
   return {
@@ -23878,76 +23901,170 @@ function planPerson() {
   };
 }
 
+function renderChecks(host, items, addLabel) {
+  host.innerHTML = '';
+  items.forEach(function (item, index) {
+    var row = document.createElement('div');
+    row.className = 'plan-item' + (item.done ? ' done' : '');
+    row.innerHTML = '<input type="checkbox" aria-label="Done"><input type="text" aria-label="Item"><button type="button" class="plan-x" aria-label="Remove">×</button>';
+    var box = row.querySelector('input[type="checkbox"]');
+    var field = row.querySelector('input[type="text"]');
+    box.checked = !!item.done;
+    field.value = item.text;
+    box.onchange = function () { item.done = box.checked; row.classList.toggle('done', item.done); };
+    field.oninput = function () { item.text = field.value; };
+    row.querySelector('.plan-x').onclick = function () { items.splice(index, 1); renderPlan(); };
+    host.appendChild(row);
+  });
+  var add = document.createElement('button');
+  add.type = 'button';
+  add.className = 'plan-add';
+  add.textContent = addLabel || '+ Add a line';
+  add.onclick = function () { items.push({ text: '', done: false }); renderPlan(); };
+  host.appendChild(add);
+}
+function renderRating(host, key) {
+  var table = document.createElement('div');
+  RATE_AREAS.forEach(function (area) {
+    var row = document.createElement('div');
+    row.style.cssText = 'display:grid;grid-template-columns:minmax(140px,1.2fr) repeat(4,1fr);gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line);font-size:13px';
+    var label = document.createElement('div');
+    label.textContent = area[1];
+    row.appendChild(label);
+    RATE_LEVELS.forEach(function (level) {
+      var lab = document.createElement('label');
+      lab.className = 'checkline';
+      lab.style.margin = '0';
+      var box = document.createElement('input');
+      box.type = 'radio';
+      box.name = 'rate-' + key + '-' + area[0];
+      box.checked = plan90.ratings[key][area[0]] === level;
+      box.onchange = function () { plan90.ratings[key][area[0]] = level; };
+      lab.appendChild(box);
+      lab.appendChild(document.createTextNode(level));
+      row.appendChild(lab);
+    });
+    table.appendChild(row);
+  });
+  host.appendChild(table);
+}
 function renderPlan() {
   var who = planPerson();
-  var bits = [who.name, who.role, who.department, who.manager ? 'Manager: ' + who.manager : '', who.startDate ? 'Start: ' + who.startDate : ''].filter(Boolean);
-  var hostWho = document.getElementById('planWho');
-  if (hostWho) hostWho.textContent = bits.join(' · ') || 'Add the employee and the role on the earlier steps.';
-  var note = document.getElementById('planRoleNote');
-  if (note && !note.value.trim()) {
-    var lines = getListRows('respList');
-    var purpose = v('roleDesc');
-    note.value = [purpose].concat(lines).filter(Boolean).join('\n');
+  var root = document.getElementById('planRoot');
+  if (!root) return;
+  root.innerHTML = '';
+  var whoCard = document.createElement('div');
+  whoCard.className = 'card';
+  whoCard.innerHTML = '<div class="plan-who"></div><p class="screen-sub" style="margin:8px 0 0">This is a management plan, not legal advice. Completing it does not change at-will employment and does not delay leave the law requires.</p>';
+  whoCard.querySelector('.plan-who').textContent = [who.name, who.role, who.manager ? 'Supervisor: ' + who.manager : '', who.startDate ? 'Start: ' + who.startDate : ''].filter(Boolean).join(' · ') || 'Add the employee and the role on the earlier steps.';
+  root.appendChild(whoCard);
+
+  function card(title, text) {
+    var el = document.createElement('div');
+    el.className = 'card';
+    var h = document.createElement('div');
+    h.className = 'card-title';
+    h.textContent = title;
+    el.appendChild(h);
+    if (text) { var p = document.createElement('p'); p.className = 'screen-sub'; p.style.marginTop = '0'; p.textContent = text; el.appendChild(p); }
+    root.appendChild(el);
+    return el;
   }
-  var host = document.getElementById('planList');
-  if (!host) return;
-  host.innerHTML = '';
-  PLAN_PHASES.forEach(function (phase) {
-    var block = document.createElement('div');
-    block.className = 'plan-phase';
-    var title = document.createElement('h3');
-    title.textContent = phase;
-    block.appendChild(title);
-    planItems.forEach(function (item, index) {
-      if (item.phase !== phase) return;
-      var row = document.createElement('div');
-      row.className = 'plan-item' + (item.done ? ' done' : '');
-      row.innerHTML = '<input type="checkbox" aria-label="Done"><input type="text" aria-label="Plan item"><button type="button" class="plan-x" aria-label="Remove">×</button>';
-      var box = row.querySelector('input[type="checkbox"]');
-      var field = row.querySelector('input[type="text"]');
-      box.checked = !!item.done;
-      field.value = item.text;
-      box.onchange = function () { item.done = box.checked; row.classList.toggle('done', item.done); };
-      field.oninput = function () { item.text = field.value; };
-      row.querySelector('.plan-x').onclick = function () { planItems.splice(index, 1); renderPlan(); };
-      block.appendChild(row);
+  var before = card('Before the start date', 'This is the company\'s work, not the employee\'s.');
+  var beforeHost = document.createElement('div');
+  before.appendChild(beforeHost);
+  renderChecks(beforeHost, plan90.before);
+
+  ['d30','d60','d90'].forEach(function (key) {
+    var stage = plan90.stages[key];
+    var el = card(stage.title, stage.goal);
+    var train = document.createElement('div');
+    el.appendChild(train);
+    renderChecks(train, stage.training, '+ Add a training item');
+    stage.goals.forEach(function (goal, i) {
+      var field = document.createElement('input');
+      field.type = 'text';
+      field.placeholder = 'Goal ' + (i + 1);
+      field.value = goal;
+      field.style.marginTop = '8px';
+      field.oninput = function () { stage.goals[i] = field.value; };
+      el.appendChild(field);
     });
-    var add = document.createElement('button');
-    add.type = 'button';
-    add.className = 'plan-add';
-    add.textContent = '+ Add a line';
-    add.onclick = function () {
-      planItems.push({ id: 'item_' + Date.now(), phase: phase, text: '', done: false });
-      renderPlan();
-    };
-    block.appendChild(add);
-    host.appendChild(block);
+    var rateTitle = document.createElement('div');
+    rateTitle.className = 'card-title';
+    rateTitle.style.marginTop = '14px';
+    rateTitle.textContent = 'Rating at ' + (key === 'd30' ? '30' : key === 'd60' ? '60' : '90') + ' days';
+    el.appendChild(rateTitle);
+    renderRating(el, key);
   });
+
+  var questions = card('Check-in questions', 'Use the same questions at 30, 60, and 90 days.');
+  var q = document.createElement('div');
+  q.innerHTML = '<p style="font-weight:600;margin-bottom:6px">For the employee</p><ol style="margin:0 0 12px 18px"></ol><p style="font-weight:600;margin-bottom:6px">For the supervisor</p><ol style="margin:0 0 0 18px"></ol>';
+  CHECK_EMP.forEach(function (item) { var li = document.createElement('li'); li.textContent = item; q.querySelectorAll('ol')[0].appendChild(li); });
+  CHECK_SUP.forEach(function (item) { var li = document.createElement('li'); li.textContent = item; q.querySelectorAll('ol')[1].appendChild(li); });
+  questions.appendChild(q);
+
+  var decision = card('Decision at 90 days', 'Tell the employee in the meeting, then confirm it in writing. If the decision is close, or if there is legal risk, speak with employment counsel first.');
+  ['pass','extend','part'].forEach(function (key) {
+    var labels = { pass: 'Pass. They met the 90-day goals and continue in the role.', extend: 'Extend. More training and time can close the gap. Set the next date.', part: 'Part ways. They have not met the standard. Follow the handbook separation process and pay earned wages on time.' };
+    var lab = document.createElement('label');
+    lab.className = 'checkline';
+    var box = document.createElement('input');
+    box.type = 'radio';
+    box.name = 'plan-decision';
+    box.checked = plan90.decision === key;
+    box.onchange = function () { plan90.decision = key; };
+    lab.appendChild(box);
+    lab.appendChild(document.createTextNode(labels[key]));
+    decision.appendChild(lab);
+  });
+  var note = document.createElement('textarea');
+  note.placeholder = 'Facts behind the decision, not labels.';
+  note.value = plan90.decisionNote;
+  note.oninput = function () { plan90.decisionNote = note.value; };
+  decision.appendChild(note);
+  var extend = document.createElement('input');
+  extend.type = 'date';
+  extend.value = plan90.extendDate;
+  extend.style.marginTop = '8px';
+  extend.setAttribute('aria-label', 'Next review date if extended');
+  extend.onchange = function () { plan90.extendDate = extend.value; };
+  decision.appendChild(extend);
 }
 
 function printPlan() {
   renderPlan();
   var who = planPerson();
   var head = window.StructureCompany ? StructureCompany.letterheadHtml() : '';
-  var html = head + '<h1 style="font-size:28px;font-weight:500;letter-spacing:-0.03em;margin:0 0 8px">First 90 days</h1>';
-  html += '<p style="margin:0 0 16px;color:#6B6560">' + esc([who.name, who.role, who.department, who.manager ? 'Manager: ' + who.manager : '', who.startDate ? 'Start: ' + who.startDate : ''].filter(Boolean).join(' · ')) + '</p>';
-  var note = v('planRoleNote');
-  if (note) html += '<h2 style="font-size:16px;margin:16px 0 6px">What this role owns</h2><p>' + esc(note).replace(/\n/g, '<br>') + '</p>';
-  PLAN_PHASES.forEach(function (phase) {
-    var lines = planItems.filter(function (item) { return item.phase === phase && item.text.trim(); });
-    if (!lines.length) return;
-    html += '<h2 style="font-size:16px;margin:16px 0 6px">' + esc(phase) + '</h2><ul style="margin:0 0 8px 18px">';
-    lines.forEach(function (item) { html += '<li>' + (item.done ? 'Done. ' : '') + esc(item.text) + '</li>'; });
+  var html = head + '<h1 style="font-size:28px;font-weight:500;margin:0 0 8px">30 / 60 / 90 day plan</h1>';
+  html += '<p>This is a management template, not legal advice. Completing it does not change at-will employment and does not delay leave the law requires.</p>';
+  html += '<p>' + esc([who.name, who.role, who.manager ? 'Supervisor: ' + who.manager : '', who.startDate ? 'Start: ' + who.startDate : ''].filter(Boolean).join(' · ')) + '</p>';
+  function list(title, items) {
+    html += '<h2 style="font-size:16px;margin:16px 0 6px">' + esc(title) + '</h2><ul style="margin:0 0 8px 18px">';
+    items.forEach(function (item) { if (item.text && item.text.trim()) html += '<li>' + (item.done ? 'Done. ' : '') + esc(item.text) + '</li>'; });
     html += '</ul>';
+  }
+  list('Before the start date', plan90.before);
+  ['d30','d60','d90'].forEach(function (key) {
+    var stage = plan90.stages[key];
+    list(stage.title, stage.training);
+    html += '<p>' + esc(stage.goals.filter(Boolean).join(' · ')) + '</p>';
+    html += '<p>Rating: ' + esc(RATE_AREAS.map(function (area) { return plan90.ratings[key][area[0]] ? area[1] + ' ' + plan90.ratings[key][area[0]] : ''; }).filter(Boolean).join('; ')) + '</p>';
   });
+  var labels = { pass: 'Pass', extend: 'Extend', part: 'Part ways' };
+  html += '<h2 style="font-size:16px">Decision at 90 days</h2><p>' + esc(labels[plan90.decision] || 'Not chosen') + (plan90.extendDate ? '. Next review: ' + esc(plan90.extendDate) : '') + '</p>';
+  if (plan90.decisionNote) html += '<p>' + esc(plan90.decisionNote) + '</p>';
   var mount = document.getElementById('printMount');
   mount.innerHTML = html;
   var prev = document.title;
-  document.title = 'First 90 days · ' + (who.name || who.role || 'Role');
+  document.title = '30 / 60 / 90 · ' + (who.name || who.role || 'Role');
   document.body.classList.add('printing-plan');
   window.print();
-  document.body.classList.remove('printing-plan');
-  document.title = prev;
+  setTimeout(function () {
+    document.body.classList.remove('printing-plan');
+    document.title = prev;
+  }, 1500);
 }
 
 /* ===== LOGO ===== */
@@ -24729,10 +24846,7 @@ function restoreOffer(saved) {
       inputs[inputs.length - 1].value = line;
     });
   }
-  if (saved.onboarding) {
-    if (saved.onboarding.roleNote) setOffer('planRoleNote', saved.onboarding.roleNote);
-    if (saved.onboarding.items && saved.onboarding.items.length) planItems = saved.onboarding.items;
-  }
+  if (saved.plan90) plan90 = saved.plan90;
   if (currentStep < 0) startTool();
 }
 
@@ -24767,10 +24881,13 @@ function offerFileData(company) {
     if (data.companyWebsite && !company.company.website) company.company.website = data.companyWebsite;
     if (data.logoDataUrl && !company.company.logo) company.company.logo = data.logoDataUrl;
   }
-  data.onboarding = {
-    roleNote: v('planRoleNote'),
-    items: planItems
-  };
+  data.plan90 = plan90;
+  if (company) {
+    company.tools = company.tools || {};
+    company.tools.plan90 = company.tools.plan90 || { people: {} };
+    var key = planPerson().name.trim().toLowerCase();
+    if (key) company.tools.plan90.people[key] = plan90;
+  }
   delete data.logoDataUrl;
   return data;
 }
