@@ -13,32 +13,32 @@
 
   :root {
     /* Structure brand tokens */
-    --bg: #F6F1E8;          /* Cream page */
+    --bg: #FFFFFF;          /* Cream page */
     --bg2: #FFFFFF;         /* White cards */
-    --bg3: #F6F1E8;         /* Cream subtle fill inside cards */
-    --bg4: #ECE3D4;         /* Sand */
-    --border: #E3D9CA;      /* Line: dividers */
-    --border2: #E3D9CA;     /* Line: input borders */
-    --card-border: #DDD5C6; /* Card border */
+    --bg3: #F7F7F7;         /* Hover and quiet fills */
+    --bg4: #F4F4F4;         /* Sand */
+    --border: #E4E4E4;      /* Line: dividers */
+    --border2: #E4E4E4;     /* Line: input borders */
+    --card-border: #E4E4E4; /* Card border */
     --text: #292D30;        /* Ink */
     --text2: #6B6560;       /* Stone */
     --text3: #6B6560;       /* Stone */
     --accent: #A33A32;      /* Structure Red: main CTA only */
     --accent2: #A33A32;
-    --accent-bg: #ECE3D4;   /* Sand (neutral, no decorative red) */
-    --accent-border: #E3D9CA;
+    --accent-bg: #F4F4F4;   /* Sand (neutral, no decorative red) */
+    --accent-border: #E4E4E4;
     --green: #2E6B4E;
     --green-bg: #E6EFE7;
     --green-border: rgba(46,107,78,0.22);
     --amber: #8F5E17;
-    --amber-bg: #F5EAD6;
+    --amber-bg: #F4F4F4;
     --amber-border: rgba(143,94,23,0.22);
     --red: #A33A32;
-    --red-bg: #F4E4E1;
+    --red-bg: #F7F7F7;
     --red-border: rgba(163,58,50,0.22);
     --radius: 18px;
     --radius-sm: 10px;
-    --shadow: 0 24px 48px -32px rgba(41,45,48,.25);
+    --shadow: none;
     --ease: cubic-bezier(.22,.75,.22,1);
   }
 
@@ -1003,7 +1003,7 @@
 
     .card {
       background: #FFFFFF !important;
-      border: 0.5pt solid #DDD5C6 !important;
+      border: 0.5pt solid #E4E4E4 !important;
       border-radius: 8pt !important;
       box-shadow: none !important;
       padding: 12pt 14pt !important;
@@ -1025,7 +1025,7 @@
     }
     .score-tile {
       background: #FFFFFF !important;
-      border: 0.5pt solid #DDD5C6 !important;
+      border: 0.5pt solid #E4E4E4 !important;
       border-radius: 6pt !important;
       box-shadow: none !important;
       padding: 8pt !important;
@@ -1039,7 +1039,7 @@
     /* Eval tables */
     .eval-block {
       background: #FFFFFF !important;
-      border: 0.5pt solid #DDD5C6 !important;
+      border: 0.5pt solid #E4E4E4 !important;
       border-radius: 6pt !important;
       box-shadow: none !important;
       margin-bottom: 8pt !important;
@@ -1051,9 +1051,9 @@
     }
     .eval-block-head h3 { font-size: 10pt !important; color: #292D30 !important; }
     .eval-block-head .icon { display: none !important; }
-    .col-labels { background: #F6F1E8 !important; padding: 5pt 12pt !important; }
+    .col-labels { background: #FFFFFF !important; padding: 5pt 12pt !important; }
     .col-labels span { font-size: 7.5pt !important; color: #6B6560 !important; }
-    .eval-row { padding: 7pt 12pt !important; border-bottom: 0.5pt solid #E3D9CA !important; }
+    .eval-row { padding: 7pt 12pt !important; border-bottom: 0.5pt solid #E4E4E4 !important; }
     .q-text { font-size: 9pt !important; color: #292D30 !important; }
     .radio-cell { display: flex !important; justify-content: center !important; }
 
@@ -1063,7 +1063,7 @@
     /* GWC */
     .gwc-item {
       background: #FFFFFF !important;
-      border: 0.5pt solid #DDD5C6 !important;
+      border: 0.5pt solid #E4E4E4 !important;
       border-radius: 6pt !important;
       box-shadow: none !important;
       padding: 10pt 12pt !important;
@@ -1077,14 +1077,14 @@
     .toggle-btn {
       display: inline-block !important;
       padding: 3pt 10pt !important;
-      border: 0.5pt solid #DDD5C6 !important;
+      border: 0.5pt solid #E4E4E4 !important;
       border-radius: 999px !important;
       font-size: 8pt !important;
       color: #6B6560 !important;
       background: #FFFFFF !important;
     }
     .toggle-btn.yes { background: #E6EFE7 !important; border-color: #2E6B4E !important; color: #2E6B4E !important; }
-    .toggle-btn.no { background: #F4E4E1 !important; border-color: #A33A32 !important; color: #A33A32 !important; }
+    .toggle-btn.no { background: #F7F7F7 !important; border-color: #A33A32 !important; color: #A33A32 !important; }
 
     /* Verdict */
     .verdict {
@@ -1094,8 +1094,8 @@
       page-break-inside: avoid;
     }
     .verdict.strong { background: #E6EFE7 !important; border: 0.5pt solid #2E6B4E !important; }
-    .verdict.improve { background: #F5EAD6 !important; border: 0.5pt solid #8F5E17 !important; }
-    .verdict.risk { background: #F4E4E1 !important; border: 0.5pt solid #A33A32 !important; }
+    .verdict.improve { background: #F4F4F4 !important; border: 0.5pt solid #8F5E17 !important; }
+    .verdict.risk { background: #F7F7F7 !important; border: 0.5pt solid #A33A32 !important; }
     .verdict h3 { font-size: 12pt !important; }
     .verdict.strong h3 { color: #2E6B4E !important; }
     .verdict.improve h3 { color: #8F5E17 !important; }
@@ -1104,13 +1104,13 @@
 
     /* Pay */
     .metrics-row { display: grid !important; grid-template-columns: repeat(3,1fr) !important; gap: 6pt !important; }
-    .metric-tile { background: #F6F1E8 !important; border-radius: 4pt !important; padding: 8pt !important; }
+    .metric-tile { background: #FFFFFF !important; border-radius: 4pt !important; padding: 8pt !important; }
     .metric-tile .ml { font-size: 8pt !important; color: #6B6560 !important; }
     .metric-tile .mv { font-size: 11pt !important; color: #292D30 !important; }
     .pay-result { border-radius: 6pt !important; padding: 8pt 12pt !important; margin-top: 6pt !important; }
     .pay-result.good { background: #E6EFE7 !important; border: 0.5pt solid #2E6B4E !important; }
-    .pay-result.warn { background: #F5EAD6 !important; border: 0.5pt solid #8F5E17 !important; }
-    .pay-result.bad { background: #F4E4E1 !important; border: 0.5pt solid #A33A32 !important; }
+    .pay-result.warn { background: #F4F4F4 !important; border: 0.5pt solid #8F5E17 !important; }
+    .pay-result.bad { background: #F7F7F7 !important; border: 0.5pt solid #A33A32 !important; }
     .pay-result h4 { font-size: 9pt !important; }
     .pay-result.good h4 { color: #2E6B4E !important; }
     .pay-result.warn h4 { color: #8F5E17 !important; }
@@ -1128,7 +1128,7 @@
       font-size: 10pt;
       color: #292D30;
       padding: 4pt 0;
-      border-bottom: 0.5pt solid #E3D9CA;
+      border-bottom: 0.5pt solid #E4E4E4;
       min-height: 14pt;
       line-height: 1.5;
     }
@@ -1137,7 +1137,7 @@
     .analysis-result {
       display: block !important;
       background: #FFFFFF !important;
-      border: 0.5pt solid #DDD5C6 !important;
+      border: 0.5pt solid #E4E4E4 !important;
       border-radius: 6pt !important;
       box-shadow: none !important;
       padding: 12pt 14pt !important;
@@ -1152,7 +1152,7 @@
       display: flex !important;
       justify-content: space-between;
       align-items: center;
-      border-bottom: 1pt solid #E3D9CA;
+      border-bottom: 1pt solid #E4E4E4;
       padding-bottom: 8pt;
       margin-bottom: 16pt;
     }
@@ -1162,7 +1162,7 @@
     /* Page breaks between steps */
     #s1, #s2, #s3, #s4 { page-break-before: always; }
 
-    .section-print-divider { display: block !important; border: none; border-top: 0.5pt solid #E3D9CA; margin: 10pt 0; }
+    .section-print-divider { display: block !important; border: none; border-top: 0.5pt solid #E4E4E4; margin: 10pt 0; }
   }
 
   /* Hide print-only elements on screen */
@@ -1382,10 +1382,10 @@
     <p class="screen-sub">Three options per question. No nuance. Pick the one that's most true.</p>
 
     <div class="score-strip">
-      <div class="score-tile"><div class="st-label">Core values</div><div class="st-val" id="sc-cv">—</div></div>
-      <div class="score-tile"><div class="st-label">Performance</div><div class="st-val" id="sc-pf">—</div></div>
-      <div class="score-tile"><div class="st-label">Role-specific</div><div class="st-val" id="sc-rs">—</div></div>
-      <div class="score-tile"><div class="st-label">Overall</div><div class="st-val" id="sc-ov">—</div></div>
+      <div class="score-tile"><div class="st-label">Core values</div><div class="st-val" id="sc-cv">n/a</div></div>
+      <div class="score-tile"><div class="st-label">Performance</div><div class="st-val" id="sc-pf">n/a</div></div>
+      <div class="score-tile"><div class="st-label">Role-specific</div><div class="st-val" id="sc-rs">n/a</div></div>
+      <div class="score-tile"><div class="st-label">Overall</div><div class="st-val" id="sc-ov">n/a</div></div>
     </div>
 
     <!-- Core Values -->
@@ -1393,7 +1393,7 @@
       <div class="eval-block-head">
         <div class="icon">♡</div>
         <h3>Core value questions</h3>
-        <span class="cat-score" id="cs-cv">—</span>
+        <span class="cat-score" id="cs-cv">n/a</span>
       </div>
       <div class="col-labels">
         <span>Question</span>
@@ -1409,7 +1409,7 @@
       <div class="eval-block-head">
         <div class="icon">◈</div>
         <h3>Basic performance</h3>
-        <span class="cat-score" id="cs-pf">—</span>
+        <span class="cat-score" id="cs-pf">n/a</span>
       </div>
       <div class="col-labels">
         <span>Question</span>
@@ -1424,7 +1424,7 @@
       <div class="eval-block-head">
         <div class="icon">◎</div>
         <h3>Role-specific questions</h3>
-        <span class="cat-score" id="cs-rs">—</span>
+        <span class="cat-score" id="cs-rs">n/a</span>
       </div>
       <div class="col-labels">
         <span>Question</span>
@@ -1523,9 +1523,9 @@
         <div class="field"><label>Weeks / year</label><input type="number" id="weeksYear" value="52" oninput="calcPay()"></div>
       </div>
       <div class="metrics-row" id="payBreakdown" style="display:none">
-        <div class="metric-tile"><div class="ml">Annual</div><div class="mv" id="annualAmt">—</div></div>
-        <div class="metric-tile"><div class="ml">Monthly</div><div class="mv" id="monthlyAmt">—</div></div>
-        <div class="metric-tile"><div class="ml">Weekly</div><div class="mv" id="weeklyAmt">—</div></div>
+        <div class="metric-tile"><div class="ml">Annual</div><div class="mv" id="annualAmt">n/a</div></div>
+        <div class="metric-tile"><div class="ml">Monthly</div><div class="mv" id="monthlyAmt">n/a</div></div>
+        <div class="metric-tile"><div class="ml">Weekly</div><div class="mv" id="weeklyAmt">n/a</div></div>
       </div>
     </div>
 
@@ -1668,7 +1668,7 @@
 
     <div class="card">
       <div class="card-title">Bring in a list of employees</div>
-      <p class="hint">Upload a spreadsheet, or paste names. Role and department are optional. The blank list opens in Excel or Google Sheets and includes two sample names — replace them with your people. Everyone you add joins this review.</p>
+      <p class="hint">Upload a spreadsheet, or paste names. Role and department are optional. The blank list opens in Excel or Google Sheets and includes two sample names. Replace them with your people. Everyone you add joins this review. A company file or an owner pack opens from the bar at the top.</p>
       <div class="action-row">
         <button type="button" class="btn-secondary" onclick="downloadEmployeeTemplate()">Download a blank list</button>
         <button type="button" class="btn-secondary" onclick="document.getElementById('employeeFile').click()">Upload CSV or Excel</button>
@@ -1706,6 +1706,7 @@
 
 </div><!-- /main -->
 
+<script src="structure-company.js"></script>
 <script>
 var S = {
   gwc: {g:null, w:null, c:null},
@@ -1866,7 +1867,7 @@ function evalAvg(prefix, count) {
 }
 
 function scoreLabel(v) {
-  if (v === null) return {text:'—', cls:''};
+  if (v === null) return {text:'n/a', cls:''};
   if (v >= 1.6) return {text:'Strong', cls:'good'};
   if (v >= 0.8) return {text:'Mixed', cls:'warn'};
   return {text:'At risk', cls:'bad'};
@@ -1990,7 +1991,7 @@ function calcPay() {
       cls = 'warn'; guidance = 'Complete the evaluation scoring to get a pay recommendation tied to performance.';
     }
 
-    raiseEl.innerHTML = '<div class="pay-result ' + cls + '"><h4>' + pctIncrease + '% increase → $' + fmt(newAnnual) + '/yr</h4><p>' + guidance + (inRange ? ' New pay would be ' + (withinMarket ? 'within' : 'above') + ' market range ($' + fmt(mktL) + '–$' + fmt(mktH) + ').' : '') + '</p></div>';
+    raiseEl.innerHTML = '<div class="pay-result ' + cls + '"><h4>' + pctIncrease + '% increase → $' + fmt(newAnnual) + '/yr</h4><p>' + guidance + (inRange ? ' New pay would be ' + (withinMarket ? 'within' : 'above') + ' market range ($' + fmt(mktL) + ' to $' + fmt(mktH) + ').' : '') + '</p></div>';
   } else raiseEl.innerHTML = '';
 }
 
@@ -2028,20 +2029,20 @@ Role purpose: ${purpose}
 Responsibilities: ${resps}
 Values evaluated: ${vals}
 
-Evaluation scores — Core values: ${cvS}, Basic performance: ${pfS}, Role-specific: ${rsS}, Overall: ${ovS}
+Evaluation scores: Core values: ${cvS}, Basic performance: ${pfS}, Role-specific: ${rsS}, Overall: ${ovS}
 GWC: Get it = ${gwcG}, Want it = ${gwcW}, Capacity = ${gwcC}
 
-Compensation: Current = $${cur} (${payType}), Market range: $${mktL}–$${mktH}, Raise requested: ${raise ? '$' + raise : 'none'}
+Compensation: Current = $${cur} (${payType}), Market range: $${mktL} to $${mktH}, Raise requested: ${raise ? '$' + raise : 'none'}
 
-Feedback — General: ${fbG}. Positive: ${fbP}. Improvement areas: ${fbI}. Structure changes: ${fbC}
+Feedback: General: ${fbG}. Positive: ${fbP}. Improvement areas: ${fbI}. Structure changes: ${fbC}
 Quarterly goals: ${qGoals}
 Weekly metrics: ${metrics}
 
 Respond with:
-1. WHERE THIS PERSON STANDS — a 2-3 sentence honest summary
-2. ROOT CAUSE — is the gap in product (role clarity), process (no system), or people (will/skill/fit)?
-3. NEXT STEPS — 3-4 specific, actionable steps with a who and a when
-4. PAY DECISION — if a raise was requested, give a clear yes/no recommendation with one sentence of reasoning
+1. WHERE THIS PERSON STANDS: a 2-3 sentence honest summary
+2. ROOT CAUSE: is the gap in product (role clarity), process (no system), or people (will/skill/fit)?
+3. NEXT STEPS: 3-4 specific, actionable steps with a who and a when
+4. PAY DECISION: if a raise was requested, give a clear yes/no recommendation with one sentence of reasoning
 
 Be direct. No filler. No disclaimers. Write for a business owner who has limited time and needs clarity.`;
 
@@ -2722,6 +2723,14 @@ function renderTeam() {
       meta.textContent = (where ? where + ' · ' : '') + status.label + stepBit;
       main.appendChild(nameField);
       main.appendChild(meta);
+      if (emp.plan90 && (emp.plan90.decision || (emp.plan90.ratings && emp.plan90.ratings.d90))) {
+        var planNote = document.createElement('div');
+        planNote.className = 'person-meta';
+        var decisionLabel = { pass: 'Pass', extend: 'Extend', part: 'Part ways' }[emp.plan90.decision] || 'No 90-day decision yet';
+        var overall = emp.plan90.ratings && emp.plan90.ratings.d90 && emp.plan90.ratings.d90.overall;
+        planNote.textContent = 'From the 30/60/90 plan: ' + decisionLabel + (overall ? ' · 90-day overall ' + overall : '');
+        main.appendChild(planNote);
+      }
       var actions = document.createElement('div');
       actions.className = 'person-actions';
       var pill = document.createElement('span');
@@ -2760,7 +2769,7 @@ function renderCompare() {
   session.employees.forEach(function(emp){
     var score = scoreSummary(emp);
     var gwc = gwcSummary(emp);
-    if (score.text === '—' && gwc === 'GWC not answered') return;
+    if (score.text === 'n/a' && gwc === 'GWC not answered') return;
     any = true;
     var row = document.createElement('div');
     row.className = 'compare-row';
@@ -2984,7 +2993,7 @@ function onSessionFile(input) {
       showTeam();
       persistNow();
     } catch (err) {
-      setFileMsg('That file isn\'t a review this page can open. Use a file you downloaded from here.');
+      setFileMsg('That file is not a review. Open a company file or an owner pack from the bar at the top. Use this button for a review you downloaded from here.');
     }
   };
   reader.readAsText(file);
@@ -3211,6 +3220,66 @@ window.addEventListener('pagehide', function(){ if (!loading) persistNow(); });
 document.addEventListener('visibilitychange', function(){
   if (document.visibilityState === 'hidden' && !loading) persistNow();
 });
+
+function attachPlan90(company) {
+  var book = company && company.tools && company.tools.plan90 && company.tools.plan90.people;
+  var session = activeSession();
+  if (!book || !session) return;
+  session.employees.forEach(function (emp) {
+    var key = String((emp.fields && emp.fields.empName) || '').trim().toLowerCase();
+    if (book[key]) emp.plan90 = book[key];
+  });
+}
+
+if (window.StructureCompany) {
+  StructureCompany.mount({
+    tool: 'performance',
+    title: 'Performance Evaluation',
+    useLabel: 'Add to this review',
+    choices: function (company) {
+      var count = (company.roster || []).filter(function (row) { return row.name; }).length;
+      if (!count) return [];
+      return [{ id: 'roster', label: count === 1 ? '1 person from the company file' : count + ' people from the company file' }];
+    },
+    onFile: function (company) { attachPlan90(company); if (activeSession()) showTeam(); },
+    onUse: function (company) {
+      var result = addPeople((company.roster || []).map(function (row) {
+        return { name: row.name, role: row.role, dept: row.department };
+      }));
+      var session = activeSession();
+      if (session) {
+        session.employees.forEach(function (emp) {
+          var name = String((emp.fields && emp.fields.empName) || '').trim().toLowerCase();
+          (company.roster || []).forEach(function (row) {
+            if (row.name && row.name.trim().toLowerCase() === name) emp.companyPersonId = row.id;
+          });
+        });
+      }
+      attachPlan90(company);
+      showTeam();
+      var added = result.added === 1 ? 'Added 1 person.' : 'Added ' + result.added + ' people.';
+      if (result.skipped) added += ' ' + result.skipped + ' already on this review were left as they are.';
+      setImportMsg(added);
+    },
+    rosterFromTool: function () {
+      if (!loading) captureCurrent();
+      var session = activeSession();
+      if (!session) return [];
+      return session.employees.map(function (emp) {
+        return {
+          id: emp.companyPersonId || '',
+          name: (emp.fields && emp.fields.empName) || '',
+          role: (emp.fields && emp.fields.jobTitle) || '',
+          department: (emp.fields && emp.fields.dept) || ''
+        };
+      });
+    },
+    toolData: function () {
+      var session = activeSession();
+      return { reviewName: session ? (session.name || '') : '' };
+    }
+  });
+}
 </script>
 </body>
 </html>

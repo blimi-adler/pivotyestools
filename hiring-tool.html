@@ -14,11 +14,11 @@
   :root {
     /* Structure brand palette */
     --ink: #292D30;
-    --cream: #F6F1E8;
+    --cream: #FFFFFF;
     --white: #FFFFFF;
-    --sand: #ECE3D4;
-    --line: #E3D9CA;
-    --card-border: #DDD5C6;
+    --sand: #F4F4F4;
+    --line: #E4E4E4;
+    --card-border: #E4E4E4;
     --stone: #6B6560;
     --brand-red: #A33A32;
 
@@ -38,10 +38,10 @@
     --green-bg: #E6EFE7;
     --green-border: rgba(46,107,78,0.25);
     --amber: #8F5E17;
-    --amber-bg: #F5EAD6;
+    --amber-bg: #F4F4F4;
     --amber-border: rgba(143,94,23,0.25);
     --red: #A33A32;
-    --red-bg: #F4E4E1;
+    --red-bg: #F7F7F7;
     --red-border: rgba(163,58,50,0.25);
     /* "in progress" / info: neutral Ink on Sand (no blue in brand) */
     --blue: var(--ink);
@@ -49,7 +49,7 @@
     --blue-border: var(--card-border);
     --radius: 18px;
     --radius-sm: 10px;
-    --shadow: 0 24px 48px -32px rgba(41,45,48,.25);
+    --shadow: none;
     --ease: cubic-bezier(.22,.75,.22,1);
   }
 
@@ -255,7 +255,7 @@
   .btn-primary:hover { filter: brightness(0.92); }
   .btn-primary:active { transform: scale(0.98); }
   .btn-secondary { display: inline-flex; align-items: center; gap: 8px; padding: 12px 20px; background: var(--white); color: var(--ink); border: 1px solid var(--card-border); border-radius: 10px; font-size: 14px; font-weight: 500; cursor: pointer; transition: all 0.2s var(--ease); }
-  .btn-secondary:hover { background: var(--cream); border-color: var(--stone); }
+  .btn-secondary:hover { background: #F4F4F4; border-color: var(--stone); }
   .btn-row { display: flex; gap: 8px; align-items: center; margin-top: 32px; padding-top: 24px; border-top: 1px solid var(--line); flex-wrap: wrap; }
   .btn-row .sp { flex: 1; }
   .btn-row .btn-secondary { padding: 12px 16px; }
@@ -281,30 +281,30 @@
     #s-preintro, #s-compare { display: none !important; }
     .screen-title { font-size: 18pt !important; color: #292D30 !important; }
     .eyebrow { color: #6B6560 !important; font-size: 9pt !important; }
-    .card { background: #fff !important; border: 0.5pt solid #DDD5C6 !important; padding: 10pt 12pt !important; margin-bottom: 8pt !important; }
+    .card { background: #fff !important; border: 0.5pt solid #E4E4E4 !important; padding: 10pt 12pt !important; margin-bottom: 8pt !important; }
     .card-title { color: #292D30 !important; font-size: 10pt !important; }
-    .interview-section { background: #fff !important; border: 0.5pt solid #DDD5C6 !important; margin-bottom: 8pt !important; }
-    .int-head { background: #F6F1E8 !important; padding: 8pt 12pt !important; }
+    .interview-section { background: #fff !important; border: 0.5pt solid #E4E4E4 !important; margin-bottom: 8pt !important; }
+    .int-head { background: #FFFFFF !important; padding: 8pt 12pt !important; }
     .int-question { padding: 7pt 12pt !important; }
     .q-text { font-size: 9pt !important; }
     .verdict { border-radius: 6pt !important; padding: 8pt 12pt !important; }
     .verdict.strong { background: #E6EFE7 !important; border: 0.5pt solid #2E6B4E !important; }
-    .verdict.improve { background: #F5EAD6 !important; border: 0.5pt solid #8F5E17 !important; }
-    .verdict.risk { background: #F4E4E1 !important; border: 0.5pt solid #A33A32 !important; }
+    .verdict.improve { background: #F4F4F4 !important; border: 0.5pt solid #8F5E17 !important; }
+    .verdict.risk { background: #F7F7F7 !important; border: 0.5pt solid #A33A32 !important; }
     .verdict h3 { font-size: 13pt !important; }
     .verdict.strong h3 { color: #2E6B4E !important; }
     .verdict.improve h3 { color: #8F5E17 !important; }
     .verdict.risk h3 { color: #A33A32 !important; }
     .score-strip { display: grid !important; grid-template-columns: repeat(4,1fr) !important; gap: 6pt !important; }
-    .score-tile { background: #fff !important; border: 0.5pt solid #DDD5C6 !important; padding: 8pt !important; }
-    .print-header { display: flex !important; justify-content: space-between; align-items: center; border-bottom: 0.5pt solid #E3D9CA; padding-bottom: 8pt; margin-bottom: 14pt; }
+    .score-tile { background: #fff !important; border: 0.5pt solid #E4E4E4 !important; padding: 8pt !important; }
+    .print-header { display: flex !important; justify-content: space-between; align-items: center; border-bottom: 0.5pt solid #E4E4E4; padding-bottom: 8pt; margin-bottom: 14pt; }
     .ph-logo { height: 22px; width: auto; min-width: 80px; display: block; }
     .ph-title { font-size: 9pt; color: #6B6560; }
     #s1, #s2, #s3, #s4 { page-break-before: always; }
-    .analysis-result { display: block !important; background: #fff !important; border: 0.5pt solid #DDD5C6 !important; padding: 12pt !important; }
+    .analysis-result { display: block !important; background: #fff !important; border: 0.5pt solid #E4E4E4 !important; padding: 12pt !important; }
     .analysis-result h3 { color: #292D30 !important; font-size: 12pt !important; }
     .analysis-body { font-size: 9.5pt !important; color: #292D30 !important; }
-    .pdf-val { display: block !important; font-size: 10pt; color: #292D30; padding: 3pt 0; border-bottom: 0.5pt solid #E3D9CA; line-height: 1.5; }
+    .pdf-val { display: block !important; font-size: 10pt; color: #292D30; padding: 3pt 0; border-bottom: 0.5pt solid #E4E4E4; line-height: 1.5; }
     .r-btn { display: inline-block !important; font-size: 9pt !important; }
   }
   .print-header { display: none; }
@@ -404,7 +404,7 @@
         </label>
         <input type="file" id="resumeUpload" accept=".json" style="display:none" onchange="loadSession(event)">
       </div>
-      <div id="resumeError" style="font-size:13px;color:var(--red);margin-top:6px;display:none">Couldn't load that file. Make sure it's a session file from this tool.</div>
+      <div id="resumeError" style="font-size:13px;color:var(--red);margin-top:6px;display:none">That file is not a Right Hire session. Open a company file or an owner pack from the bar at the top.</div>
       <div style="font-size:13px;color:var(--text3);margin-top:8px">or keep reading below</div>
     </div>
 
@@ -673,7 +673,7 @@
       <div class="dec-radio"></div>
       <div class="dec-content">
         <h4>Hire</h4>
-        <p>Strong across the board. Move to offer letter and onboarding.</p>
+        <p>Strong across the board. Move to the offer and the first 90 days.</p>
       </div>
     </div>
     <div class="decision-opt" id="dec-hold" onclick="setDecision('hold')">
@@ -774,6 +774,7 @@
 
 </div><!-- /main -->
 
+<script src="structure-company.js"></script>
 <script>
 /* ===== STATE ===== */
 var S = {
@@ -1001,51 +1002,58 @@ function renderCandidateTabs() {
 
 function saveCandidateData() {
   if (S.candidates.length === 0) return;
+  var active = document.querySelector('.screen.active');
+  if (!active || active.id === 's-preintro' || active.id === 's-compare') return;
   var c = S.candidates[S.activeCandidateIdx];
-  var cn = document.getElementById('candName');
-  var cp = document.getElementById('candPhone');
-  if(cn) c.name = cn.value || c.name;
-  if(cp) c.phone = cp.value;
+  if (!c) return;
 
-  // filter scores/notes
-  var allQs = FILTER_QS.concat(S.customFilterQs);
-  allQs.forEach(function(q,i){
-    var pass = document.getElementById('fp_'+i);
-    var fail = document.getElementById('ff_'+i);
-    if(pass && pass.classList.contains('pass')) c.filterScores[i] = 'pass';
-    else if(fail && fail.classList.contains('fail')) c.filterScores[i] = 'fail';
-    var note = document.getElementById('fn_'+i);
-    if(note) c.filterNotes[i] = note.value;
-  });
-  var pi = document.getElementById('phoneImpression');
-  if(pi) c.phoneImpression = pi.value;
-  c.forward = S._forward || c.forward;
-
-  // interview
-  INT_SECTIONS.forEach(function(sec){
-    sec.questions.forEach(function(q,qi){
-      var key = sec.id+'_'+qi;
-      var score = S._intScores && S._intScores[key];
-      if(score != null) c.intScores[key] = score;
-      var note = document.getElementById('in_'+key);
-      if(note) c.intNotes[key] = note.value;
+  if (active.id === 's1') {
+    var cn = document.getElementById('candName');
+    var cp = document.getElementById('candPhone');
+    if (cn) c.name = cn.value || c.name;
+    if (cp) c.phone = cp.value;
+    var allQs = FILTER_QS.concat(S.customFilterQs);
+    allQs.forEach(function(q,i){
+      var pass = document.getElementById('fp_'+i);
+      var fail = document.getElementById('ff_'+i);
+      if(pass && pass.classList.contains('pass')) c.filterScores[i] = 'pass';
+      else if(fail && fail.classList.contains('fail')) c.filterScores[i] = 'fail';
+      var note = document.getElementById('fn_'+i);
+      if(note) c.filterNotes[i] = note.value;
     });
-  });
+    var pi = document.getElementById('phoneImpression');
+    if(pi) c.phoneImpression = pi.value;
+    c.forward = S._forward || c.forward;
+  }
 
-  // refs
-  var r1n = document.getElementById('ref1name'); if(r1n) c.ref1.name = r1n.value;
-  var r1r = document.getElementById('ref1role'); if(r1r) c.ref1.role = r1r.value;
-  var r2n = document.getElementById('ref2name'); if(r2n) c.ref2.name = r2n.value;
-  var r2r = document.getElementById('ref2role'); if(r2r) c.ref2.role = r2r.value;
-  REF_QS.forEach(function(q,i){
-    var r1 = document.getElementById('rq1_'+i); if(r1) c.ref1.notes[i] = r1.value;
-    var r2 = document.getElementById('rq2_'+i); if(r2) c.ref2.notes[i] = r2.value;
-  });
+  if (active.id === 's2') {
+    INT_SECTIONS.forEach(function(sec){
+      sec.questions.forEach(function(q,qi){
+        var key = sec.id+'_'+qi;
+        var score = S._intScores && S._intScores[key];
+        if(score != null) c.intScores[key] = score;
+        var note = document.getElementById('in_'+key);
+        if(note) c.intNotes[key] = note.value;
+      });
+    });
+  }
 
-  // decision
-  var dr = document.getElementById('decReason'); if(dr) c.decReason = dr.value;
-  c.decision = S._decision || c.decision;
-  var ab = document.getElementById('analysisBody'); if(ab && ab.textContent) c.analysisText = ab.textContent;
+  if (active.id === 's3') {
+    var r1n = document.getElementById('ref1name'); if(r1n) c.ref1.name = r1n.value;
+    var r1r = document.getElementById('ref1role'); if(r1r) c.ref1.role = r1r.value;
+    var r2n = document.getElementById('ref2name'); if(r2n) c.ref2.name = r2n.value;
+    var r2r = document.getElementById('ref2role'); if(r2r) c.ref2.role = r2r.value;
+    REF_QS.forEach(function(q,i){
+      var r1 = document.getElementById('rq1_'+i); if(r1) c.ref1.notes[i] = r1.value;
+      var r2 = document.getElementById('rq2_'+i); if(r2) c.ref2.notes[i] = r2.value;
+    });
+  }
+
+  if (active.id === 's4') {
+    var dr = document.getElementById('decReason'); if(dr) c.decReason = dr.value;
+    c.decision = S._decision || c.decision;
+    var ab = document.getElementById('analysisBody'); if(ab && ab.textContent) c.analysisText = ab.textContent;
+  }
 }
 
 function loadCandidateData() {
@@ -1343,22 +1351,22 @@ function exportJobDescription() {
   html += '.meta{font-size:13px;color:#6B6560;margin-bottom:24px;display:flex;flex-wrap:wrap;gap:12px}';
   html += '.meta span{display:inline-flex;align-items:center;gap:4px}';
   html += '.section{margin-bottom:22px}';
-  html += '.section-label{font-size:15px;font-weight:600;color:#292D30;margin-bottom:8px;padding-bottom:6px;border-bottom:1px solid #E3D9CA}';
+  html += '.section-label{font-size:15px;font-weight:600;color:#292D30;margin-bottom:8px;padding-bottom:6px;border-bottom:1px solid #E4E4E4}';
   html += '.section p{font-size:14px;color:#292D30;line-height:1.5}';
   html += 'ul{list-style:none;padding:0}';
-  html += 'li{font-size:14px;color:#292D30;padding:4px 0;border-bottom:1px solid #E3D9CA;display:flex;gap:8px}';
+  html += 'li{font-size:14px;color:#292D30;padding:4px 0;border-bottom:1px solid #E4E4E4;display:flex;gap:8px}';
   html += 'li:last-child{border-bottom:none}';
   html += 'li::before{content:"·";color:#6B6560;flex-shrink:0}';
   html += '.pill{display:inline-block;padding:3px 12px;border-radius:999px;font-size:13px;font-weight:500;margin-right:4px;margin-bottom:4px}';
-  html += '.pill-must{background:#ECE3D4;border:1px solid #DDD5C6;color:#292D30}';
-  html += '.pill-nice{background:#fff;border:1px solid #DDD5C6;color:#292D30}';
-  html += '.pill-value{background:#F6F1E8;border:1px solid #E3D9CA;color:#6B6560}';
+  html += '.pill-must{background:#F4F4F4;border:1px solid #E4E4E4;color:#292D30}';
+  html += '.pill-nice{background:#fff;border:1px solid #E4E4E4;color:#292D30}';
+  html += '.pill-value{background:#FFFFFF;border:1px solid #E4E4E4;color:#6B6560}';
   html += '.two-col{display:grid;grid-template-columns:1fr 1fr;gap:16px}';
-  html += '.footer{margin-top:32px;padding-top:14px;border-top:1px solid #E3D9CA;font-size:12px;color:#6B6560;display:flex;justify-content:space-between}';
+  html += '.footer{margin-top:32px;padding-top:14px;border-top:1px solid #E4E4E4;font-size:12px;color:#6B6560;display:flex;justify-content:space-between}';
   html += '@media print{body{padding:14mm 16mm}@page{margin:0;size:A4}}';
   html += '</style></head><body>';
 
-  html += '<img class="logo" src="'+document.getElementById('brandLogo').src+'" alt="Structure">';
+  html += window.StructureCompany ? StructureCompany.letterheadHtml() : '';
   html += '<h1><em>'+esc(title)+'</em></h1>';
   html += '<div class="meta">';
   if(dept) html += '<span>'+esc(dept)+'</span>';
@@ -1629,7 +1637,7 @@ function renderDecisionVerdict() {
   var savedName = document.getElementById('savedCandName');
   if(!vb) return;
   if(val==='hire'){
-    vb.innerHTML='<div class="verdict strong"><h3>You\'re hiring.</h3><p>Move to offer letter. Have the details confirmed before you make the call.</p></div>';
+    vb.innerHTML='<div class="verdict strong"><h3>You\'re hiring.</h3><p>Save the company file, then open it in Offer &amp; Onboarding. Have the pay and the start date confirmed before you make the call.</p></div>';
     if(oc) oc.style.display='block';
     if(ob) ob.style.display='block';
   } else if(val==='hold'){
@@ -1991,6 +1999,120 @@ function loadSession(event) {
 }
 
 function esc(s){return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+
+function setRows(listId, lines) {
+  var list = document.getElementById(listId);
+  if (!list) return;
+  list.innerHTML = '';
+  (lines || []).forEach(function (line) {
+    addListRow(listId);
+    var inputs = list.querySelectorAll('input');
+    inputs[inputs.length - 1].value = line;
+  });
+}
+
+function applyHireJob(job) {
+  job = job || {};
+  ['jobTitle','dept','reportsTo','workHours','salaryRange','rolePurpose','idealEmployee'].forEach(function (id) {
+    var el = document.getElementById(id);
+    if (el && job[id] != null) el.value = job[id];
+  });
+  var et = document.getElementById('empType');
+  if (et && job.empType) et.value = job.empType;
+  ['indeed','linkedin','local','referral','industry','whatsapp','newspaper'].forEach(function (k) {
+    var el = document.getElementById('post-' + k);
+    if (el && job['post-' + k] != null) el.checked = job['post-' + k];
+  });
+  setRows('respList', job.respList);
+  setRows('mustList', job.mustList);
+  setRows('valuesList', job.valuesList);
+  setRows('customPostList', job.customPostList);
+  S.niceSkills = job.niceSkills || [];
+  S.customFilterQs = job.customFilterQs || [];
+  renderSkillTags('nice');
+}
+
+function fillOpenSeat(company, seatId) {
+  var seat = null;
+  (company.seats || []).forEach(function (row) { if (row.id === seatId) seat = row; });
+  if (!seat) return;
+  startTool();
+  document.getElementById('jobTitle').value = seat.title || '';
+  var lines = (seat.activities || []).map(function (act) {
+    return act.name + (act.pct ? ' (' + act.pct + '% of the week)' : '');
+  });
+  setRows('respList', lines);
+  var purpose = document.getElementById('rolePurpose');
+  if (purpose && !purpose.value.trim() && lines.length) {
+    purpose.value = 'Own ' + (seat.activities || []).map(function (act) { return act.name; }).join(', ') + '.';
+  }
+  goTo(0);
+}
+
+function restoreHire(saved) {
+  if (!saved || !saved.job) return;
+  S.candidates = saved.candidates && saved.candidates.length ? saved.candidates : [newCandidate('Candidate 1')];
+  S.activeCandidateIdx = saved.activeCandidateIdx || 0;
+  document.getElementById('s-preintro').classList.remove('active');
+  document.getElementById('progressWrap').style.display = 'block';
+  document.getElementById('candidateBar').style.display = 'block';
+  buildFilterQuestions();
+  buildInterviewSections();
+  buildRefBlocks();
+  applyHireJob(saved.job);
+  renderCandidateTabs();
+  goTo(saved.current != null && saved.current >= 0 ? saved.current : 0);
+}
+
+if (window.StructureCompany) {
+  StructureCompany.mount({
+    tool: 'rightHire',
+    title: 'Right Hire',
+    useLabel: 'Start from this seat',
+    choices: function (company) {
+      return StructureCompany.openSeats(company).map(function (seat) {
+        var count = (seat.activities || []).length;
+        return { id: seat.id, label: (seat.title || 'Open seat') + (count ? ', ' + count + (count === 1 ? ' activity' : ' activities') : '') };
+      });
+    },
+    onUse: fillOpenSeat,
+    onFile: function (company) {
+      var saved = company.tools && company.tools.rightHire;
+      if (saved && saved.job && (!S.candidates.length || (S.candidates.length === 1 && !S.candidates[0].name))) restoreHire(saved);
+    },
+    toolData: function () {
+      saveCandidateData();
+      var job = getJobFields();
+      var chosen = null;
+      (S.candidates || []).forEach(function (cand) {
+        if (cand.decision === 'hire' && !chosen) {
+          chosen = {
+            name: cand.name || '',
+            role: job.jobTitle || '',
+            department: job.dept || '',
+            reportsTo: job.reportsTo || '',
+            workHours: job.workHours || '',
+            empType: job.empType || '',
+            salaryRange: job.salaryRange || '',
+            purpose: job.rolePurpose || '',
+            responsibilities: job.respList || []
+          };
+        }
+      });
+      return {
+        job: job,
+        chosen: chosen,
+        activeCandidateIdx: S.activeCandidateIdx,
+        current: S.current,
+        candidates: (S.candidates || []).map(function (cand) {
+          var copy = JSON.parse(JSON.stringify(cand));
+          delete copy.resumeData;
+          return copy;
+        })
+      };
+    }
+  });
+}
 </script>
 </body>
 </html>
