@@ -254,6 +254,14 @@ const PORTAL = {
     "eval": {
       "label": "Performance Evaluation",
       "href": "performance-evaluation-app.html"
+    },
+    "pay": {
+      "label": "Pay Decision",
+      "href": "pay-decision.html"
+    },
+    "onboard": {
+      "label": "Onboarding & Handbook",
+      "href": "onboarding-handbook.html"
     }
   },
   "layers": [
@@ -1390,17 +1398,20 @@ const PORTAL = {
         {
           "name": "Onboarding & Training",
           "phase": "setup",
-          "layer": "people"
+          "layer": "people",
+          "tool": "onboard"
         },
         {
           "name": "Compensation Structure",
           "phase": "setup",
-          "layer": "people"
+          "layer": "people",
+          "tool": "pay"
         },
         {
           "name": "Handbook & Policies",
           "phase": "setup",
-          "layer": "process"
+          "layer": "process",
+          "tool": "onboard"
         },
         {
           "name": "HR Process SOPs",

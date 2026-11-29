@@ -1,0 +1,88 @@
+var assert = require('assert');
+var sc = require('./structure-company.js');
+
+var assessment = {
+  app: 'structure-team-assessment',
+  version: 2,
+  exportedAt: '2026-11-27T18:00:00.000Z',
+  assessment: {
+    id: 'a_harbor',
+    companyName: 'Harbor & Pine Remodeling',
+    people: [
+      { id: 'p_casey', name: 'Casey Nguyen', role: 'Scheduler', department: 'Operations', manager: 'Priya Shah', startDate: '2023-02-14', pay: 51000, notes: 'Private note', recommendation: 'coach', reasoning: 'Replace the seat', ratings: { quality: 3 } }
+    ],
+    activities: [
+      { id: 'act_sched', name: 'Scheduling', department: 'Operations/Field', assignments: [{ personId: 'p_casey', role: 'owner', pct: 40 }] }
+    ],
+    future: {
+      seats: [{ id: 'seat_coo', title: 'COO', personId: '' }],
+      moves: [{ activityId: 'act_sched', seatId: 'seat_coo', pct: 25 }]
+    }
+  }
+};
+
+var parsed = sc.parse(assessment);
+assert.strictEqual(parsed.source, 'assessment');
+assert.strictEqual(parsed.company.company.name, 'Harbor & Pine Remodeling');
+assert.strictEqual(parsed.company.company.id, 'a_harbor');
+assert.strictEqual(parsed.company.roster[0].name, 'Casey Nguyen');
+assert.strictEqual(parsed.company.roster[0].role, 'Scheduler');
+assert.strictEqual(parsed.company.roster[0].pay, undefined);
+assert.strictEqual(parsed.company.roster[0].notes, undefined);
+assert.strictEqual(parsed.company.roster[0].recommendation, undefined);
+assert.strictEqual(parsed.company.activities[0].assignments[0].pct, 40);
+assert.strictEqual(parsed.company.seats[0].open, true);
+assert.strictEqual(parsed.company.seats[0].activities[0].name, 'Scheduling');
+var dumped = JSON.stringify(parsed.company);
+assert.ok(dumped.indexOf('51000') === -1);
+assert.ok(dumped.indexOf('coach') === -1);
+assert.ok(dumped.indexOf('Private note') === -1);
+
+var pack = {
+  app: 'structure-owner-pack',
+  version: 1,
+  company: { id: 'a_harbor', name: 'Harbor & Pine Remodeling' },
+  roster: [{ id: 'p_casey', name: 'Casey Nguyen', role: 'Scheduler', pay: 1, recommendation: 'replace' }],
+  activities: [],
+  seats: []
+};
+var packParsed = sc.parse(pack);
+assert.strictEqual(packParsed.source, 'owner-pack');
+assert.strictEqual(packParsed.company.roster[0].pay, undefined);
+assert.strictEqual(packParsed.company.roster[0].recommendation, undefined);
+
+var review = {
+  app: 'structure-performance-evaluation',
+  version: 1,
+  session: { employees: [{ fields: { empName: 'Casey Nguyen', jobTitle: 'Scheduler', dept: 'Operations', currentPay: '51000' } }] }
+};
+var reviewParsed = sc.parse(review);
+assert.strictEqual(reviewParsed.source, 'performance');
+assert.strictEqual(reviewParsed.company.roster[0].name, 'Casey Nguyen');
+assert.ok(JSON.stringify(reviewParsed.company).indexOf('51000') === -1);
+
+var roles = { app: 'structure-team-assessment-roles', companyName: 'Harbor & Pine Remodeling', seats: [{ title: 'COO', open: true, activities: [{ name: 'Hiring', pct: 15 }] }] };
+var rolesParsed = sc.parse(roles);
+assert.strictEqual(rolesParsed.company.seats[0].title, 'COO');
+assert.strictEqual(rolesParsed.company.seats[0].open, true);
+
+var acts = sc.activitiesForPerson(parsed.company, 'p_casey');
+assert.strictEqual(acts[0].name, 'Scheduling');
+assert.strictEqual(acts[0].pct, 40);
+
+var yes = sc.recommendPay({ kind: 'raise', performance: 'meets', current: 50000, proposed: 54000, low: 50000, high: 60000 });
+assert.strictEqual(yes.answer, 'Yes');
+var no = sc.recommendPay({ kind: 'raise', performance: 'below', current: 50000, proposed: 54000, low: 50000, high: 60000 });
+assert.strictEqual(no.answer, 'No');
+var high = sc.recommendPay({ kind: 'raise', performance: 'meets', current: 50000, proposed: 70000, low: 50000, high: 60000 });
+assert.strictEqual(high.answer, 'Not at this number');
+
+var merged = sc.applyIncoming(sc.blank(), packParsed);
+merged.tools.pay = { proposed: 1 };
+var again = sc.applyIncoming(merged, rolesParsed);
+assert.strictEqual(again.company.name, 'Harbor & Pine Remodeling');
+assert.strictEqual(again.roster[0].name, 'Casey Nguyen');
+assert.strictEqual(again.seats[0].title, 'COO');
+assert.strictEqual(again.tools.pay.proposed, 1);
+
+console.log('structure-company tests passed');

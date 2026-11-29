@@ -404,7 +404,7 @@
         </label>
         <input type="file" id="resumeUpload" accept=".json" style="display:none" onchange="loadSession(event)">
       </div>
-      <div id="resumeError" style="font-size:13px;color:var(--red);margin-top:6px;display:none">Couldn't load that file. Make sure it's a session file from this tool.</div>
+      <div id="resumeError" style="font-size:13px;color:var(--red);margin-top:6px;display:none">That file is not a Right Hire session. Open a company file or an owner pack from the bar at the top.</div>
       <div style="font-size:13px;color:var(--text3);margin-top:8px">or keep reading below</div>
     </div>
 
@@ -774,6 +774,7 @@
 
 </div><!-- /main -->
 
+<script src="structure-company.js"></script>
 <script>
 /* ===== STATE ===== */
 var S = {
@@ -1001,51 +1002,58 @@ function renderCandidateTabs() {
 
 function saveCandidateData() {
   if (S.candidates.length === 0) return;
+  var active = document.querySelector('.screen.active');
+  if (!active || active.id === 's-preintro' || active.id === 's-compare') return;
   var c = S.candidates[S.activeCandidateIdx];
-  var cn = document.getElementById('candName');
-  var cp = document.getElementById('candPhone');
-  if(cn) c.name = cn.value || c.name;
-  if(cp) c.phone = cp.value;
+  if (!c) return;
 
-  // filter scores/notes
-  var allQs = FILTER_QS.concat(S.customFilterQs);
-  allQs.forEach(function(q,i){
-    var pass = document.getElementById('fp_'+i);
-    var fail = document.getElementById('ff_'+i);
-    if(pass && pass.classList.contains('pass')) c.filterScores[i] = 'pass';
-    else if(fail && fail.classList.contains('fail')) c.filterScores[i] = 'fail';
-    var note = document.getElementById('fn_'+i);
-    if(note) c.filterNotes[i] = note.value;
-  });
-  var pi = document.getElementById('phoneImpression');
-  if(pi) c.phoneImpression = pi.value;
-  c.forward = S._forward || c.forward;
-
-  // interview
-  INT_SECTIONS.forEach(function(sec){
-    sec.questions.forEach(function(q,qi){
-      var key = sec.id+'_'+qi;
-      var score = S._intScores && S._intScores[key];
-      if(score != null) c.intScores[key] = score;
-      var note = document.getElementById('in_'+key);
-      if(note) c.intNotes[key] = note.value;
+  if (active.id === 's1') {
+    var cn = document.getElementById('candName');
+    var cp = document.getElementById('candPhone');
+    if (cn) c.name = cn.value || c.name;
+    if (cp) c.phone = cp.value;
+    var allQs = FILTER_QS.concat(S.customFilterQs);
+    allQs.forEach(function(q,i){
+      var pass = document.getElementById('fp_'+i);
+      var fail = document.getElementById('ff_'+i);
+      if(pass && pass.classList.contains('pass')) c.filterScores[i] = 'pass';
+      else if(fail && fail.classList.contains('fail')) c.filterScores[i] = 'fail';
+      var note = document.getElementById('fn_'+i);
+      if(note) c.filterNotes[i] = note.value;
     });
-  });
+    var pi = document.getElementById('phoneImpression');
+    if(pi) c.phoneImpression = pi.value;
+    c.forward = S._forward || c.forward;
+  }
 
-  // refs
-  var r1n = document.getElementById('ref1name'); if(r1n) c.ref1.name = r1n.value;
-  var r1r = document.getElementById('ref1role'); if(r1r) c.ref1.role = r1r.value;
-  var r2n = document.getElementById('ref2name'); if(r2n) c.ref2.name = r2n.value;
-  var r2r = document.getElementById('ref2role'); if(r2r) c.ref2.role = r2r.value;
-  REF_QS.forEach(function(q,i){
-    var r1 = document.getElementById('rq1_'+i); if(r1) c.ref1.notes[i] = r1.value;
-    var r2 = document.getElementById('rq2_'+i); if(r2) c.ref2.notes[i] = r2.value;
-  });
+  if (active.id === 's2') {
+    INT_SECTIONS.forEach(function(sec){
+      sec.questions.forEach(function(q,qi){
+        var key = sec.id+'_'+qi;
+        var score = S._intScores && S._intScores[key];
+        if(score != null) c.intScores[key] = score;
+        var note = document.getElementById('in_'+key);
+        if(note) c.intNotes[key] = note.value;
+      });
+    });
+  }
 
-  // decision
-  var dr = document.getElementById('decReason'); if(dr) c.decReason = dr.value;
-  c.decision = S._decision || c.decision;
-  var ab = document.getElementById('analysisBody'); if(ab && ab.textContent) c.analysisText = ab.textContent;
+  if (active.id === 's3') {
+    var r1n = document.getElementById('ref1name'); if(r1n) c.ref1.name = r1n.value;
+    var r1r = document.getElementById('ref1role'); if(r1r) c.ref1.role = r1r.value;
+    var r2n = document.getElementById('ref2name'); if(r2n) c.ref2.name = r2n.value;
+    var r2r = document.getElementById('ref2role'); if(r2r) c.ref2.role = r2r.value;
+    REF_QS.forEach(function(q,i){
+      var r1 = document.getElementById('rq1_'+i); if(r1) c.ref1.notes[i] = r1.value;
+      var r2 = document.getElementById('rq2_'+i); if(r2) c.ref2.notes[i] = r2.value;
+    });
+  }
+
+  if (active.id === 's4') {
+    var dr = document.getElementById('decReason'); if(dr) c.decReason = dr.value;
+    c.decision = S._decision || c.decision;
+    var ab = document.getElementById('analysisBody'); if(ab && ab.textContent) c.analysisText = ab.textContent;
+  }
 }
 
 function loadCandidateData() {
@@ -1629,7 +1637,7 @@ function renderDecisionVerdict() {
   var savedName = document.getElementById('savedCandName');
   if(!vb) return;
   if(val==='hire'){
-    vb.innerHTML='<div class="verdict strong"><h3>You\'re hiring.</h3><p>Move to offer letter. Have the details confirmed before you make the call.</p></div>';
+    vb.innerHTML='<div class="verdict strong"><h3>You\'re hiring.</h3><p>Save the company file, then open it in the Offer Letter generator. Have the pay and the start date confirmed before you make the call.</p></div>';
     if(oc) oc.style.display='block';
     if(ob) ob.style.display='block';
   } else if(val==='hold'){
@@ -1991,6 +1999,120 @@ function loadSession(event) {
 }
 
 function esc(s){return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+
+function setRows(listId, lines) {
+  var list = document.getElementById(listId);
+  if (!list) return;
+  list.innerHTML = '';
+  (lines || []).forEach(function (line) {
+    addListRow(listId);
+    var inputs = list.querySelectorAll('input');
+    inputs[inputs.length - 1].value = line;
+  });
+}
+
+function applyHireJob(job) {
+  job = job || {};
+  ['jobTitle','dept','reportsTo','workHours','salaryRange','rolePurpose','idealEmployee'].forEach(function (id) {
+    var el = document.getElementById(id);
+    if (el && job[id] != null) el.value = job[id];
+  });
+  var et = document.getElementById('empType');
+  if (et && job.empType) et.value = job.empType;
+  ['indeed','linkedin','local','referral','industry','whatsapp','newspaper'].forEach(function (k) {
+    var el = document.getElementById('post-' + k);
+    if (el && job['post-' + k] != null) el.checked = job['post-' + k];
+  });
+  setRows('respList', job.respList);
+  setRows('mustList', job.mustList);
+  setRows('valuesList', job.valuesList);
+  setRows('customPostList', job.customPostList);
+  S.niceSkills = job.niceSkills || [];
+  S.customFilterQs = job.customFilterQs || [];
+  renderSkillTags('nice');
+}
+
+function fillOpenSeat(company, seatId) {
+  var seat = null;
+  (company.seats || []).forEach(function (row) { if (row.id === seatId) seat = row; });
+  if (!seat) return;
+  startTool();
+  document.getElementById('jobTitle').value = seat.title || '';
+  var lines = (seat.activities || []).map(function (act) {
+    return act.name + (act.pct ? ' (' + act.pct + '% of the week)' : '');
+  });
+  setRows('respList', lines);
+  var purpose = document.getElementById('rolePurpose');
+  if (purpose && !purpose.value.trim() && lines.length) {
+    purpose.value = 'Own ' + (seat.activities || []).map(function (act) { return act.name; }).join(', ') + '.';
+  }
+  goTo(0);
+}
+
+function restoreHire(saved) {
+  if (!saved || !saved.job) return;
+  S.candidates = saved.candidates && saved.candidates.length ? saved.candidates : [newCandidate('Candidate 1')];
+  S.activeCandidateIdx = saved.activeCandidateIdx || 0;
+  document.getElementById('s-preintro').classList.remove('active');
+  document.getElementById('progressWrap').style.display = 'block';
+  document.getElementById('candidateBar').style.display = 'block';
+  buildFilterQuestions();
+  buildInterviewSections();
+  buildRefBlocks();
+  applyHireJob(saved.job);
+  renderCandidateTabs();
+  goTo(saved.current != null && saved.current >= 0 ? saved.current : 0);
+}
+
+if (window.StructureCompany) {
+  StructureCompany.mount({
+    tool: 'rightHire',
+    title: 'Right Hire',
+    useLabel: 'Start from this seat',
+    choices: function (company) {
+      return StructureCompany.openSeats(company).map(function (seat) {
+        var count = (seat.activities || []).length;
+        return { id: seat.id, label: (seat.title || 'Open seat') + (count ? ', ' + count + (count === 1 ? ' activity' : ' activities') : '') };
+      });
+    },
+    onUse: fillOpenSeat,
+    onFile: function (company) {
+      var saved = company.tools && company.tools.rightHire;
+      if (saved && saved.job && (!S.candidates.length || (S.candidates.length === 1 && !S.candidates[0].name))) restoreHire(saved);
+    },
+    toolData: function () {
+      saveCandidateData();
+      var job = getJobFields();
+      var chosen = null;
+      (S.candidates || []).forEach(function (cand) {
+        if (cand.decision === 'hire' && !chosen) {
+          chosen = {
+            name: cand.name || '',
+            role: job.jobTitle || '',
+            department: job.dept || '',
+            reportsTo: job.reportsTo || '',
+            workHours: job.workHours || '',
+            empType: job.empType || '',
+            salaryRange: job.salaryRange || '',
+            purpose: job.rolePurpose || '',
+            responsibilities: job.respList || []
+          };
+        }
+      });
+      return {
+        job: job,
+        chosen: chosen,
+        activeCandidateIdx: S.activeCandidateIdx,
+        current: S.current,
+        candidates: (S.candidates || []).map(function (cand) {
+          var copy = JSON.parse(JSON.stringify(cand));
+          delete copy.resumeData;
+          return copy;
+        })
+      };
+    }
+  });
+}
 </script>
 </body>
 </html>

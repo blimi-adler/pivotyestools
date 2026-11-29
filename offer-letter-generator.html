@@ -23748,6 +23748,7 @@ var __async = (__this, __arguments, generator) => {
 
 </div><!-- /main -->
 
+<script src="structure-company.js"></script>
 <script>
 var logoDataUrl = null;
 var logoType = 'image/png';
@@ -24054,7 +24055,7 @@ function updateAtWillClause() {
   document.getElementById('atwillClause').value = clause;
 }
 
-/* ===== ASYNC buildDocx — read updated fields ===== */
+/* ===== ASYNC buildDocx: read updated fields ===== */
 
 
 async function generateLetter() {
@@ -24116,7 +24117,7 @@ function collectData() {
     incentiveType: v('incentiveType'),
     incentiveDetails: v('incentiveDetails'),
     // Terms
-    // Terms — read from prefilled clauses, respect include checkboxes
+    // Terms: read from prefilled clauses, respect include checkboxes
     vacDetails: chk('inc-vac') ? v('vacDetails') : '',
     benefits: chk('inc-benefits') ? v('benefitsClause') : '',
     noncompeteDetails: chk('inc-noncompete') ? v('noncompeteDetails') : '',
@@ -24145,7 +24146,7 @@ function fmtPay(data) {
 }
 
 async function buildDocx(data) {
-  // docx is embedded inline — always available as window.docx
+  // docx is embedded inline and available as window.docx
   var lib = window.docx;
   if(!lib || !lib.Packer) throw new Error('Document library not available. Please refresh the page.');
 
@@ -24505,6 +24506,113 @@ async function buildDocx(data) {
   });
 
   return Packer.toBlob(doc);
+}
+
+function setOffer(id, value) {
+  var el = document.getElementById(id);
+  if (el && value != null && value !== '') el.value = value;
+}
+
+function splitPersonName(name) {
+  var parts = String(name || '').trim().split(/\s+/).filter(Boolean);
+  if (!parts.length) return { first: '', last: '' };
+  if (parts.length === 1) return { first: parts[0], last: '' };
+  return { first: parts.slice(0, -1).join(' '), last: parts[parts.length - 1] };
+}
+
+function oneAmount(text) {
+  var nums = String(text || '').match(/\d[\d,]*(?:\.\d+)?/g);
+  if (!nums || nums.length !== 1) return '';
+  var n = Number(nums[0].replace(/,/g, ''));
+  return isFinite(n) && n > 0 ? String(n) : '';
+}
+
+function fillOfferFrom(company, id) {
+  var chosen = company.tools && company.tools.rightHire && company.tools.rightHire.chosen;
+  var row = null;
+  (company.roster || []).forEach(function (person) { if (person.id === id) row = person; });
+  var src = id === 'chosen' ? chosen : row;
+  if (!src) return;
+  if (company.company && company.company.name) setOffer('companyName', company.company.name);
+  var names = splitPersonName(src.name);
+  setOffer('empFirst', names.first);
+  setOffer('empLast', names.last);
+  setOffer('jobTitle', src.role || '');
+  setOffer('dept', src.department || '');
+  setOffer('reportsTo', src.reportsTo || src.manager || '');
+  setOffer('workHours', src.workHours || '');
+  if (src.empType) setOffer('empType', src.empType);
+  setOffer('roleDesc', src.purpose || '');
+  if (src.responsibilities && src.responsibilities.length) {
+    var list = document.getElementById('respList');
+    list.innerHTML = '';
+    src.responsibilities.forEach(function (line) {
+      addListRow('respList');
+      var inputs = list.querySelectorAll('input');
+      inputs[inputs.length - 1].value = line;
+    });
+  }
+  var amount = oneAmount(src.salaryRange);
+  if (amount) setOffer('payAmount', amount);
+  if (currentStep < 0) startTool();
+  else goTo(0);
+}
+
+function restoreOffer(saved) {
+  if (!saved) return;
+  Object.keys(saved).forEach(function (key) {
+    if (key === 'responsibilities' || key === 'logoDataUrl' || key === 'logoType' || key === 'logoOmitted') return;
+    setOffer(key, saved[key]);
+  });
+  if (saved.responsibilities && saved.responsibilities.length) {
+    var list = document.getElementById('respList');
+    list.innerHTML = '';
+    saved.responsibilities.forEach(function (line) {
+      addListRow('respList');
+      var inputs = list.querySelectorAll('input');
+      inputs[inputs.length - 1].value = line;
+    });
+  }
+  if (currentStep < 0) startTool();
+}
+
+function offerFileData(company) {
+  if (company && company.company && company.company.name && !v('companyName')) setOffer('companyName', company.company.name);
+  var data = collectData();
+  if (data.logoDataUrl && data.logoDataUrl.length > 180000) {
+    data.logoDataUrl = '';
+    data.logoOmitted = true;
+  }
+  return data;
+}
+
+if (window.StructureCompany) {
+  StructureCompany.mount({
+    tool: 'offer',
+    title: 'Offer Letter',
+    useLabel: 'Fill the letter',
+    choices: function (company) {
+      var list = [];
+      var chosen = company.tools && company.tools.rightHire && company.tools.rightHire.chosen;
+      if (chosen && chosen.name) list.push({ id: 'chosen', label: 'Chosen candidate: ' + chosen.name });
+      (company.roster || []).forEach(function (row) {
+        if (!row.name && !row.role) return;
+        list.push({ id: row.id, label: (row.name || 'Unnamed') + (row.role ? ', ' + row.role : '') });
+      });
+      return list;
+    },
+    onUse: fillOfferFrom,
+    onFile: function (company) {
+      var saved = company.tools && company.tools.offer;
+      if (saved && (saved.empFirst || saved.jobTitle || saved.companyName) && !v('empFirst') && !v('jobTitle')) restoreOffer(saved);
+    },
+    rosterFromTool: function () {
+      var name = [v('empFirst'), v('empLast')].filter(Boolean).join(' ');
+      if (!name) return [];
+      return [{ name: name, role: v('jobTitle'), department: v('dept'), manager: v('reportsTo') }];
+    },
+    toolData: offerFileData
+  });
 }
 
 function downloadDocx(blob, data) {
