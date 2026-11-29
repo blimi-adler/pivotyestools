@@ -673,7 +673,7 @@
       <div class="dec-radio"></div>
       <div class="dec-content">
         <h4>Hire</h4>
-        <p>Strong across the board. Move to offer letter and onboarding.</p>
+        <p>Strong across the board. Move to the offer and the first 90 days.</p>
       </div>
     </div>
     <div class="decision-opt" id="dec-hold" onclick="setDecision('hold')">
@@ -1366,7 +1366,7 @@ function exportJobDescription() {
   html += '@media print{body{padding:14mm 16mm}@page{margin:0;size:A4}}';
   html += '</style></head><body>';
 
-  html += '<img class="logo" src="'+document.getElementById('brandLogo').src+'" alt="Structure">';
+  html += window.StructureCompany ? StructureCompany.letterheadHtml() : '';
   html += '<h1><em>'+esc(title)+'</em></h1>';
   html += '<div class="meta">';
   if(dept) html += '<span>'+esc(dept)+'</span>';
@@ -1637,7 +1637,7 @@ function renderDecisionVerdict() {
   var savedName = document.getElementById('savedCandName');
   if(!vb) return;
   if(val==='hire'){
-    vb.innerHTML='<div class="verdict strong"><h3>You\'re hiring.</h3><p>Save the company file, then open it in the Offer Letter generator. Have the pay and the start date confirmed before you make the call.</p></div>';
+    vb.innerHTML='<div class="verdict strong"><h3>You\'re hiring.</h3><p>Save the company file, then open it in Offer &amp; Onboarding. Have the pay and the start date confirmed before you make the call.</p></div>';
     if(oc) oc.style.display='block';
     if(ob) ob.style.display='block';
   } else if(val==='hold'){

@@ -85,4 +85,35 @@ assert.strictEqual(again.roster[0].name, 'Casey Nguyen');
 assert.strictEqual(again.seats[0].title, 'COO');
 assert.strictEqual(again.tools.pay.proposed, 1);
 
+var branded = sc.parse({
+  app: 'structure-company',
+  version: 1,
+  company: {
+    id: 'c1',
+    name: 'Harbor & Pine',
+    legalName: 'Harbor & Pine Remodeling LLC',
+    address: '14 Pine Street',
+    phone: '(207) 555-0148',
+    email: 'jobs@harborpine.example',
+    website: 'harborpine.example',
+    logo: 'data:image/jpeg;base64,abc'
+  },
+  roster: [],
+  activities: [],
+  seats: []
+});
+assert.strictEqual(branded.company.company.legalName, 'Harbor & Pine Remodeling LLC');
+assert.strictEqual(branded.company.company.logo, 'data:image/jpeg;base64,abc');
+var head = sc.letterheadHtml(branded.company);
+assert.ok(head.indexOf('Remodeling LLC') >= 0);
+assert.ok(head.indexOf('Harbor &amp; Pine') >= 0);
+assert.ok(head.indexOf('14 Pine Street') >= 0);
+assert.ok(head.toLowerCase().indexOf('structure') === -1);
+var dropped = sc.parse({
+  app: 'structure-company',
+  company: { name: 'X', logo: 'https://example.com/logo.png' },
+  roster: []
+});
+assert.strictEqual(dropped.company.company.logo, '');
+
 console.log('structure-company tests passed');
