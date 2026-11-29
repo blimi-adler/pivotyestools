@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Methodology · structure</title>
+<title>The Structure Setup Framework · structure</title>
 <meta name="description" content="Growth needs structure. We build it. The six business functions, across four phases.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-5 -5 29 32'%3E%3Crect x='-5' y='-5' width='29' height='32' rx='7' fill='%23F6F1E8'/%3E%3Crect x='0' y='0' width='19' height='5' rx='1.4' fill='%23292D30'/%3E%3Crect x='0' y='8.5' width='15' height='5' rx='1.4' fill='%23A33A32'/%3E%3Crect x='0' y='17' width='19' height='5' rx='1.4' fill='%23292D30'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -83,7 +83,16 @@
     line-height: 0.96;
   }
   h1 em { font-style: normal; color: var(--red); }
-  .subtitle { margin-top: 18px; max-width: 460px; font-size: 18px; color: var(--stone); line-height: 1.45; }
+  .support {
+    margin-top: 18px;
+    max-width: 520px;
+    font-size: clamp(22px, 2.6vw, 30px);
+    font-weight: 500;
+    letter-spacing: -0.03em;
+    line-height: 1.15;
+    color: var(--ink);
+  }
+  .subtitle { margin-top: 10px; max-width: 460px; font-size: 18px; color: var(--stone); line-height: 1.45; }
   .stats { display: flex; align-items: stretch; gap: 0; padding-bottom: 6px; }
   .stat { padding: 0 22px; text-align: right; }
   .stat:first-child { padding-left: 0; }
@@ -289,6 +298,7 @@
   <div>
     <p class="eyebrow" id="eyebrow"></p>
     <h1 id="title"></h1>
+    <p class="support" id="support"></p>
     <p class="subtitle" id="subtitle"></p>
   </div>
   <div class="stats" id="stats"></div>
@@ -333,7 +343,8 @@ const PORTAL = {
   "siteUrl": "https://structurefirm.com",
   "headerNote": "Methodology · Internal Reference",
   "eyebrow": "Business Structuring Framework",
-  "title": "The Six Business Functions",
+  "title": "The Structure Setup Framework",
+  "support": "The Six Business Functions",
   "subtitle": "What we do · per function · per phase · for every client",
   "stats": [
     {
@@ -1709,11 +1720,14 @@ function esc(value) {
 
 function titleHtml(title) {
   var words = title.split(' ');
-  var last = words.pop();
-  if (words.length >= 3) {
-    return esc(words.slice(0, 2).join(' ')) + '<br>' + esc(words.slice(2).join(' ')) + ' <em>' + esc(last) + '</em>';
-  }
-  return esc(words.join(' ')) + ' <em>' + esc(last) + '</em>';
+  var emIndex = words.indexOf('Setup');
+  if (emIndex < 0) emIndex = words.length - 1;
+  return words.map(function (word, i) {
+    var piece = (i === emIndex) ? '<em>' + esc(word) + '</em>' : esc(word);
+    if (i === 0) return piece;
+    if (i === emIndex && words.length >= 4) return '<br>' + piece;
+    return ' ' + piece;
+  }).join('');
 }
 
 function reduceMotion() {
@@ -1783,6 +1797,7 @@ function render() {
   document.getElementById('header-note').textContent = PORTAL.headerNote;
   document.getElementById('eyebrow').textContent = PORTAL.eyebrow;
   document.getElementById('title').innerHTML = titleHtml(PORTAL.title);
+  document.getElementById('support').textContent = PORTAL.support;
   document.getElementById('subtitle').textContent = PORTAL.subtitle;
   document.getElementById('footer-note').textContent = PORTAL.footerNote;
   document.getElementById('tagline').textContent = PORTAL.tagline;
