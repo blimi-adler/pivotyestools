@@ -1,0 +1,2100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Structure Setup Framework · structure</title>
+<meta name="description" content="The Structure Setup Framework. The six business functions, and how structure delivers the work.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-5 -5 29 32'%3E%3Crect x='-5' y='-5' width='29' height='32' rx='7' fill='%23F6F1E8'/%3E%3Crect x='0' y='0' width='19' height='5' rx='1.4' fill='%23292D30'/%3E%3Crect x='0' y='8.5' width='15' height='5' rx='1.4' fill='%23A33A32'/%3E%3Crect x='0' y='17' width='19' height='5' rx='1.4' fill='%23292D30'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --ink: #292D30; --red: #A33A32; --cream: #F6F1E8; --white: #FFFFFF;
+    --sand: #ECE3D4; --line: #E3D9CA; --cardb: #DDD5C6; --stone: #6B6560;
+    --ease: cubic-bezier(.22,.75,.22,1);
+    --shadow: 0 24px 48px -32px rgba(41,45,48,.25);
+    --wrap: 1120px;
+  }
+  html { scroll-behavior: smooth; }
+  body { background: var(--cream); color: var(--ink); font-family: 'DM Sans', Arial, sans-serif; font-size: 16px; line-height: 1.5; min-height: 100vh; -webkit-font-smoothing: antialiased; }
+  button, summary { font-family: inherit; color: inherit; }
+  a { color: inherit; }
+  ::selection { background: #F4E4E1; color: var(--ink); }
+  :focus { outline: none; }
+  :focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+  .skip { position: absolute; left: 16px; top: -40px; background: var(--ink); color: var(--cream); padding: 8px 12px; border-radius: 8px; z-index: 50; }
+  .skip:focus { top: 12px; }
+  .topbar { position: sticky; top: 0; z-index: 20; background: rgba(246,241,232,.92); backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); }
+  .topbar-inner, .hero, .wrap, .footer { max-width: var(--wrap); margin: 0 auto; padding-left: 28px; padding-right: 28px; }
+  .topbar-inner { min-height: 72px; display: flex; align-items: center; gap: 20px; }
+  .wordmark { height: 26px; width: auto; display: block; }
+  .wordmark-sm { height: 18px; }
+  .topbar-note { font-size: 14px; font-weight: 500; color: var(--stone); }
+  .topbar-spacer { flex: 1; }
+  .site { font-size: 14px; font-weight: 500; color: var(--ink); text-decoration: none; border-bottom: 1px solid transparent; }
+  .site:hover { border-bottom-color: var(--ink); }
+  .hero { display: grid; grid-template-columns: 1fr auto; gap: 40px; align-items: end; padding: 72px 28px 32px; }
+  h1 { font-size: clamp(44px, 6.4vw, 72px); font-weight: 500; letter-spacing: -0.045em; line-height: 0.96; }
+  h1 em { font-style: normal; color: var(--red); }
+  .support { margin-top: 22px; max-width: 560px; font-size: clamp(22px, 2.6vw, 28px); font-weight: 500; letter-spacing: -0.03em; line-height: 1.2; color: var(--ink); }
+  .subtitle { margin-top: 10px; max-width: 480px; font-size: 18px; color: var(--stone); line-height: 1.45; }
+  .stats { display: flex; align-items: stretch; padding-bottom: 6px; }
+  .stat { padding: 0 22px; text-align: right; }
+  .stat:first-child { padding-left: 0; }
+  .stat:last-child { padding-right: 0; }
+  .stat + .stat { border-left: 1px solid var(--line); }
+  .stat-num { font-size: 40px; font-weight: 500; letter-spacing: -0.04em; line-height: 1; }
+  .stat-label { margin-top: 6px; font-size: 13px; font-weight: 500; color: var(--stone); }
+  .wrap { padding-bottom: 8px; }
+  .how { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 28px; }
+  .step { background: var(--white); border: 1px solid var(--cardb); border-radius: 18px; box-shadow: var(--shadow); padding: 20px 22px 18px; }
+  .step-num { font-size: 13px; font-weight: 600; letter-spacing: 0.08em; color: var(--stone); }
+  .step-title { margin-top: 8px; font-size: 18px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.2; }
+  .step-text { margin-top: 8px; font-size: 15px; color: var(--stone); line-height: 1.45; }
+  .phase-tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; background: var(--line); border: 1px solid var(--cardb); border-radius: 18px; overflow: hidden; box-shadow: var(--shadow); }
+  .phase-tab { appearance: none; background: var(--white); border: 0; text-align: left; padding: 20px 22px 18px; cursor: pointer; }
+  .phase-tab:hover { background: #FBF8F3; }
+  .phase-tab.active { background: var(--sand); box-shadow: inset 0 -3px 0 var(--ink); }
+  .phase-num { font-size: 28px; font-weight: 500; letter-spacing: -0.04em; line-height: 1; color: var(--stone); }
+  .phase-tab.active .phase-num { color: var(--ink); }
+  .phase-name { margin-top: 8px; font-size: 16px; font-weight: 600; letter-spacing: -0.02em; }
+  .phase-desc { margin-top: 3px; font-size: 13px; color: var(--stone); }
+  .phase-badge { display: inline-block; margin-top: 10px; padding: 3px 9px; border-radius: 999px; background: var(--white); border: 1px solid var(--cardb); font-size: 11px; font-weight: 600; letter-spacing: 0.04em; }
+  .outcome { background: var(--white); border: 1px solid var(--cardb); border-radius: 18px; box-shadow: var(--shadow); padding: 18px 22px; margin-top: 20px; }
+  .outcome-title { font-size: 13px; font-weight: 600; color: var(--stone); margin-bottom: 6px; }
+  .outcome-text { font-size: 16px; line-height: 1.5; }
+  .phase-only { display: none; }
+  .phase-only.on { display: block; }
+  .delivery { margin-top: 20px; background: var(--white); border: 1px solid var(--cardb); border-radius: 18px; box-shadow: var(--shadow); padding: 20px 22px 18px; }
+  .delivery-kicker { font-size: 13px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--stone); }
+  .delivery-title { margin-top: 4px; font-size: 22px; font-weight: 600; letter-spacing: -0.03em; }
+  .delivery-text { margin-top: 6px; font-size: 15px; color: var(--stone); max-width: 640px; }
+  .tracks { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 16px; }
+  .tracks.phase-only { display: none; }
+  .tracks.phase-only.on { display: grid; }
+  .track { background: var(--cream); border-radius: 12px; padding: 14px 16px 10px; }
+  .track-name { font-size: 13px; font-weight: 600; margin-bottom: 8px; }
+  .activity { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; font-size: 14px; line-height: 1.4; margin-bottom: 8px; }
+  .activity::before { content: ''; width: 5px; height: 5px; border-radius: 50%; background: var(--ink); flex: 0 0 5px; transform: translateY(-1px); }
+  .activity-name { flex: 1; }
+  .tool-link { flex: 0 0 auto; font-size: 12px; font-weight: 600; color: var(--ink); text-decoration: underline; text-underline-offset: 2px; }
+  .empty { font-size: 13px; color: var(--stone); margin-bottom: 8px; }
+  .section-label { font-size: 14px; font-weight: 500; color: var(--stone); margin: 28px 0 16px; display: flex; align-items: center; gap: 12px; }
+  .section-label::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+  .functions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; align-items: stretch; margin-top: 28px; }
+  .fn-card { appearance: none; width: 100%; height: 100%; text-align: left; background: var(--white); border: 1px solid var(--line); border-radius: 16px; cursor: pointer; display: flex; flex-direction: column; padding: 26px 26px 22px; }
+  .fn-card:hover, .fn-card.expanded { border-color: var(--ink); }
+  .fn-num { font-size: 13px; font-weight: 500; color: var(--stone); }
+  .fn-name { margin-top: 10px; font-size: 22px; font-weight: 500; letter-spacing: -0.03em; line-height: 1.15; }
+  .fn-why { margin-top: 10px; font-size: 15px; color: var(--stone); line-height: 1.45; }
+  .phase-switch { display: flex; flex-wrap: wrap; gap: 6px 22px; margin: 8px 0 28px; }
+  .phase-link { background: none; border: 0; border-bottom: 2px solid transparent; padding: 4px 0 6px; font-size: 15px; font-weight: 500; color: var(--stone); cursor: pointer; }
+  .phase-link.active { color: var(--ink); border-bottom-color: var(--ink); }
+  .pm { margin-top: 28px; }
+  .work-steps { margin: 0 0 14px 18px; color: var(--stone); font-size: 15px; }
+  .work-steps li { margin-bottom: 6px; padding-left: 4px; }
+  .chevron { color: var(--stone); transition: transform .2s var(--ease); }
+  .fn-card.expanded .chevron { transform: rotate(180deg); color: var(--ink); }
+  .panel { display: none; grid-column: 1 / -1; background: var(--white); border: 1px solid var(--line); border-radius: 16px; padding: 32px 32px 24px; scroll-margin-top: 88px; }
+  .panel.open { display: block; }
+  .panel-head { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; margin-bottom: 16px; }
+  .panel-title { font-size: clamp(24px, 3vw, 32px); font-weight: 500; letter-spacing: -0.03em; line-height: 1.1; }
+  .panel-why { margin-top: 6px; color: var(--stone); font-size: 15px; }
+  .detail-close { width: 36px; height: 36px; border-radius: 999px; border: 1px solid var(--line); background: var(--cream); cursor: pointer; font-size: 16px; }
+  .detail-close:hover { background: var(--ink); color: var(--cream); border-color: var(--ink); }
+  .layer-block { margin-top: 8px; }
+  .layer-title { font-size: 15px; font-weight: 600; letter-spacing: -0.01em; color: var(--ink); margin: 0 0 12px; }
+  .run-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .run-col, .strategy { background: var(--cream); border-radius: 12px; padding: 14px 16px 8px; }
+  .run-name { font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
+  .run-hint { font-size: 13px; color: var(--stone); margin: 2px 0 10px; }
+  .strategy { margin-top: 12px; }
+  .notes { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 12px; }
+  .notes summary { cursor: pointer; font-size: 14px; font-weight: 600; }
+  .notes-lead { margin: 8px 0 12px; font-size: 13px; color: var(--stone); }
+  .note-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .note-label { font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--stone); margin-bottom: 6px; }
+  .note-item { font-size: 13px; line-height: 1.4; margin-bottom: 6px; padding-left: 12px; position: relative; }
+  .note-item::before { content: ''; position: absolute; left: 0; top: 0.55em; width: 4px; height: 4px; border-radius: 50%; background: var(--stone); }
+  .footer { margin-top: 36px; padding-top: 24px; padding-bottom: 40px; border-top: 1px solid var(--line); display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; }
+  .footer-note { margin-top: 10px; font-size: 13px; color: var(--stone); }
+  .footer-brand { text-align: right; }
+  .tagline { font-size: 15px; }
+  .footer-brand .site { color: var(--stone); }
+  .noscript { max-width: var(--wrap); margin: 24px auto; padding: 0 28px; color: var(--stone); font-size: 14px; }
+  @media (max-width: 900px) {
+    .hero { grid-template-columns: 1fr; gap: 28px; padding-top: 40px; }
+    .stats { padding-bottom: 0; }
+    .stat { text-align: left; padding: 0 20px 0 0; }
+    .stat + .stat { padding-left: 20px; border-left: 1px solid var(--line); }
+    .how, .functions, .run-grid, .note-grid { grid-template-columns: 1fr 1fr; }
+    .phase-tabs { grid-template-columns: 1fr 1fr; }
+    .tracks { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 680px) {
+    .topbar-inner, .hero, .wrap, .footer { padding-left: 20px; padding-right: 20px; }
+    .topbar-note { display: none; }
+    .how, .functions, .run-grid, .note-grid { grid-template-columns: 1fr; }
+    .phase-tab { padding: 16px; }
+    .phase-num { font-size: 24px; }
+    .footer { flex-direction: column; align-items: flex-start; }
+    .footer-brand { text-align: left; }
+  }
+  @media (max-width: 400px) {
+    .topbar-inner { gap: 10px; min-height: 60px; }
+    .topbar .wordmark { height: 22px; }
+    .site { font-size: 13px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
+  }
+</style>
+</head>
+<body>
+<a class="skip" href="#functions">Skip to the six functions</a>
+<header class="topbar">
+  <div class="topbar-inner">
+    <img class="wordmark" src="structure-wordmark.png" alt="structure">
+    <div class="topbar-spacer"></div>
+    <a class="site" id="header-site" href="https://structurefirm.com" target="_blank" rel="noopener">structurefirm.com</a>
+  </div>
+</header>
+<section class="hero">
+  <div>
+    <h1 id="title"></h1>
+    <p class="support" id="support"></p>
+  </div>
+  <div class="stats" id="stats"></div>
+</section>
+<div class="wrap">
+  <div class="phase-tabs" id="phases" role="tablist" aria-label="Phases"></div>
+  <div class="functions" id="functions"></div>
+</div>
+<footer class="footer">
+  <div>
+    <img class="wordmark wordmark-sm" src="structure-wordmark.png" alt="structure">
+  </div>
+  <div class="footer-brand">
+    <p class="tagline" id="tagline"></p>
+    <a class="site" id="footer-site" href="https://structurefirm.com" target="_blank" rel="noopener">structurefirm.com</a>
+  </div>
+</footer>
+<noscript><p class="noscript">This presentation needs JavaScript to switch phases. The methodology copy lives in the PORTAL object in this file.</p></noscript>
+<script>
+/*
+  CONTENT
+  Edit PORTAL. functions is the six cards, in order.
+  Move an activity by changing its phase (research, setup, launch, scaling)
+  and its layer (process, software, people, or strategy).
+  strategy is Strategy & Health. The other three are How it runs.
+  projectManagement is the list shown only inside an open function.
+  howWeWork is the short sequence at the top of that same section.
+  General software and general process activities live on People & Management.
+  notes is the earlier checklist, kept so nothing is lost.
+  tools holds the real tool links. An activity points at a tool id.
+*/
+const PORTAL = {
+  "tagline": "Growth needs structure. We build it.",
+  "siteLabel": "structurefirm.com",
+  "siteUrl": "https://structurefirm.com",
+  "headerNote": "Methodology · Internal Reference",
+  "eyebrow": "Business Structuring Framework",
+  "title": "The Structure Setup Framework",
+  "support": "The Six Business Functions",
+  "subtitle": "What we do · per function · per phase · for every client",
+  "stats": [
+    {
+      "num": "6",
+      "label": "Functions"
+    },
+    {
+      "num": "4",
+      "label": "Phases"
+    },
+    {
+      "num": "3",
+      "label": "Areas"
+    }
+  ],
+  "footerNote": "Internal Methodology Reference · Six Functions · Four Phases",
+  "howWeWork": [
+    {
+      "num": "1",
+      "text": "Map the six functions on the Lucid chart."
+    },
+    {
+      "num": "2",
+      "text": "Go into each function and break it down into activities."
+    },
+    {
+      "num": "3",
+      "text": "For each function, define the people, the processes, and the software."
+    }
+  ],
+  "tools": {
+    "team": {
+      "label": "Team Assessment",
+      "href": "https://blimi-adler.github.io/structure-internal-tools/team-assessment-tool.html"
+    },
+    "role": {
+      "label": "Role Clarity",
+      "href": "role-clarity-tool.html"
+    },
+    "hire": {
+      "label": "Right Hire guide",
+      "href": "hiring-tool.html"
+    },
+    "offer": {
+      "label": "Offer Letter generator",
+      "href": "offer-letter-generator.html"
+    },
+    "eval": {
+      "label": "Performance Evaluation",
+      "href": "performance-evaluation-app.html"
+    }
+  },
+  "layers": [
+    {
+      "id": "process",
+      "name": "Process",
+      "hint": "What and how things happen: SOPs and swim lanes."
+    },
+    {
+      "id": "software",
+      "name": "Software",
+      "hint": "The tools the work runs in."
+    },
+    {
+      "id": "people",
+      "name": "People",
+      "hint": "The roles that do the work."
+    }
+  ],
+  "phases": [
+    {
+      "id": "research",
+      "num": "01",
+      "name": "Research",
+      "desc": "Discovery & Audit",
+      "badge": "Active Phase",
+      "outcomeTitle": "Phase 1 Outcome",
+      "outcome": "Full picture of how the business actually runs: where the breakdowns are, who owns what (or doesn't), and where to focus first. Everything documented before a single system is built."
+    },
+    {
+      "id": "setup",
+      "num": "02",
+      "name": "Setup",
+      "desc": "Build & Document",
+      "badge": "",
+      "outcomeTitle": "Phase 2 Outcome",
+      "outcome": "Every core system is built, documented, and assigned. Processes live in Notion. Org structure is clear. Software is configured. The business can run without the owner holding every piece."
+    },
+    {
+      "id": "launch",
+      "num": "03",
+      "name": "Launch",
+      "desc": "Train & Go Live",
+      "badge": "",
+      "outcomeTitle": "Phase 3 Outcome",
+      "outcome": "The team is running the systems, not just aware they exist. Every function has been trained, tested with a real scenario, and the owner has confirmed they can step back."
+    },
+    {
+      "id": "scaling",
+      "num": "04",
+      "name": "Scaling Support",
+      "desc": "Sustain & Grow",
+      "badge": "",
+      "outcomeTitle": "Phase 4 Outcome",
+      "outcome": "The business runs and grows without the owner being the system. Each function compounds and the owner is working on the business, not in it."
+    }
+  ],
+  "functions": [
+    {
+      "id": "marketing",
+      "num": "1",
+      "name": "Marketing",
+      "why": "Lets people know you exist.",
+      "activities": [
+        {
+          "name": "Ideal Customer Avatar",
+          "phase": "research",
+          "layer": "strategy"
+        },
+        {
+          "name": "Marketing Channels",
+          "phase": "research",
+          "layer": "strategy"
+        },
+        {
+          "name": "Marketing Strategy",
+          "phase": "setup",
+          "layer": "strategy"
+        },
+        {
+          "name": "3-Year Picture / 10-Year Target",
+          "phase": "setup",
+          "layer": "strategy"
+        },
+        {
+          "name": "Brand Activation Plan",
+          "phase": "setup",
+          "layer": "strategy"
+        },
+        {
+          "name": "Marketing Process SOPs",
+          "phase": "setup",
+          "layer": "process"
+        },
+        {
+          "name": "Marketing Swim Lanes",
+          "phase": "setup",
+          "layer": "process"
+        }
+      ],
+      "notes": {
+        "research": [
+          {
+            "label": "Process",
+            "items": [
+              "Audit current marketing activities and channels",
+              "Map how leads currently find the business",
+              "Document content creation and publishing flow",
+              "Identify what's working vs. done out of habit"
+            ]
+          },
+          {
+            "label": "Software",
+            "items": [
+              "List all marketing tools (email, social, CRM)",
+              "Assess if tools are connected or siloed",
+              "Review analytics access and what's being tracked"
+            ]
+          },
+          {
+            "label": "People",
+            "items": [
+              "Who owns marketing: owner, employee, or agency?",
+              "Is there a clear content calendar owner?",
+              "Where is the bottleneck: ideas, execution, or time?"
+            ]
+          },
+          {
+            "label": "Financials",
+            "items": [
+              "Review current marketing spend",
+              "Identify cost per lead if trackable",
+              "Flag any spend with no measurable output"
+            ]
+          },
+          {
+            "label": "Goals",
+            "items": [
+              "What is the goal: awareness, leads, or retention?",
+              "Is there a defined target audience?",
+              "What does a successful marketing month look like?"
+            ]
+          },
+          {
+            "label": "Project Mgmt",
+            "items": [
+              "Build marketing section in the Hub",
+              "Document all active campaigns and assets",
+              "Set up content calendar framework"
+            ]
+          }
+        ],
+        "setup": [
+          {
+            "label": "Process",
+            "items": [
+              "Define target audience and core message",
+              "Build content calendar with weekly/monthly rhythm",
+              "Create SOPs for creation, approval, and publishing",
+              "Build Lucid swimlane: idea → create → approve → publish"
+            ]
+          },
+          {
+            "label": "Software",
+            "items": [
+              "Consolidate tools to what's actually needed",
+              "Set up email marketing platform and templates",
+              "Connect analytics to track real outcomes"
+            ]
+          },
+          {
+            "label": "People",
+            "items": [
+              "Assign content ownership (creator, editor, approver)",
+              "Build accountability with a weekly content check-in",
+              "Define escalation path when content is off-brand"
+            ]
+          },
+          {
+            "label": "Financials",
+            "items": [
+              "Set marketing budget with categories",
+              "Build simple ROI tracker per channel",
+              "Create ad spend approval process"
+            ]
+          },
+          {
+            "label": "Goals",
+            "items": [
+              "Define top 1–2 KPIs (impressions, leads, conversions)",
+              "Set 90-day marketing target",
+              "Add marketing metric to company scorecard"
+            ]
+          },
+          {
+            "label": "Project Mgmt",
+            "items": [
+              "Content calendar live in the Hub with owners",
+              "Campaign tracking per initiative",
+              "Monthly marketing review on calendar"
+            ]
+          }
+        ],
+        "launch": [
+          {
+            "label": "Process",
+            "items": [
+              "Present final content workflow to team",
+              "Publish first content under new system",
+              "Run post-publish review to confirm quality"
+            ]
+          },
+          {
+            "label": "Software",
+            "items": [
+              "Confirm all tools are live and connected",
+              "Train team on scheduling and publishing tools"
+            ]
+          },
+          {
+            "label": "People",
+            "items": [
+              "Content owner executing without daily prompting",
+              "Owner is reviewing, not creating from scratch"
+            ]
+          },
+          {
+            "label": "Financials",
+            "items": [
+              "First spend report reviewed with owner",
+              "Confirm budget guardrails are in place"
+            ]
+          },
+          {
+            "label": "Goals",
+            "items": [
+              "First KPI check-in: what's getting traction?",
+              "Adjust content mix based on early data"
+            ]
+          },
+          {
+            "label": "Project Mgmt",
+            "items": [
+              "Content calendar running 2–4 weeks ahead",
+              "First monthly review meeting completed"
+            ]
+          }
+        ],
+        "scaling": [
+          {
+            "label": "Process",
+            "items": [
+              "Add new channels as capacity grows",
+              "Quarterly content strategy refresh",
+              "Build campaign process for product launches"
+            ]
+          },
+          {
+            "label": "Software",
+            "items": [
+              "Evaluate automation tools as volume grows",
+              "Add CRM integration to attribute leads accurately"
+            ]
+          },
+          {
+            "label": "People",
+            "items": [
+              "Hire or delegate content creation as needed",
+              "Build onboarding for new marketing team members"
+            ]
+          },
+          {
+            "label": "Financials",
+            "items": [
+              "Monthly budget vs. actual review",
+              "Annual marketing investment planning"
+            ]
+          },
+          {
+            "label": "Goals",
+            "items": [
+              "Refine KPIs based on what drives real revenue",
+              "Set annual brand awareness benchmark"
+            ]
+          },
+          {
+            "label": "Project Mgmt",
+            "items": [
+              "Campaign templates in the Hub for repeatable launches",
+              "Brand asset library maintained in Notion"
+            ]
+          }
+        ]
+      },
+      "projectManagement": [
+        {
+          "name": "Welcome Newsletter",
+          "phase": "setup"
+        },
+        {
+          "name": "Newsletters",
+          "phase": "scaling"
+        }
+      ]
+    },
+    {
+      "id": "sales",
+      "num": "2",
+      "name": "Sales",
+      "why": "Converts them (gives them comfort to buy).",
+      "activities": [
+        {
+          "name": "Sales Process SOPs",
+          "phase": "setup",
+          "layer": "process"
+        },
+        {
+          "name": "Sales Swim Lanes",
+          "phase": "setup",
+          "layer": "process"
+        }
+      ],
+      "notes": {
+        "research": [
+          {
+            "label": "Process",
+            "items": [
+              "Map current sales workflow end-to-end",
+              "Identify where leads come from and how they convert",
+              "Document proposal and follow-up process",
+              "Find gaps: where deals are lost and why"
+            ]
+          },
+          {
+            "label": "Software",
+            "items": [
+              "Audit CRM or current tracking system",
+              "Identify if tools match the actual sales motion",
+              "Note any manual workarounds happening"
+            ]
+          },
+          {
+            "label": "People",
+            "items": [
+              "Who owns sales: owner or team member?",
+              "Is there a clear handoff between sales and delivery?",
+              "Who tracks pipeline and holds accountability?"
+            ]
+          },
+          {
+            "label": "Financials",
+            "items": [
+              "Review revenue by source or product line",
+              "Identify top clients and average deal size",
+              "Flag any pricing inconsistencies"
+            ]
+          },
+          {
+            "label": "Goals",
+            "items": [
+              "What is the revenue goal for next 90 days / 1 year?",
+              "Is there a defined sales target per rep or owner?",
+              "What does a \"good month\" look like?"
+            ]
+          },
+          {
+            "label": "Project Mgmt",
+            "items": [
+              "Create sales tracking section in the Hub",
+              "Document current pipeline stages",
+              "Set up recurring sales review cadence"
+            ]
+          }
+        ],
+        "setup": [
+          {
+            "label": "Process",
+            "items": [
+              "Build defined pipeline stages with clear exit criteria",
+              "Create proposal template and follow-up sequence",
+              "Design intake and qualification checklist",
+              "Build Lucid swimlane: lead → close → handoff"
+            ]
+          },
+          {
+            "label": "Software",
+            "items": [
+              "Configure CRM with correct pipeline stages",
+              "Set up automations for follow-up reminders",
+              "Connect CRM to proposal tool if applicable"
+            ]
+          },
+          {
+            "label": "People",
+            "items": [
+              "Define who owns each stage of the pipeline",
+              "Build accountability with a weekly pipeline review meeting",
+              "Write role clarity doc for sales owner"
+            ]
+          },
+          {
+            "label": "Financials",
+            "items": [
+              "Set up revenue tracking by source in QuickBooks",
+              "Create simple sales dashboard (closed/pipeline/target)",
+              "Build commission or incentive structure if needed"
+            ]
+          },
+          {
+            "label": "Goals",
+            "items": [
+              "Set 90-day revenue target with monthly checkpoints",
+              "Define lead-to-close conversion rate goal",
+              "Create scorecard metric for sales function"
+            ]
+          },
+          {
+            "label": "Project Mgmt",
+            "items": [
+              "The Hub sales project with recurring tasks",
+              "Pipeline review template and meeting cadence",
+              "Assign task ownership across sales team"
+            ]
+          }
+        ],
+        "launch": [
+          {
+            "label": "Process",
+            "items": [
+              "Present final sales workflow to owner and team",
+              "Walk through proposal and follow-up SOP together",
+              "Run one live deal through the new system"
+            ]
+          },
+          {
+            "label": "Software",
+            "items": [
+              "Go live on the CRM with full team training",
+              "Confirm all automations are running correctly",
+              "Troubleshoot any adoption issues in week 1"
+            ]
+          },
+          {
+            "label": "People",
+            "items": [
+              "Confirm role ownership is understood by all",
+              "Hold first pipeline review meeting on new format",
+              "Coach owner on letting go of deal-by-deal control"
+            ]
+          },
+          {
+            "label": "Financials",
+            "items": [
+              "Review first dashboard output with owner",
+              "Confirm revenue tracking is clean in QuickBooks"
+            ]
+          },
+          {
+            "label": "Goals",
+            "items": [
+              "Confirm scorecard is live and being reviewed",
+              "Check 90-day target visibility is in place"
+            ]
+          },
+          {
+            "label": "Project Mgmt",
+            "items": [
+              "Confirm tasks in the Hub are assigned and moving",
+              "Validate meeting cadence is on calendar"
+            ]
+          }
+        ],
+        "scaling": [
+          {
+            "label": "Process",
+            "items": [
+              "Quarterly audit of sales process for gaps",
+              "Update SOPs as offerings evolve",
+              "Add process for upsells and renewals"
+            ]
+          },
+          {
+            "label": "Software",
+            "items": [
+              "Evaluate CRM as team grows",
+              "Add reporting or analytics layer if needed"
+            ]
+          },
+          {
+            "label": "People",
+            "items": [
+              "Build onboarding for new sales hires",
+              "Create performance review structure for sales team"
+            ]
+          },
+          {
+            "label": "Financials",
+            "items": [
+              "Monthly revenue review and forecast updates",
+              "Commission structure adjustments as team grows"
+            ]
+          },
+          {
+            "label": "Goals",
+            "items": [
+              "Annual goal-setting for sales function",
+              "Refine conversion rate targets based on data"
+            ]
+          },
+          {
+            "label": "Project Mgmt",
+            "items": [
+              "Maintain rhythm of pipeline reviews",
+              "Escalation process for stalled deals"
+            ]
+          }
+        ]
+      },
+      "projectManagement": [
+        {
+          "name": "New Client Proposal",
+          "phase": "research"
+        }
+      ]
+    },
+    {
+      "id": "operations",
+      "num": "3",
+      "name": "Operations (Delivery)",
+      "why": "Delivers what was sold.",
+      "activities": [
+        {
+          "name": "Operations Process SOPs",
+          "phase": "setup",
+          "layer": "process"
+        },
+        {
+          "name": "Operations Swim Lanes",
+          "phase": "setup",
+          "layer": "process"
+        }
+      ],
+      "notes": {
+        "research": [
+          {
+            "label": "Process",
+            "items": [
+              "Map every core operational workflow end-to-end",
+              "Identify handoffs, dependencies, and bottlenecks",
+              "Document where manual workarounds exist",
+              "Surface the top 3 recurring operational failures"
+            ]
+          },
+          {
+            "label": "Software",
+            "items": [
+              "Audit all ops tools (PM, communication, tracking)",
+              "Identify what's undocumented or in people's heads",
+              "Find where data lives in multiple disconnected places"
+            ]
+          },
+          {
+            "label": "People",
+            "items": [
+              "Who knows how each process actually works?",
+              "Is there single-point-of-failure dependency on one person?",
+              "Where does the owner still need to be involved daily?"
+            ]
+          },
+          {
+            "label": "Financials",
+            "items": [
+              "Review cost of fulfillment per unit or job",
+              "Identify where cost overruns typically happen",
+              "Assess if pricing reflects true delivery cost"
+            ]
+          },
+          {
+            "label": "Goals",
+            "items": [
+              "What does efficient look like: time, cost, capacity?",
+              "What is the biggest operational constraint right now?",
+              "What would allow the business to handle 2x volume?"
+            ]
+          },
+          {
+            "label": "Project Mgmt",
+            "items": [
+              "Document all active operational workflows in the Hub",
+              "Map team capacity vs. current workload",
+              "Identify top 5 SOPs needed most urgently"
+            ]
+          }
+        ],
+        "setup": [
+          {
+            "label": "Process",
+            "items": [
+              "Build SOPs for every core workflow",
+              "Create Lucid swimlanes for key delivery processes",
+              "Design quality control checkpoints into each flow",
+              "Build escalation path when something breaks"
+            ]
+          },
+          {
+            "label": "Software",
+            "items": [
+              "Select and configure primary ops management tool",
+              "Build project/job templates with standard tasks",
+              "Set up status tracking and visibility for owner"
+            ]
+          },
+          {
+            "label": "People",
+            "items": [
+              "Assign process ownership for every core workflow",
+              "Create an accountability structure: who checks what",
+              "Write role clarity docs for operational team members"
+            ]
+          },
+          {
+            "label": "Financials",
+            "items": [
+              "Build job costing or cost-per-project tracking",
+              "Flag any processes that are profit-negative",
+              "Create ops budget category in financial tracking"
+            ]
+          },
+          {
+            "label": "Goals",
+            "items": [
+              "Set capacity and throughput targets",
+              "Define quality standard for each deliverable type",
+              "Add ops efficiency metric to scorecard"
+            ]
+          },
+          {
+            "label": "Project Mgmt",
+            "items": [
+              "All SOPs live in Notion with owners assigned",
+              "The Hub project templates for every job type",
+              "Weekly ops review on calendar"
+            ]
+          }
+        ],
+        "launch": [
+          {
+            "label": "Process",
+            "items": [
+              "Walk team through each SOP in a working session",
+              "Run first real job through the new process live",
+              "Debrief and fix gaps after first run"
+            ]
+          },
+          {
+            "label": "Software",
+            "items": [
+              "Full team onboarded to ops tool",
+              "Confirm all job templates are being used",
+              "Owner has real-time visibility without asking"
+            ]
+          },
+          {
+            "label": "People",
+            "items": [
+              "Each person knows their role and the SOP they own",
+              "Escalation path is tested and working",
+              "Owner is reviewing, not doing"
+            ]
+          },
+          {
+            "label": "Financials",
+            "items": [
+              "First job costing report reviewed",
+              "Cost overruns flagged and addressed"
+            ]
+          },
+          {
+            "label": "Goals",
+            "items": [
+              "Capacity target is being tracked",
+              "Quality standard is visible and measured"
+            ]
+          },
+          {
+            "label": "Project Mgmt",
+            "items": [
+              "All active jobs running in the Hub",
+              "Ops review meeting is producing real decisions"
+            ]
+          }
+        ],
+        "scaling": [
+          {
+            "label": "Process",
+            "items": [
+              "Quarterly SOP audit and update cycle",
+              "Add new process documentation as services expand",
+              "Build onboarding process for new operational hires"
+            ]
+          },
+          {
+            "label": "Software",
+            "items": [
+              "Evaluate ops tools as team and volume scale",
+              "Add automation for repetitive operational tasks"
+            ]
+          },
+          {
+            "label": "People",
+            "items": [
+              "Build operations manager role as team grows",
+              "Create team training program for new hires"
+            ]
+          },
+          {
+            "label": "Financials",
+            "items": [
+              "Monthly job profitability review",
+              "Annual ops cost analysis and efficiency targets"
+            ]
+          },
+          {
+            "label": "Goals",
+            "items": [
+              "Quarterly capacity planning",
+              "Throughput targets aligned to revenue goals"
+            ]
+          },
+          {
+            "label": "Project Mgmt",
+            "items": [
+              "The Hub templates updated as offerings evolve",
+              "Ops scorecard reviewed in quarterly business review"
+            ]
+          }
+        ]
+      },
+      "projectManagement": [
+        {
+          "name": "Onboarding Runbook",
+          "phase": "setup"
+        },
+        {
+          "name": "Engagement Calendar & Timeline",
+          "phase": "setup"
+        },
+        {
+          "name": "Client File Management",
+          "phase": "setup"
+        },
+        {
+          "name": "Per-Meeting Extraction",
+          "phase": "launch"
+        }
+      ]
+    },
+    {
+      "id": "finance",
+      "num": "4",
+      "name": "Finance",
+      "why": "How you track the results of what you are doing.",
+      "activities": [
+        {
+          "name": "QuickBooks Review",
+          "phase": "research",
+          "layer": "software"
+        },
+        {
+          "name": "QuickBooks Analysis",
+          "phase": "research",
+          "layer": "strategy"
+        },
+        {
+          "name": "Cash Flow Summary",
+          "phase": "research",
+          "layer": "strategy"
+        },
+        {
+          "name": "QuickBooks Setup & Cleanup",
+          "phase": "setup",
+          "layer": "software"
+        },
+        {
+          "name": "Financial Process SOPs",
+          "phase": "setup",
+          "layer": "process"
+        },
+        {
+          "name": "Pricing Process",
+          "phase": "setup",
+          "layer": "process"
+        },
+        {
+          "name": "Collections Process",
+          "phase": "setup",
+          "layer": "process"
+        },
+        {
+          "name": "Budget vs. Actual",
+          "phase": "setup",
+          "layer": "strategy"
+        },
+        {
+          "name": "Tracking Your Numbers",
+          "phase": "setup",
+          "layer": "strategy"
+        },
+        {
+          "name": "Prepare Projections",
+          "phase": "setup",
+          "layer": "strategy"
+        },
+        {
+          "name": "Present Financial Reports",
+          "phase": "launch",
+          "layer": "strategy"
+        },
+        {
+          "name": "Recurring Financial Reviews",
+          "phase": "scaling",
+          "layer": "strategy"
+        },
+        {
+          "name": "Improvements & Suggestions",
+          "phase": "scaling",
+          "layer": "strategy"
+        }
+      ],
+      "notes": {
+        "research": [
+          {
+            "label": "Process",
+            "items": [
+              "Review invoicing and collections workflow",
+              "Understand current billing cycle and payment terms",
+              "Map how financial data flows to the owner",
+              "Identify financial decisions made without data"
+            ]
+          },
+          {
+            "label": "Software",
+            "items": [
+              "Audit QuickBooks or current accounting software",
+              "Assess chart of accounts accuracy",
+              "Identify reporting gaps: what the owner can't easily see"
+            ]
+          },
+          {
+            "label": "People",
+            "items": [
+              "Who manages books: owner, bookkeeper, or accountant?",
+              "Is there a clear financial decision-maker?",
+              "Where is the owner out of the loop financially?"
+            ]
+          },
+          {
+            "label": "Financials",
+            "items": [
+              "Pull P&L for last 3 months",
+              "Review the cash flow pattern. When are the tight spots?",
+              "Identify top expense categories and any anomalies"
+            ]
+          },
+          {
+            "label": "Goals",
+            "items": [
+              "What is the profit margin goal?",
+              "Does the owner know their break-even number?",
+              "What financial visibility would change decisions most?"
+            ]
+          },
+          {
+            "label": "Project Mgmt",
+            "items": [
+              "Document financial review tasks in the Hub",
+              "Set up recurring bookkeeping task cadence",
+              "Log all financial tools and access in Notion"
+            ]
+          }
+        ],
+        "setup": [
+          {
+            "label": "Process",
+            "items": [
+              "Build monthly financial close process",
+              "Create invoicing SOP with terms and follow-up",
+              "Design accounts receivable and payable workflow",
+              "Build Lucid swimlane: invoice → payment → reconcile"
+            ]
+          },
+          {
+            "label": "Software",
+            "items": [
+              "Clean up chart of accounts in QuickBooks",
+              "Set up P&L, cash flow, and balance sheet reports",
+              "Configure invoicing templates and payment reminders"
+            ]
+          },
+          {
+            "label": "People",
+            "items": [
+              "Define owner vs. bookkeeper responsibilities",
+              "Build financial review meeting cadence with owner",
+              "Assign bill approval authority clearly"
+            ]
+          },
+          {
+            "label": "Financials",
+            "items": [
+              "Build monthly budget template",
+              "Create a cash flow tracker: 4–13 week forecast",
+              "Set up revenue vs. expenses dashboard"
+            ]
+          },
+          {
+            "label": "Goals",
+            "items": [
+              "Set profit margin target by service line",
+              "Define 3 financial KPIs for scorecard",
+              "Build annual revenue and expense plan"
+            ]
+          },
+          {
+            "label": "Project Mgmt",
+            "items": [
+              "Financial review tasks recurring in the Hub",
+              "Bookkeeper deliverable checklist in Notion",
+              "Month-end close checklist template"
+            ]
+          }
+        ],
+        "launch": [
+          {
+            "label": "Process",
+            "items": [
+              "Walk owner through new financial close process",
+              "Run first month-end close together",
+              "Review first cash flow forecast with owner"
+            ]
+          },
+          {
+            "label": "Software",
+            "items": [
+              "Confirm QBO reports are running correctly",
+              "Owner trained on reading dashboard",
+              "Invoicing process live and being followed"
+            ]
+          },
+          {
+            "label": "People",
+            "items": [
+              "First financial review meeting completed",
+              "Bookkeeper is clear on new workflow",
+              "Owner reviewing weekly, not monthly"
+            ]
+          },
+          {
+            "label": "Financials",
+            "items": [
+              "First month of clean books reviewed",
+              "Cash flow forecast in place and visible"
+            ]
+          },
+          {
+            "label": "Goals",
+            "items": [
+              "Financial scorecard metric reviewed in first check-in",
+              "Profit margin baseline established"
+            ]
+          },
+          {
+            "label": "Project Mgmt",
+            "items": [
+              "Month-end close checklist completed for first time",
+              "Recurring financial review on calendar"
+            ]
+          }
+        ],
+        "scaling": [
+          {
+            "label": "Process",
+            "items": [
+              "Annual budget planning process",
+              "Quarterly financial review with owner and accountant",
+              "Add financial forecasting as business grows"
+            ]
+          },
+          {
+            "label": "Software",
+            "items": [
+              "Evaluate more advanced reporting tools",
+              "Add expense approval software if team grows"
+            ]
+          },
+          {
+            "label": "People",
+            "items": [
+              "Hire Controller or CFO support at scale",
+              "Build financial literacy in leadership team"
+            ]
+          },
+          {
+            "label": "Financials",
+            "items": [
+              "Monthly actuals vs. budget review",
+              "Annual profitability analysis by service line"
+            ]
+          },
+          {
+            "label": "Goals",
+            "items": [
+              "3-year financial projection updated annually",
+              "Growth metrics tied to profitability"
+            ]
+          },
+          {
+            "label": "Project Mgmt",
+            "items": [
+              "Annual financial planning session in the Hub",
+              "Quarterly tax prep checklist maintained"
+            ]
+          }
+        ]
+      },
+      "projectManagement": [
+        {
+          "name": "End-of-Month Review",
+          "phase": "scaling"
+        }
+      ]
+    },
+    {
+      "id": "people",
+      "num": "5",
+      "name": "People & Management",
+      "why": "Runs the business: HR, IT, software, processes, and communication.",
+      "activities": [
+        {
+          "name": "Current Software Review",
+          "phase": "research",
+          "layer": "software"
+        },
+        {
+          "name": "Software Discovery",
+          "phase": "research",
+          "layer": "software"
+        },
+        {
+          "name": "Software Research",
+          "phase": "research",
+          "layer": "software"
+        },
+        {
+          "name": "Identify Core Processes",
+          "phase": "research",
+          "layer": "process"
+        },
+        {
+          "name": "Process Overview Chart",
+          "phase": "research",
+          "layer": "process"
+        },
+        {
+          "name": "Roles & Responsibilities",
+          "phase": "research",
+          "layer": "people",
+          "tool": "team"
+        },
+        {
+          "name": "Software Analysis",
+          "phase": "setup",
+          "layer": "software"
+        },
+        {
+          "name": "Software Recommendation",
+          "phase": "setup",
+          "layer": "software"
+        },
+        {
+          "name": "Software Map",
+          "phase": "setup",
+          "layer": "software"
+        },
+        {
+          "name": "Software Setup Outline",
+          "phase": "setup",
+          "layer": "software"
+        },
+        {
+          "name": "Set Up SOP Documentation",
+          "phase": "setup",
+          "layer": "process"
+        },
+        {
+          "name": "Notion Process Pages",
+          "phase": "setup",
+          "layer": "process"
+        },
+        {
+          "name": "Lucid Swimlanes",
+          "phase": "setup",
+          "layer": "process"
+        },
+        {
+          "name": "Process Improvements",
+          "phase": "setup",
+          "layer": "process"
+        },
+        {
+          "name": "Accountability Chart",
+          "phase": "setup",
+          "layer": "people",
+          "tool": "team"
+        },
+        {
+          "name": "Job Descriptions",
+          "phase": "setup",
+          "layer": "people",
+          "tool": "role"
+        },
+        {
+          "name": "Recruiting & Hiring Profile",
+          "phase": "setup",
+          "layer": "people",
+          "tool": "hire"
+        },
+        {
+          "name": "Offer Letters",
+          "phase": "setup",
+          "layer": "people",
+          "tool": "offer"
+        },
+        {
+          "name": "Onboarding & Training",
+          "phase": "setup",
+          "layer": "people"
+        },
+        {
+          "name": "Compensation Structure",
+          "phase": "setup",
+          "layer": "people"
+        },
+        {
+          "name": "Handbook & Policies",
+          "phase": "setup",
+          "layer": "process"
+        },
+        {
+          "name": "HR Process SOPs",
+          "phase": "setup",
+          "layer": "process"
+        },
+        {
+          "name": "HR Swim Lanes",
+          "phase": "setup",
+          "layer": "process"
+        },
+        {
+          "name": "Team Meetings",
+          "phase": "setup",
+          "layer": "people"
+        },
+        {
+          "name": "Setup & Data Migration",
+          "phase": "launch",
+          "layer": "software"
+        },
+        {
+          "name": "Software Story",
+          "phase": "launch",
+          "layer": "software"
+        },
+        {
+          "name": "Training Material",
+          "phase": "launch",
+          "layer": "software"
+        },
+        {
+          "name": "Launch Plan",
+          "phase": "launch",
+          "layer": "software"
+        },
+        {
+          "name": "Implementation",
+          "phase": "launch",
+          "layer": "software"
+        },
+        {
+          "name": "Process Launch / Rollout",
+          "phase": "launch",
+          "layer": "process"
+        },
+        {
+          "name": "Evaluation",
+          "phase": "launch",
+          "layer": "people",
+          "tool": "eval"
+        },
+        {
+          "name": "Software Revisions",
+          "phase": "scaling",
+          "layer": "software"
+        },
+        {
+          "name": "Quarterly Process Review",
+          "phase": "scaling",
+          "layer": "process"
+        },
+        {
+          "name": "Employee Issues",
+          "phase": "scaling",
+          "layer": "strategy"
+        }
+      ],
+      "notes": {
+        "research": [
+          {
+            "label": "Process",
+            "items": [
+              "Review hiring and onboarding process",
+              "Audit how roles and responsibilities are communicated",
+              "Map performance review cadence (or lack of one)",
+              "Identify where HR fires keep recurring"
+            ]
+          },
+          {
+            "label": "Software",
+            "items": [
+              "Audit current HR tools (payroll, tracking, HRIS)",
+              "Identify where employee information lives",
+              "Note any compliance gaps in documentation"
+            ]
+          },
+          {
+            "label": "People",
+            "items": [
+              "Review org structure and reporting lines",
+              "Identify role confusion or overlap",
+              "Find where the owner is covering someone else's job"
+            ]
+          },
+          {
+            "label": "Financials",
+            "items": [
+              "Review payroll as % of revenue",
+              "Identify compensation structure inconsistencies",
+              "Flag roles being paid without clear output"
+            ]
+          },
+          {
+            "label": "Goals",
+            "items": [
+              "What does the right team look like in 12 months?",
+              "What roles need to be filled or redefined?",
+              "What is the one people problem costing the most?"
+            ]
+          },
+          {
+            "label": "Project Mgmt",
+            "items": [
+              "Create HR section in Notion with team roster",
+              "Document all open roles and hiring needs",
+              "Audit existing job descriptions or absence of them"
+            ]
+          }
+        ],
+        "setup": [
+          {
+            "label": "Process",
+            "items": [
+              "Build hiring process: post → screen → interview → offer",
+              "Create onboarding checklist for every new hire",
+              "Design 30/60/90 day plan template",
+              "Build performance review process and cadence"
+            ]
+          },
+          {
+            "label": "Software",
+            "items": [
+              "Set up employee pages in Notion (role, goals, history)",
+              "Configure payroll if needed",
+              "Build employee handbook in Notion or as PDF"
+            ]
+          },
+          {
+            "label": "People",
+            "items": [
+              "Build accountability chart with clear reporting lines",
+              "Write role clarity document for every existing role",
+              "Define manager vs. team member expectations"
+            ]
+          },
+          {
+            "label": "Financials",
+            "items": [
+              "Build compensation structure per role tier",
+              "Create raise and bonus criteria",
+              "Align headcount plan to revenue targets"
+            ]
+          },
+          {
+            "label": "Goals",
+            "items": [
+              "Define what \"right hire\" looks like per role",
+              "Set culture non-negotiables in writing",
+              "Add retention rate or team health to scorecard"
+            ]
+          },
+          {
+            "label": "Project Mgmt",
+            "items": [
+              "Hiring pipeline tracked in the Hub",
+              "Onboarding task list template per role",
+              "Performance review calendar established"
+            ]
+          }
+        ],
+        "launch": [
+          {
+            "label": "Process",
+            "items": [
+              "Present accountability chart and role docs to team",
+              "Run first onboarding using new checklist",
+              "Conduct first formal performance check-in"
+            ]
+          },
+          {
+            "label": "Software",
+            "items": [
+              "Notion employee pages live for all staff",
+              "Handbook distributed and acknowledged by team"
+            ]
+          },
+          {
+            "label": "People",
+            "items": [
+              "Each team member has signed role clarity doc",
+              "The owner is managing daily, not rescuing",
+              "Manager running their 1:1s on cadence"
+            ]
+          },
+          {
+            "label": "Financials",
+            "items": [
+              "Payroll confirmed accurate against new role structure",
+              "Any compensation anomalies addressed"
+            ]
+          },
+          {
+            "label": "Goals",
+            "items": [
+              "HR scorecard metric in place",
+              "First team health check-in completed"
+            ]
+          },
+          {
+            "label": "Project Mgmt",
+            "items": [
+              "Hiring pipeline is live in the Hub",
+              "Performance review dates on calendar for all staff"
+            ]
+          }
+        ],
+        "scaling": [
+          {
+            "label": "Process",
+            "items": [
+              "Annual role and comp review process",
+              "Culture onboarding refined each quarter",
+              "Build succession planning as team matures"
+            ]
+          },
+          {
+            "label": "Software",
+            "items": [
+              "Evaluate HRIS as headcount grows",
+              "Add performance tracking tool if needed"
+            ]
+          },
+          {
+            "label": "People",
+            "items": [
+              "Build manager training program",
+              "Create team development paths per role"
+            ]
+          },
+          {
+            "label": "Financials",
+            "items": [
+              "Annual headcount planning and budget",
+              "Retention cost vs. turnover cost analysis"
+            ]
+          },
+          {
+            "label": "Goals",
+            "items": [
+              "Annual culture and engagement survey",
+              "3-year team structure roadmap"
+            ]
+          },
+          {
+            "label": "Project Mgmt",
+            "items": [
+              "HR calendar maintained in the Hub (reviews, trainings, anniversaries)",
+              "Notion employee wiki updated quarterly"
+            ]
+          }
+        ]
+      },
+      "projectManagement": [
+        {
+          "name": "Meeting Agendas & Summaries",
+          "phase": "launch"
+        }
+      ]
+    },
+    {
+      "id": "goals",
+      "num": "6",
+      "name": "Goals & Growth",
+      "why": "How you keep growing and set the next milestone.",
+      "activities": [
+        {
+          "name": "Mission / Purpose (6 Questions)",
+          "phase": "research",
+          "layer": "strategy"
+        },
+        {
+          "name": "Core Values",
+          "phase": "research",
+          "layer": "strategy"
+        },
+        {
+          "name": "Core Focus",
+          "phase": "research",
+          "layer": "strategy"
+        },
+        {
+          "name": "SWOT Analysis",
+          "phase": "research",
+          "layer": "strategy"
+        },
+        {
+          "name": "Vision Mapping Canvas",
+          "phase": "setup",
+          "layer": "strategy"
+        },
+        {
+          "name": "1-Year Plan",
+          "phase": "setup",
+          "layer": "strategy"
+        },
+        {
+          "name": "90-Day Priorities (Rocks)",
+          "phase": "setup",
+          "layer": "strategy"
+        },
+        {
+          "name": "KPI & Scorecard Setup",
+          "phase": "setup",
+          "layer": "strategy"
+        },
+        {
+          "name": "Leadership & 1:1 Meetings",
+          "phase": "launch",
+          "layer": "people"
+        },
+        {
+          "name": "Issues & Improvements",
+          "phase": "scaling",
+          "layer": "strategy"
+        },
+        {
+          "name": "Quarterly Goal Review",
+          "phase": "scaling",
+          "layer": "process"
+        }
+      ],
+      "notes": {
+        "research": [
+          {
+            "label": "Process",
+            "items": [
+              "Map how strategic decisions currently get made",
+              "Identify where owner is in too many daily decisions",
+              "Review meeting structure and how time is used",
+              "Surface what the owner does that a team member should own"
+            ]
+          },
+          {
+            "label": "Software",
+            "items": [
+              "Review how owner uses tools vs. how team does",
+              "Identify where information isn't visible to leadership",
+              "Note any reporting gaps at the owner level"
+            ]
+          },
+          {
+            "label": "People",
+            "items": [
+              "Does the owner have a leadership team or key manager?",
+              "Who makes decisions when the owner is out?",
+              "Is anyone being developed for more responsibility?"
+            ]
+          },
+          {
+            "label": "Financials",
+            "items": [
+              "Does owner have financial visibility on demand?",
+              "Review how financial decisions are made",
+              "Identify any financial blind spots at leadership level"
+            ]
+          },
+          {
+            "label": "Goals",
+            "items": [
+              "What is the owner's 3-year vision for the business?",
+              "Are there written goals, or are they all in their head?",
+              "What is the one thing the owner most needs to stop doing?"
+            ]
+          },
+          {
+            "label": "Project Mgmt",
+            "items": [
+              "Capture owner's current vs. business priorities",
+              "Document where leadership time is being spent",
+              "Build leadership section in the Hub and Notion"
+            ]
+          }
+        ],
+        "setup": [
+          {
+            "label": "Process",
+            "items": [
+              "Build weekly leadership rhythm (scorecard, team meeting, planning time)",
+              "Design a decision framework: owner decides vs. delegates",
+              "Create 90-day planning process",
+              "Build annual planning calendar"
+            ]
+          },
+          {
+            "label": "Software",
+            "items": [
+              "Configure owner-level dashboard in PM tool",
+              "Set up leadership meeting templates in Notion",
+              "Create scorecard in a format the owner will actually use"
+            ]
+          },
+          {
+            "label": "People",
+            "items": [
+              "Define what \"leadership team\" looks like",
+              "Build the owner's delegation plan, role by role",
+              "Design 1:1 structure for owner with direct reports"
+            ]
+          },
+          {
+            "label": "Financials",
+            "items": [
+              "Owner gets weekly one-page financial snapshot",
+              "Tie financial goals to 90-day priorities",
+              "Build cash and profitability visibility at leadership level"
+            ]
+          },
+          {
+            "label": "Goals",
+            "items": [
+              "Write 1-year and 3-year vision in clear language",
+              "Define 3–5 company priorities for the next 90 days",
+              "Build scorecard with 5–8 key metrics across functions"
+            ]
+          },
+          {
+            "label": "Project Mgmt",
+            "items": [
+              "90-day priority list live in the Hub",
+              "Owner's weekly review ritual documented",
+              "Annual planning session scheduled"
+            ]
+          }
+        ],
+        "launch": [
+          {
+            "label": "Process",
+            "items": [
+              "First 90-day plan reviewed with owner in session",
+              "Weekly leadership rhythm is on calendar and running",
+              "Delegation plan has first tasks transferred"
+            ]
+          },
+          {
+            "label": "Software",
+            "items": [
+              "Owner is using scorecard weekly",
+              "Leadership meeting template used for first real meeting"
+            ]
+          },
+          {
+            "label": "People",
+            "items": [
+              "First 1:1s held with direct reports on new structure",
+              "Owner has named who owns each function"
+            ]
+          },
+          {
+            "label": "Financials",
+            "items": [
+              "First weekly financial snapshot reviewed",
+              "Owner confirmed: \"I know my numbers\""
+            ]
+          },
+          {
+            "label": "Goals",
+            "items": [
+              "90-day priorities are known by the whole team",
+              "Scorecard live and reviewed in first leadership meeting"
+            ]
+          },
+          {
+            "label": "Project Mgmt",
+            "items": [
+              "The owner's priorities are in the Hub, not just their head",
+              "90-day review date set in advance"
+            ]
+          }
+        ],
+        "scaling": [
+          {
+            "label": "Process",
+            "items": [
+              "Quarterly 90-day planning cycle institutionalized",
+              "Annual planning retreat or session built in",
+              "Leadership team running independently on daily ops"
+            ]
+          },
+          {
+            "label": "Software",
+            "items": [
+              "Evaluate EOS or OKR tools as team grows",
+              "Build out leadership-level reporting suite"
+            ]
+          },
+          {
+            "label": "People",
+            "items": [
+              "Leadership team developed and accountable",
+              "Succession plan for key roles started"
+            ]
+          },
+          {
+            "label": "Financials",
+            "items": [
+              "3-year financial model updated annually",
+              "The owner is focused on investment decisions, not cost management"
+            ]
+          },
+          {
+            "label": "Goals",
+            "items": [
+              "Vision reviewed and updated annually",
+              "5-year strategic roadmap in place"
+            ]
+          },
+          {
+            "label": "Project Mgmt",
+            "items": [
+              "Quarterly business review (QBR) process built",
+              "Annual goal cascade from vision to team-level targets"
+            ]
+          }
+        ]
+      },
+      "projectManagement": [
+        {
+          "name": "Engagement Status",
+          "phase": "launch"
+        }
+      ]
+    }
+  ]
+};
+
+function esc(value) {
+  return String(value).replace(/[&<>"']/g, function (ch) {
+    return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch];
+  });
+}
+
+function titleHtml(title) {
+  var words = title.split(' ');
+  var emIndex = words.indexOf('Setup');
+  if (emIndex < 0) emIndex = words.length - 1;
+  return words.map(function (word, i) {
+    var piece = (i === emIndex) ? '<em>' + esc(word) + '</em>' : esc(word);
+    if (i === 0) return piece;
+    if (i === emIndex && words.length >= 4) return '<br>' + piece;
+    return ' ' + piece;
+  }).join('');
+}
+
+function reduceMotion() {
+  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+function columnCount(grid) {
+  return Math.max(getComputedStyle(grid).gridTemplateColumns.split(' ').filter(Boolean).length, 1);
+}
+
+function activityHtml(row) {
+  var tool = row.tool ? PORTAL.tools[row.tool] : null;
+  var link = tool ? '<a class="tool-link" href="' + esc(tool.href) + '" target="_blank" rel="noopener">' + esc(tool.label) + '</a>' : '';
+  return '<div class="activity"><span class="activity-name">' + esc(row.name) + '</span>' + link + '</div>';
+}
+
+function listHtml(rows) {
+  if (!rows.length) return '';
+  return rows.map(activityHtml).join('');
+}
+
+var openId = null;
+
+function placePanel(id) {
+  var grid = document.getElementById('functions');
+  var card = document.getElementById('card-' + id);
+  var panel = document.getElementById('panel-' + id);
+  var cards = Array.prototype.slice.call(grid.querySelectorAll('.fn-card'));
+  var idx = cards.indexOf(card);
+  var cols = columnCount(grid);
+  var rowLast = Math.min(Math.ceil((idx + 1) / cols) * cols - 1, cards.length - 1);
+  cards[rowLast].after(panel);
+}
+
+function showPhase(index) {
+  var id = PORTAL.phases[index].id;
+  document.querySelectorAll('.phase-tab').forEach(function (tab, i) {
+    var on = i === index;
+    tab.classList.toggle('active', on);
+    tab.setAttribute('aria-selected', on ? 'true' : 'false');
+    tab.tabIndex = on ? 0 : -1;
+  });
+  document.querySelectorAll('.phase-only').forEach(function (el) {
+    el.classList.toggle('on', el.getAttribute('data-phase') === id);
+  });
+}
+
+function toggleCard(id) {
+  var card = document.getElementById('card-' + id);
+  var panel = document.getElementById('panel-' + id);
+  var was = card.classList.contains('expanded');
+  document.querySelectorAll('.fn-card.expanded').forEach(function (el) {
+    el.classList.remove('expanded');
+    el.setAttribute('aria-expanded', 'false');
+  });
+  document.querySelectorAll('.panel.open').forEach(function (el) {
+    el.classList.remove('open');
+    el.hidden = true;
+  });
+  openId = null;
+  if (was) return;
+  card.classList.add('expanded');
+  card.setAttribute('aria-expanded', 'true');
+  panel.hidden = false;
+  panel.classList.add('open');
+  openId = id;
+  placePanel(id);
+  window.setTimeout(function () {
+    panel.scrollIntoView({ behavior: reduceMotion() ? 'auto' : 'smooth', block: 'nearest' });
+  }, reduceMotion() ? 0 : 60);
+}
+
+function workSteps() {
+  return '<ol class="work-steps">' + PORTAL.howWeWork.map(function (step) {
+    return '<li>' + esc(step.text) + '</li>';
+  }).join('') + '</ol>';
+}
+
+function render() {
+  document.getElementById('title').innerHTML = titleHtml(PORTAL.title);
+  document.getElementById('support').textContent = PORTAL.support;
+  document.getElementById('tagline').textContent = PORTAL.tagline;
+  document.getElementById('stats').innerHTML = PORTAL.stats.map(function (stat) {
+    return '<div class="stat"><div class="stat-num">' + esc(stat.num) + '</div><div class="stat-label">' + esc(stat.label) + '</div></div>';
+  }).join('');
+  document.getElementById('phases').innerHTML = PORTAL.phases.map(function (phase, i) {
+    return '<button class="phase-tab' + (i === 0 ? ' active' : '') + '" id="ptab-' + i + '" type="button" role="tab" aria-selected="' + (i === 0 ? 'true' : 'false') + '" tabindex="' + (i === 0 ? '0' : '-1') + '">' +
+      '<div class="phase-num">' + esc(phase.num) + '</div><div class="phase-name">' + esc(phase.name) + '</div><div class="phase-desc">' + esc(phase.desc) + '</div></button>';
+  }).join('');
+  ['header-site', 'footer-site'].forEach(function (id) {
+    var link = document.getElementById(id);
+    link.textContent = PORTAL.siteLabel;
+    link.href = PORTAL.siteUrl;
+  });
+
+  var cards = '';
+  PORTAL.functions.forEach(function (fn) {
+    var phases = PORTAL.phases.map(function (phase, i) {
+      var cols = PORTAL.layers.map(function (layer) {
+        var rows = fn.activities.filter(function (row) { return row.phase === phase.id && row.layer === layer.id; });
+        return '<div class="run-col"><div class="run-name">' + esc(layer.name) + '</div><p class="run-hint">' + esc(layer.hint) + '</p>' + listHtml(rows) + '</div>';
+      }).join('');
+      var strategy = fn.activities.filter(function (row) { return row.phase === phase.id && row.layer === 'strategy'; });
+      var pm = (fn.projectManagement || []).filter(function (row) { return row.phase === phase.id; });
+      var noteGroups = (fn.notes[phase.id] || []).map(function (group) {
+        var items = group.items.map(function (item) { return '<div class="note-item">' + esc(item) + '</div>'; }).join('');
+        return '<div><div class="note-label">' + esc(group.label) + '</div>' + items + '</div>';
+      }).join('');
+      return '<div class="fn-phase phase-only' + (i === 0 ? ' on' : '') + '" data-phase="' + esc(phase.id) + '">' +
+        '<div class="layer-block"><div class="layer-title">How it runs</div><div class="run-grid">' + cols + '</div></div>' +
+        '<div class="strategy"><div class="layer-title">Strategy & Health</div>' + (listHtml(strategy) || '<p class="empty">None in this phase.</p>') + '</div>' +
+        '<div class="pm"><div class="layer-title">Project management</div>' + workSteps() + listHtml(pm) + '</div>' +
+        '<details class="notes"><summary>Notes</summary><p class="notes-lead">' + esc(phase.outcome) + '</p><div class="note-grid">' + noteGroups + '</div></details>' +
+      '</div>';
+    }).join('');
+    cards += '<button class="fn-card" id="card-' + fn.id + '" type="button" aria-expanded="false" aria-controls="panel-' + fn.id + '">' +
+      '<div class="fn-num">' + esc(fn.num) + '</div><div class="fn-name">' + esc(fn.name) + '</div><p class="fn-why">' + esc(fn.why) + '</p></button>' +
+      '<div class="panel" id="panel-' + fn.id + '" hidden><div class="panel-head"><div><div class="panel-title">' + esc(fn.name) + '</div><p class="panel-why">' + esc(fn.why) + '</p></div>' +
+      '<button class="detail-close" type="button" aria-label="Close">×</button></div>' + phases + '</div>';
+  });
+  document.getElementById('functions').innerHTML = cards;
+
+  document.getElementById('phases').addEventListener('click', function (event) {
+    var tab = event.target.closest('.phase-tab');
+    if (!tab) return;
+    showPhase(Number(tab.id.replace('ptab-', '')));
+  });
+  document.getElementById('functions').addEventListener('click', function (event) {
+    if (event.target.closest('.detail-close')) {
+      var panel = event.target.closest('.panel');
+      toggleCard(panel.id.replace('panel-', ''));
+      return;
+    }
+    if (event.target.closest('a, summary, details')) return;
+    var card = event.target.closest('.fn-card');
+    if (!card) return;
+    toggleCard(card.id.replace('card-', ''));
+  });
+  window.addEventListener('resize', function () { if (openId) placePanel(openId); });
+}
+
+render();
+</script>
+</body>
+</html>
