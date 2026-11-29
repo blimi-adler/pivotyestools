@@ -36,7 +36,7 @@
   .topbar-spacer { flex: 1; }
   .site { font-size: 14px; font-weight: 500; color: var(--ink); text-decoration: none; border-bottom: 1px solid transparent; }
   .site:hover { border-bottom-color: var(--ink); }
-  .hero { padding: 88px 28px 20px; }
+  .hero { display: grid; grid-template-columns: 1fr auto; gap: 40px; align-items: end; padding: 72px 28px 32px; }
   h1 { font-size: clamp(44px, 6.4vw, 72px); font-weight: 500; letter-spacing: -0.045em; line-height: 0.96; }
   h1 em { font-style: normal; color: var(--red); }
   .support { margin-top: 22px; max-width: 560px; font-size: clamp(22px, 2.6vw, 28px); font-weight: 500; letter-spacing: -0.03em; line-height: 1.2; color: var(--ink); }
@@ -84,7 +84,7 @@
   .empty { font-size: 13px; color: var(--stone); margin-bottom: 8px; }
   .section-label { font-size: 14px; font-weight: 500; color: var(--stone); margin: 28px 0 16px; display: flex; align-items: center; gap: 12px; }
   .section-label::after { content: ''; flex: 1; height: 1px; background: var(--line); }
-  .functions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; align-items: stretch; margin-top: 48px; }
+  .functions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; align-items: stretch; margin-top: 28px; }
   .fn-card { appearance: none; width: 100%; height: 100%; text-align: left; background: var(--white); border: 1px solid var(--line); border-radius: 16px; cursor: pointer; display: flex; flex-direction: column; padding: 26px 26px 22px; }
   .fn-card:hover, .fn-card.expanded { border-color: var(--ink); }
   .fn-num { font-size: 13px; font-weight: 500; color: var(--stone); }
@@ -163,10 +163,14 @@
   </div>
 </header>
 <section class="hero">
-  <h1 id="title"></h1>
-  <p class="support" id="support"></p>
+  <div>
+    <h1 id="title"></h1>
+    <p class="support" id="support"></p>
+  </div>
+  <div class="stats" id="stats"></div>
 </section>
 <div class="wrap">
+  <div class="phase-tabs" id="phases" role="tablist" aria-label="Phases"></div>
   <div class="functions" id="functions"></div>
 </div>
 <footer class="footer">
@@ -212,7 +216,7 @@ const PORTAL = {
     },
     {
       "num": "3",
-      "label": "Steps"
+      "label": "Areas"
     }
   ],
   "footerNote": "Internal Methodology Reference · Six Functions · Four Phases",
@@ -1985,10 +1989,11 @@ function placePanel(id) {
 
 function showPhase(index) {
   var id = PORTAL.phases[index].id;
-  document.querySelectorAll('.phase-link').forEach(function (tab) {
-    var on = Number(tab.getAttribute('data-phase-index')) === index;
+  document.querySelectorAll('.phase-tab').forEach(function (tab, i) {
+    var on = i === index;
     tab.classList.toggle('active', on);
     tab.setAttribute('aria-selected', on ? 'true' : 'false');
+    tab.tabIndex = on ? 0 : -1;
   });
   document.querySelectorAll('.phase-only').forEach(function (el) {
     el.classList.toggle('on', el.getAttribute('data-phase') === id);
@@ -2020,12 +2025,6 @@ function toggleCard(id) {
   }, reduceMotion() ? 0 : 60);
 }
 
-function phaseSwitch() {
-  return '<div class="phase-switch" role="tablist" aria-label="Phases">' + PORTAL.phases.map(function (phase, i) {
-    return '<button class="phase-link' + (i === 0 ? ' active' : '') + '" type="button" role="tab" data-phase-index="' + i + '" aria-selected="' + (i === 0 ? 'true' : 'false') + '">' + esc(phase.name) + '</button>';
-  }).join('') + '</div>';
-}
-
 function workSteps() {
   return '<ol class="work-steps">' + PORTAL.howWeWork.map(function (step) {
     return '<li>' + esc(step.text) + '</li>';
@@ -2036,6 +2035,13 @@ function render() {
   document.getElementById('title').innerHTML = titleHtml(PORTAL.title);
   document.getElementById('support').textContent = PORTAL.support;
   document.getElementById('tagline').textContent = PORTAL.tagline;
+  document.getElementById('stats').innerHTML = PORTAL.stats.map(function (stat) {
+    return '<div class="stat"><div class="stat-num">' + esc(stat.num) + '</div><div class="stat-label">' + esc(stat.label) + '</div></div>';
+  }).join('');
+  document.getElementById('phases').innerHTML = PORTAL.phases.map(function (phase, i) {
+    return '<button class="phase-tab' + (i === 0 ? ' active' : '') + '" id="ptab-' + i + '" type="button" role="tab" aria-selected="' + (i === 0 ? 'true' : 'false') + '" tabindex="' + (i === 0 ? '0' : '-1') + '">' +
+      '<div class="phase-num">' + esc(phase.num) + '</div><div class="phase-name">' + esc(phase.name) + '</div><div class="phase-desc">' + esc(phase.desc) + '</div></button>';
+  }).join('');
   ['header-site', 'footer-site'].forEach(function (id) {
     var link = document.getElementById(id);
     link.textContent = PORTAL.siteLabel;
@@ -2057,7 +2063,7 @@ function render() {
       }).join('');
       return '<div class="fn-phase phase-only' + (i === 0 ? ' on' : '') + '" data-phase="' + esc(phase.id) + '">' +
         '<div class="layer-block"><div class="layer-title">How it runs</div><div class="run-grid">' + cols + '</div></div>' +
-        (strategy.length ? '<div class="strategy"><div class="layer-title">Strategy and health</div>' + listHtml(strategy) + '</div>' : '') +
+        '<div class="strategy"><div class="layer-title">Strategy & Health</div>' + (listHtml(strategy) || '<p class="empty">None in this phase.</p>') + '</div>' +
         '<div class="pm"><div class="layer-title">Project management</div>' + workSteps() + listHtml(pm) + '</div>' +
         '<details class="notes"><summary>Notes</summary><p class="notes-lead">' + esc(phase.outcome) + '</p><div class="note-grid">' + noteGroups + '</div></details>' +
       '</div>';
@@ -2065,16 +2071,16 @@ function render() {
     cards += '<button class="fn-card" id="card-' + fn.id + '" type="button" aria-expanded="false" aria-controls="panel-' + fn.id + '">' +
       '<div class="fn-num">' + esc(fn.num) + '</div><div class="fn-name">' + esc(fn.name) + '</div><p class="fn-why">' + esc(fn.why) + '</p></button>' +
       '<div class="panel" id="panel-' + fn.id + '" hidden><div class="panel-head"><div><div class="panel-title">' + esc(fn.name) + '</div><p class="panel-why">' + esc(fn.why) + '</p></div>' +
-      '<button class="detail-close" type="button" aria-label="Close">×</button></div>' + phaseSwitch() + phases + '</div>';
+      '<button class="detail-close" type="button" aria-label="Close">×</button></div>' + phases + '</div>';
   });
   document.getElementById('functions').innerHTML = cards;
 
+  document.getElementById('phases').addEventListener('click', function (event) {
+    var tab = event.target.closest('.phase-tab');
+    if (!tab) return;
+    showPhase(Number(tab.id.replace('ptab-', '')));
+  });
   document.getElementById('functions').addEventListener('click', function (event) {
-    var phaseLink = event.target.closest('.phase-link');
-    if (phaseLink) {
-      showPhase(Number(phaseLink.getAttribute('data-phase-index')));
-      return;
-    }
     if (event.target.closest('.detail-close')) {
       var panel = event.target.closest('.panel');
       toggleCard(panel.id.replace('panel-', ''));
