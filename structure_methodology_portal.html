@@ -36,11 +36,10 @@
   .topbar-spacer { flex: 1; }
   .site { font-size: 14px; font-weight: 500; color: var(--ink); text-decoration: none; border-bottom: 1px solid transparent; }
   .site:hover { border-bottom-color: var(--ink); }
-  .hero { padding: 56px 28px 28px; display: grid; grid-template-columns: 1fr auto; gap: 40px; align-items: end; }
-  .eyebrow { font-size: 14px; font-weight: 500; color: var(--stone); margin-bottom: 14px; }
-  h1 { font-size: clamp(44px, 6.4vw, 76px); font-weight: 500; letter-spacing: -0.045em; line-height: 0.96; }
+  .hero { padding: 88px 28px 20px; }
+  h1 { font-size: clamp(44px, 6.4vw, 72px); font-weight: 500; letter-spacing: -0.045em; line-height: 0.96; }
   h1 em { font-style: normal; color: var(--red); }
-  .support { margin-top: 18px; max-width: 560px; font-size: clamp(22px, 2.6vw, 30px); font-weight: 500; letter-spacing: -0.03em; line-height: 1.15; }
+  .support { margin-top: 22px; max-width: 560px; font-size: clamp(22px, 2.6vw, 28px); font-weight: 500; letter-spacing: -0.03em; line-height: 1.2; color: var(--ink); }
   .subtitle { margin-top: 10px; max-width: 480px; font-size: 18px; color: var(--stone); line-height: 1.45; }
   .stats { display: flex; align-items: stretch; padding-bottom: 6px; }
   .stat { padding: 0 22px; text-align: right; }
@@ -85,17 +84,21 @@
   .empty { font-size: 13px; color: var(--stone); margin-bottom: 8px; }
   .section-label { font-size: 14px; font-weight: 500; color: var(--stone); margin: 28px 0 16px; display: flex; align-items: center; gap: 12px; }
   .section-label::after { content: ''; flex: 1; height: 1px; background: var(--line); }
-  .functions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; align-items: stretch; }
-  .fn-card { appearance: none; width: 100%; height: 100%; text-align: left; background: var(--white); border: 1px solid var(--cardb); border-radius: 18px; box-shadow: var(--shadow); cursor: pointer; display: flex; flex-direction: column; }
+  .functions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; align-items: stretch; margin-top: 48px; }
+  .fn-card { appearance: none; width: 100%; height: 100%; text-align: left; background: var(--white); border: 1px solid var(--line); border-radius: 16px; cursor: pointer; display: flex; flex-direction: column; padding: 26px 26px 22px; }
   .fn-card:hover, .fn-card.expanded { border-color: var(--ink); }
-  .fn-top { padding: 20px 20px 12px; }
-  .fn-num { font-size: 13px; font-weight: 600; letter-spacing: 0.08em; color: var(--stone); }
-  .fn-name { margin-top: 6px; font-size: 20px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.15; }
-  .fn-why { margin-top: 8px; font-size: 14px; color: var(--stone); line-height: 1.4; }
-  .fn-bottom { margin-top: auto; padding: 12px 20px 16px; display: flex; justify-content: flex-end; border-top: 1px solid var(--line); }
+  .fn-num { font-size: 13px; font-weight: 500; color: var(--stone); }
+  .fn-name { margin-top: 10px; font-size: 22px; font-weight: 500; letter-spacing: -0.03em; line-height: 1.15; }
+  .fn-why { margin-top: 10px; font-size: 15px; color: var(--stone); line-height: 1.45; }
+  .phase-switch { display: flex; flex-wrap: wrap; gap: 6px 22px; margin: 8px 0 28px; }
+  .phase-link { background: none; border: 0; border-bottom: 2px solid transparent; padding: 4px 0 6px; font-size: 15px; font-weight: 500; color: var(--stone); cursor: pointer; }
+  .phase-link.active { color: var(--ink); border-bottom-color: var(--ink); }
+  .pm { margin-top: 28px; }
+  .work-steps { margin: 0 0 14px 18px; color: var(--stone); font-size: 15px; }
+  .work-steps li { margin-bottom: 6px; padding-left: 4px; }
   .chevron { color: var(--stone); transition: transform .2s var(--ease); }
   .fn-card.expanded .chevron { transform: rotate(180deg); color: var(--ink); }
-  .panel { display: none; grid-column: 1 / -1; background: var(--white); border: 1px solid var(--ink); border-radius: 18px; box-shadow: var(--shadow); padding: 22px 22px 18px; scroll-margin-top: 88px; }
+  .panel { display: none; grid-column: 1 / -1; background: var(--white); border: 1px solid var(--line); border-radius: 16px; padding: 32px 32px 24px; scroll-margin-top: 88px; }
   .panel.open { display: block; }
   .panel-head { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; margin-bottom: 16px; }
   .panel-title { font-size: clamp(24px, 3vw, 32px); font-weight: 500; letter-spacing: -0.03em; line-height: 1.1; }
@@ -103,7 +106,7 @@
   .detail-close { width: 36px; height: 36px; border-radius: 999px; border: 1px solid var(--line); background: var(--cream); cursor: pointer; font-size: 16px; }
   .detail-close:hover { background: var(--ink); color: var(--cream); border-color: var(--ink); }
   .layer-block { margin-top: 8px; }
-  .layer-title { font-size: 13px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--stone); margin-bottom: 10px; }
+  .layer-title { font-size: 15px; font-weight: 600; letter-spacing: -0.01em; color: var(--ink); margin: 0 0 12px; }
   .run-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
   .run-col, .strategy { background: var(--cream); border-radius: 12px; padding: 14px 16px 8px; }
   .run-name { font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
@@ -151,36 +154,24 @@
 </style>
 </head>
 <body>
-<a class="skip" href="#how">Skip to how we work</a>
+<a class="skip" href="#functions">Skip to the six functions</a>
 <header class="topbar">
   <div class="topbar-inner">
     <img class="wordmark" src="structure-wordmark.png" alt="structure">
-    <p class="topbar-note" id="header-note"></p>
     <div class="topbar-spacer"></div>
     <a class="site" id="header-site" href="https://structurefirm.com" target="_blank" rel="noopener">structurefirm.com</a>
   </div>
 </header>
 <section class="hero">
-  <div>
-    <p class="eyebrow" id="eyebrow"></p>
-    <h1 id="title"></h1>
-    <p class="support" id="support"></p>
-    <p class="subtitle" id="subtitle"></p>
-  </div>
-  <div class="stats" id="stats"></div>
+  <h1 id="title"></h1>
+  <p class="support" id="support"></p>
 </section>
 <div class="wrap">
-  <div class="how" id="how"></div>
-  <div class="phase-tabs" id="phases" role="tablist" aria-label="Phases"></div>
-  <div id="outcomes"></div>
-  <section class="delivery" id="delivery" aria-label="How we deliver"></section>
-  <div class="section-label">Six functions</div>
   <div class="functions" id="functions"></div>
 </div>
 <footer class="footer">
   <div>
     <img class="wordmark wordmark-sm" src="structure-wordmark.png" alt="structure">
-    <p class="footer-note" id="footer-note"></p>
   </div>
   <div class="footer-brand">
     <p class="tagline" id="tagline"></p>
@@ -194,16 +185,12 @@
   Edit PORTAL. functions is the six cards, in order.
   Move an activity by changing its phase (research, setup, launch, scaling)
   and its layer (process, software, people, or strategy).
-  strategy is the Strategy & Health list. The other three are How it runs.
+  strategy is Strategy & Health. The other three are How it runs.
+  projectManagement is the list shown only inside an open function.
+  howWeWork is the short sequence at the top of that same section.
   General software and general process activities live on People & Management.
-  Each function keeps its own process, software, and people items.
-  delivery is the How we deliver track (project management and maintenance).
   notes is the earlier checklist, kept so nothing is lost.
   tools holds the real tool links. An activity points at a tool id.
-
-  Phase placement is a judgement. Maintenance chart items sit in Scaling Support.
-  The ones that match a function are also on that function.
-  Team meetings sit on People & Management. Leadership and 1:1 meetings sit on Goals & Growth.
 */
 const PORTAL = {
   "tagline": "Growth needs structure. We build it.",
@@ -232,17 +219,14 @@ const PORTAL = {
   "howWeWork": [
     {
       "num": "1",
-      "title": "Map the six functions",
       "text": "Map the six functions on the Lucid chart."
     },
     {
       "num": "2",
-      "title": "Break each one into activities",
       "text": "Go into each function and break it down into activities."
     },
     {
       "num": "3",
-      "title": "Define people, process, and software",
       "text": "For each function, define the people, the processes, and the software."
     }
   ],
@@ -559,7 +543,17 @@ const PORTAL = {
             ]
           }
         ]
-      }
+      },
+      "projectManagement": [
+        {
+          "name": "Welcome Newsletter",
+          "phase": "setup"
+        },
+        {
+          "name": "Newsletters",
+          "phase": "scaling"
+        }
+      ]
     },
     {
       "id": "sales",
@@ -773,7 +767,13 @@ const PORTAL = {
             ]
           }
         ]
-      }
+      },
+      "projectManagement": [
+        {
+          "name": "New Client Proposal",
+          "phase": "research"
+        }
+      ]
     },
     {
       "id": "operations",
@@ -987,7 +987,25 @@ const PORTAL = {
             ]
           }
         ]
-      }
+      },
+      "projectManagement": [
+        {
+          "name": "Onboarding Runbook",
+          "phase": "setup"
+        },
+        {
+          "name": "Engagement Calendar & Timeline",
+          "phase": "setup"
+        },
+        {
+          "name": "Client File Management",
+          "phase": "setup"
+        },
+        {
+          "name": "Per-Meeting Extraction",
+          "phase": "launch"
+        }
+      ]
     },
     {
       "id": "finance",
@@ -1057,11 +1075,6 @@ const PORTAL = {
         },
         {
           "name": "Improvements & Suggestions",
-          "phase": "scaling",
-          "layer": "strategy"
-        },
-        {
-          "name": "Monthly Finance Review",
           "phase": "scaling",
           "layer": "strategy"
         }
@@ -1261,7 +1274,13 @@ const PORTAL = {
             ]
           }
         ]
-      }
+      },
+      "projectManagement": [
+        {
+          "name": "End-of-Month Review",
+          "phase": "scaling"
+        }
+      ]
     },
     {
       "id": "people",
@@ -1436,27 +1455,12 @@ const PORTAL = {
           "layer": "software"
         },
         {
-          "name": "Software Review & Revisions",
-          "phase": "scaling",
-          "layer": "software"
-        },
-        {
           "name": "Quarterly Process Review",
           "phase": "scaling",
           "layer": "process"
         },
         {
-          "name": "Process Review & Updates",
-          "phase": "scaling",
-          "layer": "process"
-        },
-        {
           "name": "Employee Issues",
-          "phase": "scaling",
-          "layer": "strategy"
-        },
-        {
-          "name": "HR / Team Review",
           "phase": "scaling",
           "layer": "strategy"
         }
@@ -1655,7 +1659,13 @@ const PORTAL = {
             ]
           }
         ]
-      }
+      },
+      "projectManagement": [
+        {
+          "name": "Meeting Agendas & Summaries",
+          "phase": "launch"
+        }
+      ]
     },
     {
       "id": "goals",
@@ -1717,16 +1727,6 @@ const PORTAL = {
           "name": "Quarterly Goal Review",
           "phase": "scaling",
           "layer": "process"
-        },
-        {
-          "name": "Goals & Scorecard Review",
-          "phase": "scaling",
-          "layer": "strategy"
-        },
-        {
-          "name": "Recap & Forward Roadmap",
-          "phase": "scaling",
-          "layer": "strategy"
         }
       ],
       "notes": {
@@ -1922,107 +1922,15 @@ const PORTAL = {
             ]
           }
         ]
-      }
-    }
-  ],
-  "delivery": {
-    "title": "How we deliver",
-    "text": "How structure runs the engagement with a client. This is not one of the six business functions.",
-    "tracks": [
-      {
-        "id": "project",
-        "name": "Project management",
-        "activities": [
-          {
-            "name": "New Client Proposal",
-            "phase": "research"
-          },
-          {
-            "name": "Onboarding Runbook",
-            "phase": "setup"
-          },
-          {
-            "name": "Welcome Newsletter",
-            "phase": "setup"
-          },
-          {
-            "name": "Engagement Calendar & Timeline",
-            "phase": "setup"
-          },
-          {
-            "name": "Client File Management",
-            "phase": "setup"
-          },
-          {
-            "name": "Meeting Agendas & Summaries",
-            "phase": "launch"
-          },
-          {
-            "name": "Per-Meeting Extraction",
-            "phase": "launch"
-          },
-          {
-            "name": "Engagement Status",
-            "phase": "launch"
-          },
-          {
-            "name": "Newsletters",
-            "phase": "scaling"
-          },
-          {
-            "name": "End-of-Month Review",
-            "phase": "scaling"
-          }
-        ]
       },
-      {
-        "id": "maintenance",
-        "name": "Maintenance",
-        "activities": [
-          {
-            "name": "Maintenance Transition",
-            "phase": "scaling"
-          },
-          {
-            "name": "Maintenance Agreement",
-            "phase": "scaling"
-          },
-          {
-            "name": "Monthly Finance Review",
-            "phase": "scaling"
-          },
-          {
-            "name": "Software Review & Revisions",
-            "phase": "scaling"
-          },
-          {
-            "name": "HR / Team Review",
-            "phase": "scaling"
-          },
-          {
-            "name": "Process Review & Updates",
-            "phase": "scaling"
-          },
-          {
-            "name": "Goals & Scorecard Review",
-            "phase": "scaling"
-          },
-          {
-            "name": "Maintenance Newsletter",
-            "phase": "scaling"
-          },
-          {
-            "name": "Offboarding Runbook",
-            "phase": "scaling"
-          },
-          {
-            "name": "Recap & Forward Roadmap",
-            "phase": "scaling"
-          }
-        ]
-      }
-    ]
-  }
+      "projectManagement": [
+        {
+          "name": "Engagement Status",
+          "phase": "launch"
+        }
+      ]
+    }
+  ]
 };
 
 function esc(value) {
@@ -2058,7 +1966,7 @@ function activityHtml(row) {
 }
 
 function listHtml(rows) {
-  if (!rows.length) return '<p class="empty">No chart activity in this phase.</p>';
+  if (!rows.length) return '';
   return rows.map(activityHtml).join('');
 }
 
@@ -2075,18 +1983,16 @@ function placePanel(id) {
   cards[rowLast].after(panel);
 }
 
-function showPhase(index, scroll) {
+function showPhase(index) {
   var id = PORTAL.phases[index].id;
-  document.querySelectorAll('.phase-tab').forEach(function (tab, i) {
-    var on = i === index;
+  document.querySelectorAll('.phase-link').forEach(function (tab) {
+    var on = Number(tab.getAttribute('data-phase-index')) === index;
     tab.classList.toggle('active', on);
     tab.setAttribute('aria-selected', on ? 'true' : 'false');
-    tab.tabIndex = on ? 0 : -1;
   });
   document.querySelectorAll('.phase-only').forEach(function (el) {
     el.classList.toggle('on', el.getAttribute('data-phase') === id);
   });
-  if (scroll) window.scrollTo({ top: 0, behavior: reduceMotion() ? 'auto' : 'smooth' });
 }
 
 function toggleCard(id) {
@@ -2114,46 +2020,27 @@ function toggleCard(id) {
   }, reduceMotion() ? 0 : 60);
 }
 
+function phaseSwitch() {
+  return '<div class="phase-switch" role="tablist" aria-label="Phases">' + PORTAL.phases.map(function (phase, i) {
+    return '<button class="phase-link' + (i === 0 ? ' active' : '') + '" type="button" role="tab" data-phase-index="' + i + '" aria-selected="' + (i === 0 ? 'true' : 'false') + '">' + esc(phase.name) + '</button>';
+  }).join('') + '</div>';
+}
+
+function workSteps() {
+  return '<ol class="work-steps">' + PORTAL.howWeWork.map(function (step) {
+    return '<li>' + esc(step.text) + '</li>';
+  }).join('') + '</ol>';
+}
+
 function render() {
-  document.getElementById('header-note').textContent = PORTAL.headerNote;
-  document.getElementById('eyebrow').textContent = PORTAL.eyebrow;
   document.getElementById('title').innerHTML = titleHtml(PORTAL.title);
   document.getElementById('support').textContent = PORTAL.support;
-  document.getElementById('subtitle').textContent = PORTAL.subtitle;
-  document.getElementById('footer-note').textContent = PORTAL.footerNote;
   document.getElementById('tagline').textContent = PORTAL.tagline;
   ['header-site', 'footer-site'].forEach(function (id) {
     var link = document.getElementById(id);
     link.textContent = PORTAL.siteLabel;
     link.href = PORTAL.siteUrl;
   });
-  document.getElementById('stats').innerHTML = PORTAL.stats.map(function (stat) {
-    return '<div class="stat"><div class="stat-num">' + esc(stat.num) + '</div><div class="stat-label">' + esc(stat.label) + '</div></div>';
-  }).join('');
-
-  document.getElementById('how').innerHTML = PORTAL.howWeWork.map(function (step) {
-    return '<article class="step"><div class="step-num">Step ' + esc(step.num) + '</div><h2 class="step-title">' + esc(step.title) + '</h2><p class="step-text">' + esc(step.text) + '</p></article>';
-  }).join('');
-
-  document.getElementById('phases').innerHTML = PORTAL.phases.map(function (phase, i) {
-    var badge = phase.badge ? '<div class="phase-badge">' + esc(phase.badge) + '</div>' : '';
-    return '<button class="phase-tab' + (i === 0 ? ' active' : '') + '" id="ptab-' + i + '" type="button" role="tab" aria-selected="' + (i === 0 ? 'true' : 'false') + '" tabindex="' + (i === 0 ? '0' : '-1') + '">' +
-      '<div class="phase-num">' + esc(phase.num) + '</div><div class="phase-name">' + esc(phase.name) + '</div><div class="phase-desc">' + esc(phase.desc) + '</div>' + badge + '</button>';
-  }).join('');
-
-  document.getElementById('outcomes').innerHTML = PORTAL.phases.map(function (phase, i) {
-    return '<div class="outcome phase-only' + (i === 0 ? ' on' : '') + '" data-phase="' + esc(phase.id) + '"><div class="outcome-title">' + esc(phase.outcomeTitle) + '</div><p class="outcome-text">' + esc(phase.outcome) + '</p></div>';
-  }).join('');
-
-  var trackHead = '<p class="delivery-kicker">Engagement track</p><h2 class="delivery-title">' + esc(PORTAL.delivery.title) + '</h2><p class="delivery-text">' + esc(PORTAL.delivery.text) + '</p>';
-  var trackBody = PORTAL.phases.map(function (phase, i) {
-    var cols = PORTAL.delivery.tracks.map(function (track) {
-      var rows = track.activities.filter(function (row) { return row.phase === phase.id; });
-      return '<div class="track"><div class="track-name">' + esc(track.name) + '</div>' + listHtml(rows) + '</div>';
-    }).join('');
-    return '<div class="tracks phase-only' + (i === 0 ? ' on' : '') + '" data-phase="' + esc(phase.id) + '">' + cols + '</div>';
-  }).join('');
-  document.getElementById('delivery').innerHTML = trackHead + trackBody;
 
   var cards = '';
   PORTAL.functions.forEach(function (fn) {
@@ -2163,41 +2050,31 @@ function render() {
         return '<div class="run-col"><div class="run-name">' + esc(layer.name) + '</div><p class="run-hint">' + esc(layer.hint) + '</p>' + listHtml(rows) + '</div>';
       }).join('');
       var strategy = fn.activities.filter(function (row) { return row.phase === phase.id && row.layer === 'strategy'; });
+      var pm = (fn.projectManagement || []).filter(function (row) { return row.phase === phase.id; });
       var noteGroups = (fn.notes[phase.id] || []).map(function (group) {
         var items = group.items.map(function (item) { return '<div class="note-item">' + esc(item) + '</div>'; }).join('');
         return '<div><div class="note-label">' + esc(group.label) + '</div>' + items + '</div>';
       }).join('');
       return '<div class="fn-phase phase-only' + (i === 0 ? ' on' : '') + '" data-phase="' + esc(phase.id) + '">' +
         '<div class="layer-block"><div class="layer-title">How it runs</div><div class="run-grid">' + cols + '</div></div>' +
-        '<div class="strategy"><div class="layer-title">Strategy & Health</div>' + listHtml(strategy) + '</div>' +
-        '<details class="notes"><summary>Notes</summary><p class="notes-lead">Earlier checklist for this function and phase. Kept so nothing is lost.</p><div class="note-grid">' + noteGroups + '</div></details>' +
+        (strategy.length ? '<div class="strategy"><div class="layer-title">Strategy and health</div>' + listHtml(strategy) + '</div>' : '') +
+        '<div class="pm"><div class="layer-title">Project management</div>' + workSteps() + listHtml(pm) + '</div>' +
+        '<details class="notes"><summary>Notes</summary><p class="notes-lead">' + esc(phase.outcome) + '</p><div class="note-grid">' + noteGroups + '</div></details>' +
       '</div>';
     }).join('');
     cards += '<button class="fn-card" id="card-' + fn.id + '" type="button" aria-expanded="false" aria-controls="panel-' + fn.id + '">' +
-      '<div class="fn-top"><div class="fn-num">' + esc(fn.num) + '</div><div class="fn-name">' + esc(fn.name) + '</div><p class="fn-why">' + esc(fn.why) + '</p></div>' +
-      '<div class="fn-bottom"><svg class="chevron" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></div></button>' +
+      '<div class="fn-num">' + esc(fn.num) + '</div><div class="fn-name">' + esc(fn.name) + '</div><p class="fn-why">' + esc(fn.why) + '</p></button>' +
       '<div class="panel" id="panel-' + fn.id + '" hidden><div class="panel-head"><div><div class="panel-title">' + esc(fn.name) + '</div><p class="panel-why">' + esc(fn.why) + '</p></div>' +
-      '<button class="detail-close" type="button" aria-label="Close">×</button></div>' + phases + '</div>';
+      '<button class="detail-close" type="button" aria-label="Close">×</button></div>' + phaseSwitch() + phases + '</div>';
   });
   document.getElementById('functions').innerHTML = cards;
 
-  document.getElementById('phases').addEventListener('click', function (event) {
-    var tab = event.target.closest('.phase-tab');
-    if (!tab) return;
-    showPhase(Number(tab.id.replace('ptab-', '')), true);
-  });
-  document.getElementById('phases').addEventListener('keydown', function (event) {
-    var tabs = Array.prototype.slice.call(document.querySelectorAll('.phase-tab'));
-    var current = tabs.findIndex(function (tab) { return tab.classList.contains('active'); });
-    var next = null;
-    if (event.key === 'ArrowRight' || event.key === 'ArrowDown') next = (current + 1) % tabs.length;
-    if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') next = (current - 1 + tabs.length) % tabs.length;
-    if (next === null) return;
-    event.preventDefault();
-    showPhase(next, true);
-    tabs[next].focus();
-  });
   document.getElementById('functions').addEventListener('click', function (event) {
+    var phaseLink = event.target.closest('.phase-link');
+    if (phaseLink) {
+      showPhase(Number(phaseLink.getAttribute('data-phase-index')));
+      return;
+    }
     if (event.target.closest('.detail-close')) {
       var panel = event.target.closest('.panel');
       toggleCard(panel.id.replace('panel-', ''));
