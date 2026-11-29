@@ -13,38 +13,38 @@
 
   :root {
     /* Structure brand tokens */
-    --bg: #FFFFFF;          /* Cream page */
+    --bg: #F6F1E8;          /* Cream page */
     --bg2: #FFFFFF;         /* White cards */
-    --bg3: #F7F7F7;         /* Hover and quiet fills */
-    --bg4: #F4F4F4;         /* Sand */
-    --border: #E4E4E4;      /* Line: dividers */
-    --border2: #E4E4E4;     /* Line: input borders */
-    --card-border: #E4E4E4; /* Card border */
+    --bg3: #F6F1E8;         /* Cream subtle fill */
+    --bg4: #ECE3D4;         /* Sand */
+    --border: #E3D9CA;      /* Line: dividers */
+    --border2: #E3D9CA;     /* Line: input borders */
+    --card-border: #DDD5C6; /* Card border */
     --text: #292D30;        /* Ink */
     --text2: #6B6560;       /* Stone */
     --text3: #6B6560;       /* Stone */
     --accent: #A33A32;      /* Structure Red: main CTA only */
     --accent2: #A33A32;
-    --accent-bg: #F4F4F4;   /* Sand (neutral, no decorative red) */
-    --accent-border: #E4E4E4;
+    --accent-bg: #ECE3D4;   /* Sand (neutral, no decorative red) */
+    --accent-border: #DDD5C6;
     --green: #2E6B4E;
     --green-bg: #E6EFE7;
     --green-border: rgba(46,107,78,0.22);
     --amber: #8F5E17;
-    --amber-bg: #F4F4F4;
+    --amber-bg: #F5EAD6;
     --amber-border: rgba(143,94,23,0.22);
     --red: #A33A32;
-    --red-bg: #F7F7F7;
+    --red-bg: #F4E4E1;
     --red-border: rgba(163,58,50,0.22);
     --blue: #292D30;        /* info: Ink on Sand */
-    --blue-bg: #F4F4F4;
-    --blue-border: #E4E4E4;
+    --blue-bg: #ECE3D4;
+    --blue-border: #DDD5C6;
     --purple: #292D30;      /* hire tag: Ink on Sand */
-    --purple-bg: #F4F4F4;
-    --purple-border: #E4E4E4;
+    --purple-bg: #ECE3D4;
+    --purple-border: #DDD5C6;
     --radius: 18px;
     --radius-sm: 10px;
-    --shadow: none;
+    --shadow: 0 24px 48px -32px rgba(41,45,48,.25);
     --ease: cubic-bezier(.22,.75,.22,1);
   }
 
@@ -225,7 +225,7 @@
   .btn-primary:hover { filter: brightness(0.92); }
   .btn-primary:active { transform: scale(0.98); }
   .btn-secondary { display: inline-flex; align-items: center; gap: 8px; padding: 12px 20px; background: var(--bg2); color: var(--text); border: 1px solid var(--card-border); border-radius: 10px; font-family: 'DM Sans', sans-serif; font-size: 14px; font-weight: 500; cursor: pointer; transition: all 200ms var(--ease); }
-  .btn-secondary:hover { background: #F4F4F4; border-color: var(--text2); }
+  .btn-secondary:hover { background: var(--bg); border-color: var(--text2); }
   .btn-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-top: 32px; padding-top: 24px; border-top: 1px solid var(--border); }
   .btn-row .sp { flex: 1; }
   .add-link { display: inline-flex; align-items: center; gap: 5px; font-size: 14px; font-weight: 500; color: var(--text); background: none; border: none; cursor: pointer; font-family: 'DM Sans', sans-serif; padding: 6px 0; text-decoration: underline; text-decoration-color: var(--card-border); text-underline-offset: 3px; transition: text-decoration-color 200ms var(--ease); }
@@ -236,7 +236,7 @@
   .btn-restart:hover { color: var(--text); }
   .change-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .review-row { padding: 10px 0; border-bottom: 1px solid var(--border); }
-  .review-row.changed { background: #F4F4F4; margin: 0 -8px; padding: 10px 8px; border-radius: 8px; }
+  .review-row.changed { background: #F5EAD6; margin: 0 -8px; padding: 10px 8px; border-radius: 8px; }
   #reviewPrint { display: none; }
   #reviewPrint h1 { font-size: 26pt; font-weight: 500; letter-spacing: -0.03em; margin: 8px 0; }
   #reviewPrint h2 { font-size: 14pt; font-weight: 600; margin: 16px 0 6px; break-after: avoid; }
