@@ -12,10 +12,10 @@
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
   /* Structure brand: Cream page, Ink text, White cards, Red for 1 thing */
   :root {
-    --ink: #292D30; --red: #A33A32; --cream: #F6F1E8; --white: #FFFFFF;
-    --sand: #ECE3D4; --line: #E3D9CA; --cardb: #DDD5C6; --stone: #6B6560;
+    --ink: #292D30; --red: #A33A32; --cream: #FFFFFF; --white: #FFFFFF;
+    --sand: #F4F4F4; --line: #E4E4E4; --cardb: #E4E4E4; --stone: #6B6560;
     --ease: cubic-bezier(.22,.75,.22,1);
-    --shadow: 0 24px 48px -32px rgba(41,45,48,.25);
+    --shadow: none;
   }
   html { scroll-behavior: smooth; }
   body { background: var(--cream); color: var(--ink); font-family: 'DM Sans', Arial, sans-serif; font-size: 16px; line-height: 1.5; min-height: 100vh; -webkit-font-smoothing: antialiased; }
@@ -31,6 +31,13 @@
   .section-label { font-size: 14px; font-weight: 500; color: var(--stone); margin-bottom: 16px; display: flex; align-items: center; gap: 12px; }
   .section-label::after { content: ''; flex: 1; height: 1px; background: var(--line); }
 
+  .process { list-style: none; display: grid; gap: 8px; margin: 0 0 12px; }
+  .process a { display: grid; grid-template-columns: 28px 1fr auto; gap: 12px; align-items: center; padding: 12px 14px; background: #fff; border: 1px solid var(--line); border-radius: 14px; text-decoration: none; color: inherit; }
+  .process a:hover { border-color: var(--ink); }
+  .process span { width: 28px; height: 28px; border-radius: 999px; border: 1px solid var(--line); display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600; }
+  .process strong { font-size: 15px; font-weight: 600; }
+  .process em { font-style: normal; font-size: 13px; color: var(--stone); }
+  .process-note { font-size: 14px; color: var(--stone); margin: 0 0 36px; }
   .tools-grid { display: grid; gap: 16px; margin-bottom: 48px; }
   .tool-card { display: flex; align-items: flex-start; gap: 20px; padding: 24px; background: var(--white); border: 1px solid var(--cardb); border-radius: 18px; box-shadow: var(--shadow); text-decoration: none; color: inherit; transition: border-color .2s var(--ease), transform .2s var(--ease); position: relative; overflow: hidden; }
   .tool-card:hover { border-color: var(--ink); }
@@ -72,6 +79,8 @@
     header { padding: 48px 20px 32px; } main { padding: 16px 20px 56px; }
     .tool-card { flex-direction: column; gap: 14px; border-radius: 16px; }
     .card-arrow { display: none; }
+    .process a { grid-template-columns: 28px 1fr; }
+    .process em { grid-column: 2; }
     footer { flex-direction: column; text-align: center; }
   }
   @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; scroll-behavior: auto !important; } }
@@ -130,6 +139,19 @@ function checkPassword() {
 </header>
 
 <main>
+
+  <div class="section-label">The people process</div>
+  <ol class="process">
+    <li><a href="handbook-policies.html"><span>1</span><strong>Clarify policies</strong><em>Handbook &amp; Policies</em></a></li>
+    <li><a href="hiring-tool.html"><span>2</span><strong>Recruit</strong><em>Right Hire</em></a></li>
+    <li><a href="offer-letter-generator.html"><span>3</span><strong>Offer and first 90 days</strong><em>Offer &amp; Onboarding</em></a></li>
+    <li><a href="pay-decision.html"><span>4</span><strong>Manage pay</strong><em>Pay Decision</em></a></li>
+    <li><a href="performance-evaluation-app.html"><span>5</span><strong>Review the work</strong><em>Performance Evaluation</em></a></li>
+    <li><a href="role-clarity-tool.html"><span>6</span><strong>Reset a role</strong><em>Role Clarity</em></a></li>
+    <li><a href="https://blimi-adler.github.io/structure-internal-tools/team-assessment-tool.html"><span>7</span><strong>See the team</strong><em>Team Assessment</em></a></li>
+    <li><a href="letting-go.html"><span>8</span><strong>Part ways</strong><em>Letting Go</em></a></li>
+  </ol>
+  <p class="process-note">Open the same company file in each tool. The file carries the roster, the handbook state, the chosen candidate, the 30/60/90 plan, and the review summary. Pay stays out of every file except the one saved from Pay Decision.</p>
 
   <div class="section-label">Available now</div>
 
@@ -209,17 +231,17 @@ function checkPassword() {
     </a>
 
     <!-- LETTING GO -->
-    <a href="letting-go-app.html" class="tool-card">
+    <a href="letting-go.html" class="tool-card">
       <div class="tool-icon">⚖</div>
       <div class="card-body">
-        <div class="card-tag">Separation decision</div>
-        <div class="card-title">The <em>Letting Go</em> Guide</div>
-        <div class="card-desc">Walk through the decision to let someone go step by step. Gates for process vs. people, timing, guilt, and the conversation itself. So you move forward with confidence, not regret.</div>
+        <div class="card-tag">Separation</div>
+        <div class="card-title">Letting <em>Go</em></div>
+        <div class="card-desc">An improvement plan first, then the separation checklist, final pay by state, equipment and access, the exit conversation, and a letter on the client letterhead.</div>
         <div class="card-steps">
-          <span class="step-pill">Process vs. people</span>
-          <span class="step-pill">Timing check</span>
-          <span class="step-pill">Decision filter</span>
-          <span class="step-pill">Conversation script</span>
+          <span class="step-pill">History</span>
+          <span class="step-pill">Improvement plan</span>
+          <span class="step-pill">Checklist</span>
+          <span class="step-pill">Letter</span>
         </div>
       </div>
       <div class="card-arrow">&rarr;</div>

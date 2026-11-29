@@ -3275,8 +3275,25 @@ if (window.StructureCompany) {
       });
     },
     toolData: function () {
+      if (!loading) captureCurrent();
       var session = activeSession();
-      return { reviewName: session ? (session.name || '') : '' };
+      var people = {};
+      if (session) {
+        session.employees.forEach(function (emp) {
+          var name = String((emp.fields && emp.fields.empName) || '').trim();
+          if (!name) return;
+          var plan = emp.plan90 || null;
+          people[name.toLowerCase()] = {
+            name: name,
+            role: (emp.fields && emp.fields.jobTitle) || '',
+            score: scoreSummary(emp),
+            gwc: gwcSummary(emp),
+            planDecision: plan && plan.decision ? plan.decision : '',
+            planOverall: plan && plan.ratings && plan.ratings.d90 ? plan.ratings.d90.overall || '' : ''
+          };
+        });
+      }
+      return { reviewName: session ? (session.name || '') : '', people: people };
     }
   });
 }
