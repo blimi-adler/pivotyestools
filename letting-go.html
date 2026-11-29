@@ -9,16 +9,17 @@
 <style>
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
   :root {
-    --ink: #292D30; --red: #A33A32; --white: #fff; --line: #E4E4E4; --stone: #6B6560;
+    --ink: #292D30; --red: #A33A32; --white: #fff; --line: #E3D9CA; --cardb: #DDD5C6; --stone: #6B6560; --cream: #F6F1E8;
+    --shadow: 0 24px 48px -32px rgba(41,45,48,.25);
   }
-  body { background: #fff; color: var(--ink); font-family: 'DM Sans', Arial, sans-serif; font-size: 16px; line-height: 1.5; }
+  body { background: var(--cream); color: var(--ink); font-family: 'DM Sans', Arial, sans-serif; font-size: 16px; line-height: 1.5; }
   button, input, select, textarea { font-family: inherit; color: inherit; }
   main { max-width: 760px; margin: 0 auto; padding: 32px 24px 80px; }
   h1 { font-size: clamp(36px, 6vw, 48px); font-weight: 500; letter-spacing: -0.04em; line-height: 1.05; }
   h1 em { font-style: normal; color: var(--red); }
   .lede, .hint { color: var(--stone); }
   .lede { margin: 12px 0 18px; }
-  .note, .card { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 16px 18px; margin-bottom: 14px; }
+  .note, .card { background: #fff; border: 1px solid var(--cardb); border-radius: 16px; box-shadow: var(--shadow); padding: 16px 18px; margin-bottom: 14px; }
   .note { font-size: 14px; }
   h2 { font-size: 18px; font-weight: 600; letter-spacing: -0.02em; margin-bottom: 6px; }
   label { display: block; font-size: 13px; font-weight: 500; color: var(--stone); margin: 10px 0 6px; }
