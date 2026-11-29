@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Letting Go · structure</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-5 -5 29 32'%3E%3Crect x='-5' y='-5' width='29' height='32' rx='7' fill='%23FFFFFF'/%3E%3Crect x='0' y='0' width='19' height='5' rx='1.4' fill='%23292D30'/%3E%3Crect x='0' y='8.5' width='15' height='5' rx='1.4' fill='%23A33A32'/%3E%3Crect x='0' y='17' width='19' height='5' rx='1.4' fill='%23292D30'/%3E%3C/svg%3E">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --ink: #292D30; --red: #A33A32; --white: #fff; --line: #E3D9CA; --cardb: #DDD5C6; --stone: #6B6560; --cream: #F6F1E8;
+    --shadow: 0 24px 48px -32px rgba(41,45,48,.25);
+  }
+  body { background: var(--cream); color: var(--ink); font-family: 'DM Sans', Arial, sans-serif; font-size: 16px; line-height: 1.5; }
+  button, input, select, textarea { font-family: inherit; color: inherit; }
+  main { max-width: 760px; margin: 0 auto; padding: 32px 24px 80px; }
+  h1 { font-size: clamp(36px, 6vw, 48px); font-weight: 500; letter-spacing: -0.04em; line-height: 1.05; }
+  h1 em { font-style: normal; color: var(--red); }
+  .lede, .hint { color: var(--stone); }
+  .lede { margin: 12px 0 18px; }
+  .note, .card { background: #fff; border: 1px solid var(--cardb); border-radius: 16px; box-shadow: var(--shadow); padding: 16px 18px; margin-bottom: 14px; }
+  .note { font-size: 14px; }
+  h2 { font-size: 18px; font-weight: 600; letter-spacing: -0.02em; margin-bottom: 6px; }
+  label { display: block; font-size: 13px; font-weight: 500; color: var(--stone); margin: 10px 0 6px; }
+  input, select, textarea { width: 100%; border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px; font-size: 15px; background: #fff; }
+  textarea { min-height: 72px; resize: vertical; }
+  .check { display: flex; gap: 8px; align-items: flex-start; margin: 8px 0; font-size: 15px; }
+  .check input { width: auto; margin-top: 4px; }
+  .history { margin: 8px 0 0 18px; }
+  .warn { color: var(--red); font-size: 14px; margin-top: 8px; }
+  .btn { border: 0; background: var(--red); color: #fff; border-radius: 999px; padding: 10px 16px; font-weight: 600; cursor: pointer; }
+  .link { color: var(--ink); font-weight: 600; }
+  #printMount { display: none; }
+  @media print {
+    html, body { background: #fff !important; }
+    .sc-bar, .sc-sub, .sc-brand, main { display: none !important; }
+    #printMount { display: block !important; max-width: 680px; margin: 0 auto; color: #292D30; font-family: 'DM Sans', Arial, sans-serif; font-size: 12pt; line-height: 1.5; }
+    #printMount h1 { font-size: 22pt; font-weight: 500; margin: 8px 0; }
+    #printMount p { margin: 0 0 10px; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <p class="hint">Owner tool · After the review</p>
+  <h1>Letting <em>go.</em></h1>
+  <p class="lede">Use this after the record is written down. Start with an improvement plan, then the separation steps. This is a management template, not legal advice. Review it with employment counsel before you use it.</p>
+  <div class="note" id="legalNote"></div>
+  <div class="card">
+    <h2>Person</h2>
+    <label for="person">From the company file</label>
+    <select id="person"><option value="">Choose someone</option></select>
+    <p class="hint" id="who" style="margin-top:8px"></p>
+  </div>
+  <div class="card">
+    <h2>Documented history</h2>
+    <p class="hint">Pulled from Performance Evaluation and the 30/60/90 plan in this company file. Pay is not included.</p>
+    <ul class="history" id="history"></ul>
+    <label for="historyNote">Anything else that belongs in the file</label>
+    <textarea id="historyNote" placeholder="Dates, what was said, and what changed after the last review."></textarea>
+  </div>
+  <div class="card">
+    <h2>Improvement plan, before separation</h2>
+    <p class="hint">Do this step first, unless there is an immediate reason such as violence, theft, or a safety risk. Write that reason if you skip the plan, and talk to counsel.</p>
+    <label for="issue">What is not working</label>
+    <textarea id="issue"></textarea>
+    <label for="change">What must change</label>
+    <textarea id="change"></textarea>
+    <label for="support">Support you will give</label>
+    <input id="support" type="text">
+    <label for="by">Review date</label>
+    <input id="by" type="date">
+    <label class="check"><input id="planDone" type="checkbox"> The improvement plan was completed, or the person did not meet it</label>
+    <label for="skipReason">Immediate reason to skip the plan</label>
+    <input id="skipReason" type="text" placeholder="Leave blank if you ran the plan">
+    <p class="warn" id="planWarn" hidden>Finish the improvement plan, or write the immediate reason, before the separation conversation.</p>
+  </div>
+  <div class="card">
+    <h2>Separation checklist</h2>
+    <label class="check"><input id="cPay" type="checkbox"> Final pay date is set from the state rule below</label>
+    <label class="check"><input id="cEquip" type="checkbox"> Equipment, keys, cards, and vehicles are listed for return</label>
+    <label class="check"><input id="cAccess" type="checkbox"> Email, software, building, and remote access will be removed the same day</label>
+    <label class="check"><input id="cBenefits" type="checkbox"> Benefits, insurance, and any accrued time are explained</label>
+    <label class="check"><input id="cTalk" type="checkbox"> The exit conversation is planned</label>
+    <label class="check"><input id="cLetter" type="checkbox"> The separation letter is ready to sign</label>
+    <label for="equipment">Equipment and property to return</label>
+    <textarea id="equipment" placeholder="Laptop, phone, tools, vehicle, keys, files."></textarea>
+    <label for="access">Access to remove</label>
+    <textarea id="access" placeholder="Email, payroll, job system, building code, shared drives."></textarea>
+  </div>
+  <div class="card">
+    <h2>Final pay</h2>
+    <p class="hint">The state comes from Handbook &amp; Policies in this company file. Last checked Nov 29, 2026.</p>
+    <p id="payRule"></p>
+    <label for="finalDate">Pay date you will use</label>
+    <input id="finalDate" type="date">
+    <label for="lastDay">Last day of work</label>
+    <input id="lastDay" type="date">
+  </div>
+  <div class="card">
+    <h2>Exit conversation</h2>
+    <ol class="history">
+      <li>Meet in private, with a second manager if the company uses one.</li>
+      <li>State the decision in the first minute. Name the last day.</li>
+      <li>Give the facts from the history and the improvement plan. Do not debate the decision.</li>
+      <li>Explain final pay, benefits, and what to return.</li>
+      <li>Collect equipment and end access before the person leaves, or set the time you will do it.</li>
+      <li>Stay calm. Do not use the meeting to review every past mistake.</li>
+    </ol>
+    <label for="talk">Notes for this conversation</label>
+    <textarea id="talk"></textarea>
+    <p class="hint" style="margin-top:10px">The older decision guide is still at <a class="link" href="letting-go-app.html">letting-go-app.html</a> if you are still deciding whether to separate.</p>
+  </div>
+  <p><button class="btn" id="printBtn" type="button">Print the separation letter</button></p>
+</main>
+<style id="pageCss"></style>
+<div id="printMount"></div>
+<script src="structure-company.js"></script>
+<script>
+var LEGAL = 'This is a management template, not legal advice. It is not a complete survey of separation, wage, or benefits rules. Have employment counsel licensed in the relevant state review the plan and the letter before you use them. Last checked Nov 29, 2026.';
+var FINAL_PAY = {
+  NY: 'New York: pay all earned wages by the regular payday for the pay period worked. Mail the final pay if the person asks. https://dol.ny.gov/frequency-of-pay',
+  NJ: 'New Jersey: wages are generally paid at least twice a month. Pay all earned wages by the next regular payday unless counsel confirms a shorter rule. https://www.nj.gov/labor/wageandhour/support/faqs/wageandhouremployerfaqs.shtml',
+  PA: 'Pennsylvania: if the person quits, is laid off, or is fired, earned wages are due by the next scheduled payday. https://www.pa.gov/agencies/dli/resources/compliance-laws-and-regulations/labor-management-relations/pennsylvania-s-minimum-wage-act/wage-faqs',
+  CT: 'Connecticut: a shorter final-pay deadline was not settled in the sources checked. Pay all earned wages by the next regular payday at the latest, and confirm the rule with counsel.',
+  FL: 'Florida: a shorter final-pay deadline was not settled in the sources checked. Pay all earned wages by the next regular payday at the latest, and confirm the rule with counsel.',
+  OTHER: 'No state is saved in Handbook & Policies yet. Pay all earned wages by the next regular payday, and confirm the deadline with employment counsel.'
+};
+var CHECKS = ['cPay','cEquip','cAccess','cBenefits','cTalk','cLetter'];
+var saved = {};
+var currentId = '';
+function val(id) { var el = document.getElementById(id); return el ? String(el.value || '').trim() : ''; }
+function on(id) { var el = document.getElementById(id); return !!(el && el.checked); }
+function esc(s) { return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function cssString(s) { return String(s || '').replace(/\\/g,'\\\\').replace(/"/g,'\\"').replace(/\n/g,' '); }
+function companyNow() { return companyApi && companyApi.get ? companyApi.get() : null; }
+function blank(person) {
+  return {
+    personId: person ? person.id : '',
+    name: person ? person.name : '',
+    role: person ? person.role : '',
+    manager: person ? person.manager : '',
+    historyNote: '', issue: '', change: '', support: '', by: '', planDone: false, skipReason: '',
+    checks: {}, equipment: '', access: '', finalDate: '', lastDay: '', talk: ''
+  };
+}
+function readForm() {
+  var doc = blank();
+  doc.personId = currentId;
+  var person = findPerson(currentId);
+  if (person) { doc.name = person.name; doc.role = person.role; doc.manager = person.manager; }
+  ['historyNote','issue','change','support','by','skipReason','equipment','access','finalDate','lastDay','talk'].forEach(function (id) { doc[id] = val(id); });
+  doc.planDone = on('planDone');
+  CHECKS.forEach(function (id) { doc.checks[id] = on(id); });
+  return doc;
+}
+function writeForm(doc) {
+  doc = doc || blank();
+  ['historyNote','issue','change','support','by','skipReason','equipment','access','finalDate','lastDay','talk'].forEach(function (id) {
+    var el = document.getElementById(id);
+    if (el) el.value = doc[id] || '';
+  });
+  document.getElementById('planDone').checked = !!doc.planDone;
+  CHECKS.forEach(function (id) { document.getElementById(id).checked = !!(doc.checks && doc.checks[id]); });
+  document.getElementById('planWarn').hidden = !!(doc.planDone || (doc.skipReason && doc.skipReason.trim()));
+}
+function findPerson(id) {
+  var company = companyNow();
+  var found = null;
+  ((company && company.roster) || []).forEach(function (row) { if (row.id === id) found = row; });
+  return found;
+}
+function payText() {
+  var company = companyNow();
+  var state = company && company.tools && company.tools.handbook && company.tools.handbook.state;
+  return FINAL_PAY[state] || FINAL_PAY.OTHER;
+}
+function historyLines(person) {
+  var company = companyNow();
+  var lines = [];
+  if (!person) return ['Choose a person to pull the record.'];
+  var key = String(person.name || '').trim().toLowerCase();
+  var perfBook = company && company.tools && company.tools.performance && company.tools.performance.people;
+  var perf = perfBook && perfBook[key];
+  if (perf) lines.push('Evaluation: ' + (perf.score || 'no overall score') + (perf.gwc ? '. ' + perf.gwc : ''));
+  var planBook = company && company.tools && company.tools.plan90 && company.tools.plan90.people;
+  var plan = planBook && planBook[key];
+  if (plan) {
+    var label = { pass: 'Pass', extend: 'Extend', part: 'Part ways' }[plan.decision] || 'No 90-day decision yet';
+    var overall = plan.ratings && plan.ratings.d90 && plan.ratings.d90.overall;
+    lines.push('30/60/90: ' + label + (overall ? '. 90-day overall ' + overall : ''));
+  }
+  if (!lines.length) lines.push('No evaluation or 30/60/90 record is saved in this company file yet.');
+  return lines;
+}
+function paintHistory() {
+  var person = findPerson(currentId);
+  var host = document.getElementById('history');
+  host.innerHTML = '';
+  historyLines(person).forEach(function (line) {
+    var li = document.createElement('li');
+    li.textContent = line;
+    host.appendChild(li);
+  });
+  var who = document.getElementById('who');
+  who.textContent = person ? [person.name, person.role, person.manager ? 'Manager: ' + person.manager : ''].filter(Boolean).join(' · ') : '';
+  document.getElementById('payRule').textContent = payText();
+}
+function fillPeople() {
+  var select = document.getElementById('person');
+  var company = companyNow();
+  select.innerHTML = '<option value="">Choose someone</option>';
+  ((company && company.roster) || []).forEach(function (person) {
+    if (!person.name) return;
+    var option = document.createElement('option');
+    option.value = person.id;
+    option.textContent = person.name + (person.role ? ', ' + person.role : '');
+    select.appendChild(option);
+  });
+  if (currentId) select.value = currentId;
+}
+function openPerson(id) {
+  if (currentId) saved[currentId] = readForm();
+  currentId = id || '';
+  writeForm(saved[currentId] || blank(findPerson(currentId)));
+  fillPeople();
+  paintHistory();
+}
+function headerLogo(src) {
+  return new Promise(function (resolve) {
+    if (!src || src.indexOf('data:image/') !== 0) { resolve(''); return; }
+    var img = new Image();
+    img.onload = function () {
+      var height = 20, width = Math.max(1, Math.round(img.width * (height / img.height)));
+      if (width > 110) { width = 110; height = Math.max(1, Math.round(img.height * (110 / img.width))); }
+      var canvas = document.createElement('canvas');
+      canvas.width = width; canvas.height = height;
+      canvas.getContext('2d').drawImage(img, 0, 0, width, height);
+      resolve(canvas.toDataURL('image/png'));
+    };
+    img.onerror = function () { resolve(''); };
+    img.src = src;
+  });
+}
+function printLetter() {
+  if (currentId) saved[currentId] = readForm();
+  var doc = saved[currentId] || readForm();
+  var brand = window.StructureCompany ? StructureCompany.branding() : {};
+  var company = brand.legalName || brand.name || 'the company';
+  headerLogo(brand.logo).then(function (tiny) {
+    var left = tiny ? 'url("' + tiny + '") "   ' + cssString(company) + '"' : '"' + cssString(company) + '"';
+    document.getElementById('pageCss').textContent = '@page { size: letter; margin: 0.9in; @top-left { content: ' + left + '; font-family: "DM Sans", Arial, sans-serif; font-size: 9pt; color: #6B6560; } @top-right { content: "Separation letter"; font-family: "DM Sans", Arial, sans-serif; font-size: 9pt; color: #6B6560; } @bottom-left { content: "Confidential, for employees of ' + cssString(company) + '"; font-family: "DM Sans", Arial, sans-serif; font-size: 8pt; color: #6B6560; } @bottom-right { content: counter(page); font-family: "DM Sans", Arial, sans-serif; font-size: 9pt; color: #292D30; } } @page :first { @top-left { content: none; } @top-right { content: none; } }';
+    var head = window.StructureCompany ? StructureCompany.letterheadHtml() : '<h2>' + esc(company) + '</h2>';
+    var html = head + '<h1>Separation letter</h1>';
+    html += '<p>' + esc(doc.lastDay ? 'Last day of work: ' + doc.lastDay : 'Last day of work: ______________') + '</p>';
+    html += '<p>Dear ' + esc(doc.name || '________') + ',</p>';
+    html += '<p>This letter confirms that your employment as ' + esc(doc.role || 'your role') + ' with ' + esc(company) + ' will end' + (doc.lastDay ? ' on ' + esc(doc.lastDay) : '') + '.</p>';
+    html += '<p>' + esc(payText()) + (doc.finalDate ? ' The pay date we will use is ' + esc(doc.finalDate) + '.' : '') + '</p>';
+    html += '<p>Please return company property' + (doc.equipment ? ': ' + esc(doc.equipment) : ' on or before your last day') + '. Access to company systems ends on your last day.</p>';
+    if (doc.historyNote) html += '<p>' + esc(doc.historyNote) + '</p>';
+    html += '<p>' + esc(LEGAL) + '</p>';
+    html += '<p>Employee signature ______________________ Date ______________</p>';
+    html += '<p>Manager signature ______________________ Date ______________</p>';
+    document.getElementById('printMount').innerHTML = html;
+    var prev = document.title;
+    document.title = 'Separation letter · ' + (doc.name || 'Employee');
+    window.print();
+    document.title = prev;
+  });
+}
+document.getElementById('legalNote').textContent = LEGAL;
+document.getElementById('person').onchange = function () { openPerson(document.getElementById('person').value); };
+['historyNote','issue','change','support','by','skipReason','equipment','access','finalDate','lastDay','talk','planDone'].concat(CHECKS).forEach(function (id) {
+  var el = document.getElementById(id);
+  if (!el) return;
+  el.addEventListener('input', function () { if (currentId) saved[currentId] = readForm(); document.getElementById('planWarn').hidden = !!(on('planDone') || val('skipReason')); });
+  el.addEventListener('change', function () { if (currentId) saved[currentId] = readForm(); document.getElementById('planWarn').hidden = !!(on('planDone') || val('skipReason')); });
+});
+document.getElementById('printBtn').onclick = printLetter;
+paintHistory();
+var companyApi = null;
+if (window.StructureCompany) {
+  companyApi = StructureCompany.mount({
+    tool: 'lettingGo',
+    title: 'Letting Go',
+    useLabel: 'Open this person',
+    choices: function (company) {
+      return (company.roster || []).filter(function (row) { return row.name; }).map(function (row) {
+        return { id: row.id, label: row.name + (row.role ? ', ' + row.role : '') };
+      });
+    },
+    onUse: function (company, id) { openPerson(id); },
+    onFile: function (company) {
+      var book = company.tools && company.tools.lettingGo && company.tools.lettingGo.people;
+      saved = book ? JSON.parse(JSON.stringify(book)) : {};
+      fillPeople();
+      paintHistory();
+    },
+    toolData: function (company) {
+      if (currentId) saved[currentId] = readForm();
+      if (company) {
+        company.tools = company.tools || {};
+        company.tools.lettingGo = { people: saved };
+      }
+      return { people: saved };
+    }
+  });
+}
+</script>
+</body>
+</html>
