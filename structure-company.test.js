@@ -85,6 +85,29 @@ assert.strictEqual(again.roster[0].name, 'Casey Nguyen');
 assert.strictEqual(again.seats[0].title, 'COO');
 assert.strictEqual(again.tools.pay.proposed, 1);
 
+var withSystems = sc.parse({
+  app: 'structure-company',
+  version: 1,
+  company: { id: 'c_sys', name: 'Harbor & Pine Remodeling' },
+  roster: [{ id: 'p_casey', name: 'Casey Nguyen', role: 'Scheduler' }],
+  activities: [{ id: 'act_sched', name: 'Scheduling', assignments: [{ personId: 'p_casey', role: 'owner', pct: 40 }] }],
+  seats: [],
+  tools: {
+    systems: {
+      software: [{ name: 'QuickBooks Online', decision: 'optimize', cost: '$90' }],
+      sourceOfTruth: [{ type: 'Jobs and projects', lives: 'QuickBooks', who: 'Casey Nguyen', twice: 'no', owner: 'QuickBooks Online' }],
+      roadmap: [{ task: 'Scheduling', path: 'buy', owner: 'Casey Nguyen', target: '2026-12-01' }],
+      signOffs: [{ step: 1, done: true, by: 'Owner', date: '2026-11-30' }]
+    },
+    handbook: { state: 'NY' }
+  }
+});
+assert.strictEqual(withSystems.source, 'company');
+assert.strictEqual(withSystems.company.tools.systems.software[0].decision, 'optimize');
+assert.strictEqual(withSystems.company.tools.systems.roadmap[0].owner, 'Casey Nguyen');
+assert.strictEqual(withSystems.company.tools.handbook.state, 'NY');
+assert.strictEqual(withSystems.company.activities[0].assignments[0].pct, 40);
+
 var branded = sc.parse({
   app: 'structure-company',
   version: 1,
