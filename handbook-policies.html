@@ -23,6 +23,7 @@
   .lede { margin: 12px 0 20px; max-width: 640px; }
   .note, .card, .clause { background: var(--white); border: 1px solid var(--cardb); border-radius: 18px; box-shadow: var(--shadow); }
   .note { padding: 16px 18px; margin-bottom: 16px; font-size: 14px; }
+  .note p + p { margin-top: 8px; }
   .card { padding: 18px 20px; margin-bottom: 16px; }
   .card h2, .clause h3 { font-size: 18px; font-weight: 600; letter-spacing: -0.02em; }
   .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
@@ -36,6 +37,7 @@
   textarea { min-height: 88px; resize: vertical; line-height: 1.45; }
   .field { margin-bottom: 12px; }
   .checkline { display: flex; align-items: center; gap: 8px; font-size: 14px; margin: 8px 0; color: var(--ink); font-weight: 500; }
+  .subopts { margin: 0 0 8px 26px; }
   [hidden] { display: none !important; }
   .checkline input { width: auto; }
   .state-picks { display: flex; flex-wrap: wrap; gap: 4px 18px; }
@@ -173,9 +175,37 @@
       <div class="field"><label for="remote">Where work happens</label><select id="remote"><option value="">Choose</option><option value="onsite">On site</option><option value="hybrid">Hybrid</option><option value="remote">Remote allowed</option></select></div>
       <div class="field"><label for="phones">Phones</label><select id="phones"><option value="">Choose</option><option value="company">Company phone</option><option value="personal">Personal phone allowed for work</option><option value="none">No personal phones while working</option></select></div>
       <div class="field"><label for="vehicles">Vehicles</label><select id="vehicles"><option value="">Choose</option><option value="company">Company vehicles</option><option value="personal">Personal vehicle, approved job travel reimbursed</option><option value="none">No driving for work</option></select></div>
-      <div class="field"><label for="dress">Dress</label><select id="dress"><option value="">Choose</option><option value="casual">Business casual</option><option value="uniform">Uniform</option><option value="ppe">Job-site clothes and protective gear</option></select></div>
       <div class="field"><label for="equipment">Equipment</label><select id="equipment"><option value="">Choose</option><option value="company">Company provides the tools</option><option value="mixed">Company provides some, employee brings the rest</option></select></div>
     </div>
+    <label class="checkline"><input type="checkbox" id="vehicleField" checked> Driving rules apply only to field roles that drive</label>
+    <p class="hint">Office roles are not asked to drive unless the role says they do. An older file leaves this off until you turn it on.</p>
+    <input type="hidden" id="dress" value="">
+  </div>
+
+  <div class="card" id="dressCard">
+    <h2>Dress code</h2>
+    <p class="hint">Everyone follows the shared rule. Turn on a field section, an office section, or both. Blank choices stay as [FILL IN] until the company decides.</p>
+    <label class="checkline"><input type="checkbox" id="fieldDress" checked> Field team section</label>
+    <div class="subopts" id="fieldDressOpts">
+      <div class="grid">
+        <div class="field"><label for="uniformProvided">Uniform or company shirts</label><select id="uniformProvided"><option value="">Not set</option><option value="yes">Company provides them</option><option value="no">Employees provide their own</option></select></div>
+        <div class="field"><label for="ppeProvided">Protective equipment</label><select id="ppeProvided"><option value="">Not set</option><option value="yes">Company provides it</option><option value="no">Employees provide it</option></select></div>
+        <div class="field"><label for="bootAllowance">Boot allowance</label><select id="bootAllowance"><option value="">Not set</option><option value="none">None</option><option value="amount">A set amount</option></select></div>
+        <div class="field" id="bootAmountWrap" hidden><label for="bootAmount">Amount</label><input id="bootAmount" type="number" min="0" step="1" placeholder="150"></div>
+        <div class="field" id="bootPeriodWrap" hidden><label for="bootPeriod">How often</label><select id="bootPeriod"><option value="">Not set</option><option value="year">Once a year</option><option value="hire">At hire</option></select></div>
+      </div>
+      <div class="field"><label for="siteNote">Extra customer-site rule</label><input id="siteNote" type="text" placeholder="For example, a navy company shirt"></div>
+    </div>
+    <label class="checkline"><input type="checkbox" id="officeDress" checked> Office team section</label>
+    <div class="subopts" id="officeDressOpts">
+      <div class="grid">
+        <div class="field"><label for="officeLevel">Office dress level</label><select id="officeLevel"><option value="">Not set</option><option value="smart">Smart casual</option><option value="casual" selected>Business casual</option><option value="business">Business dress</option></select></div>
+        <div class="field"><label for="meetingNote">Client-meeting days</label><input id="meetingNote" type="text" placeholder="For example, a collared shirt"></div>
+      </div>
+    </div>
+    <div id="workPlaceList"></div>
+    <h3 style="font-size:15px;margin:16px 0 8px">Dress code in the handbook</h3>
+    <div class="note" id="dressPreview"></div>
   </div>
 
   <div class="card" id="timeOff">
@@ -365,6 +395,7 @@ var holidayOn = {};
 var holidayPay = {};
 var holidayClosed = {};
 var holidaySchedules = {};
+var workPlaces = {};
 var companyApi = null;
 var customHolidays = [];
 var blackouts = [];
@@ -445,7 +476,11 @@ function ctx() {
     counsel: val('counsel'),
     updated: val('updated'),
     timeOff: readTimeOff(), remote: val('remote'), phones: val('phones'),
-    vehicles: val('vehicles'), dress: val('dress'), equipment: val('equipment')
+    vehicles: val('vehicles'), vehicleField: on('vehicleField'), dress: val('dress'), equipment: val('equipment'),
+    fieldDress: on('fieldDress'), officeDress: on('officeDress'),
+    uniform: val('uniformProvided'), ppeProvided: val('ppeProvided'),
+    boot: val('bootAllowance'), bootAmount: val('bootAmount'), bootPeriod: val('bootPeriod'),
+    siteNote: val('siteNote'), officeLevel: val('officeLevel'), meetingNote: val('meetingNote')
   };
 }
 function isNY(c) { return c.state === 'NY'; }
@@ -751,16 +786,61 @@ function renderSickNote() {
   var rules = sickRules(ctx());
   note.textContent = rules.length ? rules.map(function (rule) { return rule.text; }).join(' ') : '';
 }
+function legacyDress(dress) {
+  return { casual: 'Dress is business casual, neat and appropriate for the work.', uniform: 'Wear the company uniform.', ppe: 'Wear the job-site clothes and protective gear the work requires.' }[dress] || '[Choose the dress standard.]';
+}
+function moneyAmount(value) {
+  var n = Number(value);
+  if (!isFinite(n) || String(value).trim() === '') return '';
+  return String(n);
+}
+function dressBody(c) {
+  if (!c.fieldDress && !c.officeDress) {
+    return legacyDress(c.dress) + ' The company will consider a reasonable change to this rule for disability, religion, or pregnancy. A manager may send someone home to change if the clothes are not appropriate for the work.';
+  }
+  var parts = ['Everyone arrives neat, clean, and ready for the work. Clothes are safe for the job and appropriate for customers and coworkers. The company will consider a reasonable change to a dress rule for disability, religion, or pregnancy. A manager may send someone home to change if the clothes are not appropriate for the work.'];
+  if (c.fieldDress) {
+    var uniform = c.uniform === 'yes' ? 'The company provides the uniform or shirts.' : c.uniform === 'no' ? 'The company does not provide a uniform. Employees wear their own work shirts that meet the company standard.' : '[FILL IN whether the company provides the uniform or shirts.]';
+    var boot = '[FILL IN the boot allowance amount, or none.]';
+    if (c.boot === 'none') boot = 'The company does not pay a boot allowance.';
+    else if (c.boot === 'amount') {
+      var amount = moneyAmount(c.bootAmount);
+      var when = c.bootPeriod === 'year' ? ' once a year' : c.bootPeriod === 'hire' ? ' at hire' : '';
+      boot = amount ? 'The company pays a boot allowance of $' + amount + when + '.' : '[FILL IN the boot allowance amount.]';
+      if (amount && !when) boot = 'The company pays a boot allowance of $' + amount + '. [FILL IN how often the allowance is paid.]';
+    }
+    var site = c.siteNote ? c.siteNote : '[FILL IN any extra rule for customer sites.]';
+    parts.push('Field team. On a job site, wear a company uniform or company shirt when the company uses one. ' + uniform + ' Wear the personal protective equipment and safety footwear the job requires. ' + boot + ' Bring weather gear for the conditions. Appearance on a customer site should be professional: clothes in good repair, and no clothing with an offensive message. ' + site);
+  }
+  if (c.officeDress) {
+    var level = { smart: 'smart casual', casual: 'business casual', business: 'business dress' }[c.officeLevel] || '[FILL IN the office dress level]';
+    var meeting = c.meetingNote ? c.meetingNote : '[FILL IN what a client-meeting day requires.]';
+    parts.push('Office team. Dress is ' + level + ', neat and appropriate for the office. On client-meeting days, dress one step more formally. ' + meeting);
+  }
+  if (c.fieldDress && c.officeDress) parts.push('People who do both field and office work follow the field rules on job days and the office rules on other days.');
+  return parts.join('\n\n');
+}
+function safetyBody(c, equipment) {
+  var lead = 'Threats, violence, and bullying are prohibited. Weapons are not allowed on company property except where state law requires the company to permit a legally possessed firearm in a locked personal vehicle or another legal exception. Report a threat, a hazard, or an injury immediately. Follow posted emergency steps and use required protective equipment. ' + equipment;
+  if (!c.fieldDress && !c.officeDress) return lead;
+  var extra = [];
+  if (c.fieldDress) {
+    var ppe = c.ppeProvided === 'yes' ? 'The company provides the protective equipment the job requires.' : c.ppeProvided === 'no' ? 'Employees provide the protective equipment the job requires, unless a law says the company must provide it.' : '[FILL IN whether the company provides protective equipment.]';
+    extra.push('Field team: wear the protective equipment and safety footwear the job requires, including on a customer site. ' + ppe + ' Safety footwear follows the boot rule in the attire section.');
+  }
+  if (c.officeDress) extra.push('Office team: daily office work does not require job-site protective equipment. Wear it when a task requires it.');
+  return lead + '\n\n' + extra.join('\n\n');
+}
 function policyBits(c) {
   var remote = { onsite: 'Work is on site.', hybrid: 'Work may be hybrid, as the schedule says.', remote: 'Remote work is allowed when the role and the schedule allow it.' }[c.remote] || '[Choose where work happens.]';
   var phones = { company: 'The company provides a phone for work.', personal: 'A personal phone may be used for work.', none: 'Personal phones are not used while working.' }[c.phones] || '[Choose the phone rule.]';
   var vehicles = { company: 'The company provides vehicles for work driving.', personal: 'Approved job travel in a personal vehicle can be reimbursed. Ordinary commuting is not, unless the law or a written rule says otherwise.', none: 'This role does not include driving for work.' }[c.vehicles] || '[Choose the vehicle rule.]';
-  var dress = { casual: 'Dress is business casual, neat and appropriate for the work.', uniform: 'Wear the company uniform.', ppe: 'Wear the job-site clothes and protective gear the work requires.' }[c.dress] || '[Choose the dress standard.]';
+  if (c.vehicleField && (c.vehicles === 'company' || c.vehicles === 'personal')) vehicles += ' These rules apply to field roles that drive for work. Office roles do not drive for the company unless the role says they do.';
   var equipment = { company: 'The company provides the tools and equipment for the job.', mixed: 'The company provides some tools. The employee brings the rest, as the role note says.' }[c.equipment] || '[Choose who provides equipment.]';
   var vacation = leaveSentence('vacation', 'Vacation');
   var personal = leaveSentence('personal', 'Personal days');
   var pto = [vacation || '[Enter vacation days.]', personal].filter(Boolean).join(' ');
-  return { remote: remote, phones: phones, vehicles: vehicles, dress: dress, equipment: equipment, pto: pto };
+  return { remote: remote, phones: phones, vehicles: vehicles, dress: dressBody(c), equipment: equipment, safety: safetyBody(c, equipment), pto: pto };
 }
 
 function clauses() {
@@ -797,8 +877,7 @@ function clauses() {
         if (!multiState(c)) return lead + ' ' + attendExtra(statesOf(c)[0] || '');
         return joinStateTexts(c, lead, attendExtra);
       })() },
-    { id: 'attire', n: '13', title: 'Attire', tags: ['Policy'], text:
-      b.dress + ' The company will consider a reasonable change to this rule for disability, religion, or pregnancy. A manager may send someone home to change if the clothes are not appropriate for the work.' },
+    { id: 'attire', n: '13', title: 'Attire', tags: ['Policy'], text: b.dress },
     { id: 'devices', n: '14', title: 'Phones, systems, and social media', tags: ['Standard', 'Policy'], text:
       'Company computers, phones, email, and networks are for business. Limited personal use is fine if it does not interfere with work or security. Do not expect privacy in company systems except as the law requires. Do not use them to harass or to disclose confidential business or customer information. ' + b.phones + ' ' + b.remote + '\n\nIf you mention the company online, be truthful and do not present a personal view as the company\'s view. This policy does not stop employees from discussing wages, hours, or working conditions, including on social media, on their own time and their own devices.' },
     { id: 'monitor', n: '15', title: 'Electronic monitoring', tags: ['State'], counsel: true, text:
@@ -844,7 +923,7 @@ function clauses() {
     { id: 'offduty', n: '40', title: 'Lawful off-duty conduct', tags: ['State'], counsel: !(statesOf(c).length === 1 && statesOf(c)[0] === 'NY'), text:
       (multiState(c) ? joinStateTexts(c, 'The company will not discriminate for lawful off-duty conduct except as the statute allows.', offdutyExtra) : (offdutyExtra(statesOf(c)[0] || '') + ' The company will not discriminate for lawful off-duty conduct except as the statute allows.')) },
     { id: 'safety', n: '41', title: 'Safety and violence', tags: ['Policy', 'Standard'], text:
-      'Threats, violence, and bullying are prohibited. Weapons are not allowed on company property except where state law requires the company to permit a legally possessed firearm in a locked personal vehicle or another legal exception. Report a threat, a hazard, or an injury immediately. Follow posted emergency steps and use required protective equipment. ' + b.equipment },
+      b.safety },
     { id: 'smoke', n: '42', title: 'Smoke-free workplace', tags: ['Policy'], text:
       'Company locations, vehicles, and job sites are smoke-free, including tobacco and, where the company may lawfully prohibit it, vaping and cannabis on company property.' },
     { id: 'whistle', n: '43', title: 'Reporting unlawful practices', tags: ['Standard', 'State'], counsel: hasCode(c, 'NJ'), text:
@@ -1173,6 +1252,79 @@ function renderDateLists() {
 function chosenHolidays() {
   return HOLIDAYS.filter(function (row) { return holidayOn[row.id]; }).map(function (row) { return row.name; }).concat(customHolidays.filter(function (row) { return holidayOn[row.id]; }).map(function (row) { return row.name; }));
 }
+function dressReady(c) {
+  if (!c.fieldDress && !c.officeDress) return !!c.dress;
+  if (c.fieldDress) {
+    if (!c.uniform || !c.boot || !c.ppeProvided || !c.siteNote) return false;
+    if (c.boot === 'amount' && (!moneyAmount(c.bootAmount) || !c.bootPeriod)) return false;
+  }
+  if (c.officeDress && (!c.officeLevel || !c.meetingNote)) return false;
+  return true;
+}
+function savedDressKey(c) {
+  if (c.fieldDress && !c.officeDress) return c.uniform === 'yes' ? 'uniform' : 'ppe';
+  if (c.officeDress && !c.fieldDress && c.officeLevel === 'casual') return 'casual';
+  if (!c.fieldDress && !c.officeDress) return c.dress || '';
+  return c.dress || '';
+}
+function renderDressPreview() {
+  var host = document.getElementById('dressPreview');
+  if (!host) return;
+  host.innerHTML = paras(dressBody(ctx()));
+}
+function syncDressVisibility() {
+  var field = document.getElementById('fieldDressOpts');
+  var office = document.getElementById('officeDressOpts');
+  if (field) field.hidden = !on('fieldDress');
+  if (office) office.hidden = !on('officeDress');
+  var showBoot = val('bootAllowance') === 'amount';
+  var amount = document.getElementById('bootAmountWrap');
+  var period = document.getElementById('bootPeriodWrap');
+  if (amount) amount.hidden = !showBoot;
+  if (period) period.hidden = !showBoot;
+  renderDressPreview();
+}
+function renderWorkPlaces() {
+  var host = document.getElementById('workPlaceList');
+  if (!host) return;
+  host.innerHTML = '';
+  var roster = [];
+  try { roster = (companyApi && companyApi.get().roster) || []; } catch (err) { roster = []; }
+  roster = roster.filter(function (person) { return person && (person.name || person.role); });
+  if (!roster.length) return;
+  var title = document.createElement('h3');
+  title.textContent = 'Where each person works';
+  title.style.fontSize = '15px';
+  title.style.margin = '12px 0 6px';
+  host.appendChild(title);
+  var hint = document.createElement('p');
+  hint.className = 'hint';
+  hint.textContent = 'Optional. Field, office, or both. The handbook does not list names.';
+  host.appendChild(hint);
+  roster.forEach(function (person) {
+    var field = document.createElement('div');
+    field.className = 'field';
+    var label = document.createElement('label');
+    label.textContent = person.name && person.role ? person.name + ', ' + person.role : (person.name || person.role);
+    var sel = document.createElement('select');
+    sel.setAttribute('aria-label', (person.name || person.role) + ' workplace');
+    [['', 'Not set'], ['field', 'Field'], ['office', 'Office'], ['both', 'Both']].forEach(function (opt) {
+      var option = document.createElement('option');
+      option.value = opt[0];
+      option.textContent = opt[1];
+      sel.appendChild(option);
+    });
+    var current = workPlaces[person.id];
+    sel.value = current === 'field' || current === 'office' || current === 'both' ? current : '';
+    sel.addEventListener('change', function () {
+      if (sel.value) workPlaces[person.id] = sel.value;
+      else delete workPlaces[person.id];
+    });
+    field.appendChild(label);
+    field.appendChild(sel);
+    host.appendChild(field);
+  });
+}
 function renderTodo() {
   var c = ctx();
   var items = [];
@@ -1183,7 +1335,7 @@ function renderTodo() {
   need(!!c.state, 'States where people work');
   need(c.head != null, 'Employee count');
   need(!(hasCode(c, 'NY') && c.head != null && c.head <= 4) || !!c.income, 'New York income band for a very small employer');
-  need(dayCount(readLeave('vacation').days) != null && !!c.remote && !!c.phones && !!c.vehicles && !!c.dress && !!c.equipment, 'Company choices: vacation days, location, phones, vehicles, dress, equipment');
+  need(dayCount(readLeave('vacation').days) != null && !!c.remote && !!c.phones && !!c.vehicles && dressReady(c) && !!c.equipment, 'Company choices: vacation days, location, phones, vehicles, dress, equipment');
   need(chosenHolidays().length > 0, 'At least one holiday selected');
   need(!!val('counsel') && !/not yet/i.test(val('counsel')), 'Counsel review, with a name');
   need(edits.overview && edits.overview.trim() && edits.overview.indexOf('Write a short') !== 0, 'Company overview written in your words');
@@ -1217,6 +1369,7 @@ function syncVisibility() {
   document.getElementById('incomeWrap').hidden = !(hasCode(c, 'NY') && c.head != null && c.head <= 4);
   syncLeaveVisibility();
   renderSickNote();
+  syncDressVisibility();
 }
 function readDoc() {
   var states = selectedStates();
@@ -1228,7 +1381,15 @@ function readDoc() {
     updated: val('updated'), counsel: val('counsel'),
     timeOff: readTimeOff(),
     pto: (function () { var days = readLeave('vacation').days; if (days === '') return ''; return dayCount(days) === 0 ? 'none' : String(dayCount(days)); })(),
-    remote: val('remote'), phones: val('phones'), vehicles: val('vehicles'), dress: val('dress'), equipment: val('equipment'),
+    remote: val('remote'), phones: val('phones'), vehicles: val('vehicles'), vehicleField: on('vehicleField'),
+    dress: savedDressKey(ctx()), equipment: val('equipment'),
+    dressPolicy: {
+      field: on('fieldDress'), office: on('officeDress'),
+      uniform: val('uniformProvided'), ppeProvided: val('ppeProvided'),
+      boot: val('bootAllowance'), bootAmount: val('bootAmount'), bootPeriod: val('bootPeriod'),
+      siteNote: val('siteNote'), officeLevel: val('officeLevel'), meetingNote: val('meetingNote')
+    },
+    workPlaces: workPlaces,
     holidays: chosenHolidays(), holidayIds: ids, holidayPay: holidayPay, holidayClosed: savedOffice(),
     equalHolidays: on('equalHolidays'), holidaySchedules: holidaySchedules,
     customHolidays: customHolidays,
@@ -1276,10 +1437,37 @@ function applyDoc(data) {
     data.workdays.forEach(function (day) { workOn[day] = true; });
   }
   document.getElementById('shortFriday').checked = !!data.shortFriday;
+  if (data.dressPolicy) {
+    var dressPolicy = data.dressPolicy;
+    document.getElementById('fieldDress').checked = !!dressPolicy.field;
+    document.getElementById('officeDress').checked = !!dressPolicy.office;
+    document.getElementById('uniformProvided').value = dressPolicy.uniform || '';
+    document.getElementById('ppeProvided').value = dressPolicy.ppeProvided || '';
+    document.getElementById('bootAllowance').value = dressPolicy.boot || '';
+    document.getElementById('bootAmount').value = dressPolicy.bootAmount || '';
+    document.getElementById('bootPeriod').value = dressPolicy.bootPeriod || '';
+    document.getElementById('siteNote').value = dressPolicy.siteNote || '';
+    document.getElementById('officeLevel').value = dressPolicy.officeLevel || '';
+    document.getElementById('meetingNote').value = dressPolicy.meetingNote || '';
+  } else {
+    document.getElementById('fieldDress').checked = false;
+    document.getElementById('officeDress').checked = false;
+    document.getElementById('uniformProvided').value = data.dress === 'uniform' ? 'yes' : '';
+    document.getElementById('ppeProvided').value = '';
+    document.getElementById('bootAllowance').value = '';
+    document.getElementById('bootAmount').value = '';
+    document.getElementById('bootPeriod').value = '';
+    document.getElementById('siteNote').value = '';
+    document.getElementById('officeLevel').value = data.dress === 'casual' ? 'casual' : '';
+    document.getElementById('meetingNote').value = '';
+  }
+  document.getElementById('vehicleField').checked = data.vehicleField == null ? false : !!data.vehicleField;
+  workPlaces = data.workPlaces && typeof data.workPlaces === 'object' ? Object.assign({}, data.workPlaces) : {};
   edits = data.edits || {};
   applyTimeOff(data);
   syncVisibility();
   renderHolidays();
+  renderWorkPlaces();
   renderClauses();
   renderTodo();
 }
@@ -1734,6 +1922,9 @@ document.getElementById('legalNote').textContent = LEGAL;
 });
 document.getElementById('timeOff').addEventListener('input', function () { syncVisibility(); renderClauses(); renderTodo(); });
 document.getElementById('timeOff').addEventListener('change', function () { syncVisibility(); renderClauses(); renderTodo(); });
+document.getElementById('dressCard').addEventListener('input', function () { syncVisibility(); renderClauses(); renderTodo(); });
+document.getElementById('dressCard').addEventListener('change', function () { syncVisibility(); renderClauses(); renderTodo(); });
+document.getElementById('vehicleField').addEventListener('change', function () { renderClauses(); renderTodo(); });
 document.getElementById('statePicks').addEventListener('change', function () {
   if (!document.getElementById('st-NY').checked) document.getElementById('nyc').checked = false;
   if (!document.getElementById('st-PA').checked) document.getElementById('philly').checked = false;
@@ -1777,15 +1968,17 @@ companyApi = StructureCompany.mount({
   title: 'Handbook & Policies',
   onFile: function (company) {
     var saved = company.tools && company.tools.handbook;
-    if (saved && (saved.state || saved.shortName || saved.edits || saved.holidayIds || saved.equalHolidays != null)) applyDoc(saved);
+    if (saved && (saved.state || saved.shortName || saved.edits || saved.holidayIds || saved.equalHolidays != null || saved.dress || saved.dressPolicy)) applyDoc(saved);
     if (!val('shortName') && company.company && company.company.name) document.getElementById('shortName').value = company.company.name;
     renderClauses();
     renderTodo();
     renderSchedules();
+    renderWorkPlaces();
   },
   toolData: readDoc
 });
 renderSchedules();
+renderWorkPlaces();
 </script>
 </body>
 </html>
