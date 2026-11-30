@@ -27,6 +27,10 @@
   .card h2, .clause h3 { font-size: 18px; font-weight: 600; letter-spacing: -0.02em; }
   .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
   .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+  .leave { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 12px; }
+  .leave h3 { font-size: 16px; margin-bottom: 8px; }
+  .leave-note { font-size: 13px; color: var(--stone); margin-top: 8px; line-height: 1.45; }
+  .leave-note:empty { display: none; }
   label { display: block; font-size: 13px; font-weight: 500; color: var(--stone); margin-bottom: 6px; }
   input[type=text], input[type=number], input[type=date], select, textarea { width: 100%; border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px; font-size: 15px; background: #fff; }
   textarea { min-height: 88px; resize: vertical; line-height: 1.45; }
@@ -166,12 +170,81 @@
   <div class="card">
     <h2>Company choices</h2>
     <div class="grid3">
-      <div class="field"><label for="pto">Paid time off</label><select id="pto"><option value="">Choose</option><option value="5">5 days</option><option value="10">10 days</option><option value="15">15 days</option><option value="none">No discretionary vacation</option></select></div>
       <div class="field"><label for="remote">Where work happens</label><select id="remote"><option value="">Choose</option><option value="onsite">On site</option><option value="hybrid">Hybrid</option><option value="remote">Remote allowed</option></select></div>
       <div class="field"><label for="phones">Phones</label><select id="phones"><option value="">Choose</option><option value="company">Company phone</option><option value="personal">Personal phone allowed for work</option><option value="none">No personal phones while working</option></select></div>
       <div class="field"><label for="vehicles">Vehicles</label><select id="vehicles"><option value="">Choose</option><option value="company">Company vehicles</option><option value="personal">Personal vehicle, approved job travel reimbursed</option><option value="none">No driving for work</option></select></div>
       <div class="field"><label for="dress">Dress</label><select id="dress"><option value="">Choose</option><option value="casual">Business casual</option><option value="uniform">Uniform</option><option value="ppe">Job-site clothes and protective gear</option></select></div>
       <div class="field"><label for="equipment">Equipment</label><select id="equipment"><option value="">Choose</option><option value="company">Company provides the tools</option><option value="mixed">Company provides some, employee brings the rest</option></select></div>
+    </div>
+  </div>
+
+  <div class="card" id="timeOff">
+    <h2>Time off</h2>
+    <p class="hint">Type any number of days, including halves, from 0 up. 10 and 15 are common starting points, not limits.</p>
+    <div class="leave">
+      <h3>Vacation</h3>
+      <div class="grid3">
+        <div class="field"><label for="vacationDays">Days a year</label><input id="vacationDays" type="number" min="0" step="0.5" placeholder="10"></div>
+        <div class="field"><label for="vacationMethod">How it is given</label><select id="vacationMethod"><option value="">Choose</option><option value="accrued">Accrued</option><option value="front">Front-loaded</option></select></div>
+        <div class="field"><label for="vacationWait">Days before it can be used</label><input id="vacationWait" type="number" min="0" step="1" placeholder="0"></div>
+      </div>
+      <div class="grid3" id="vacationAccrual" hidden>
+        <div class="field"><label for="vacationRate">Accrual amount</label><input id="vacationRate" type="number" min="0" step="0.5" placeholder="1"></div>
+        <div class="field"><label for="vacationUnit">Accrual unit</label><select id="vacationUnit"><option value="pay">Per pay period</option><option value="month">Per month</option><option value="hours">Per hours worked</option></select></div>
+        <div class="field"><label for="vacationCap">Yearly cap, if any</label><input id="vacationCap" type="number" min="0" step="0.5" placeholder="10"></div>
+      </div>
+      <div class="grid" id="vacationFront" hidden>
+        <div class="field"><label for="vacationWhen">Granted in full</label><select id="vacationWhen"><option value="jan1">January 1</option><option value="anniversary">Hire anniversary</option></select></div>
+      </div>
+      <div class="grid3">
+        <div class="field"><label for="vacationCarry">Carryover</label><select id="vacationCarry"><option value="none">None</option><option value="upto">Up to a limit</option><option value="unlimited">Unlimited</option></select></div>
+        <div class="field" id="vacationCarryWrap" hidden><label for="vacationCarryDays">Carryover limit, days</label><input id="vacationCarryDays" type="number" min="0" step="0.5" placeholder="5"></div>
+        <div class="field"><label for="vacationPayout">Paid at separation</label><select id="vacationPayout"><option value="">Choose</option><option value="yes">Yes</option><option value="no">No</option></select></div>
+      </div>
+    </div>
+    <div class="leave">
+      <h3>Sick</h3>
+      <div class="grid3">
+        <div class="field"><label for="sickDays">Days a year</label><input id="sickDays" type="number" min="0" step="0.5" placeholder="5"></div>
+        <div class="field"><label for="sickMethod">How it is given</label><select id="sickMethod"><option value="">Choose</option><option value="accrued">Accrued</option><option value="front">Front-loaded</option></select></div>
+        <div class="field"><label for="sickWait">Days before it can be used</label><input id="sickWait" type="number" min="0" step="1" placeholder="0"></div>
+      </div>
+      <div class="grid3" id="sickAccrual" hidden>
+        <div class="field"><label for="sickRate">Accrual amount</label><input id="sickRate" type="number" min="0" step="0.5" placeholder="30"></div>
+        <div class="field"><label for="sickUnit">Accrual unit</label><select id="sickUnit"><option value="hours">Per hours worked</option><option value="pay">Per pay period</option><option value="month">Per month</option></select></div>
+        <div class="field"><label for="sickCap">Yearly cap, if any</label><input id="sickCap" type="number" min="0" step="0.5" placeholder="5"></div>
+      </div>
+      <div class="grid" id="sickFront" hidden>
+        <div class="field"><label for="sickWhen">Granted in full</label><select id="sickWhen"><option value="jan1">January 1</option><option value="anniversary">Hire anniversary</option></select></div>
+      </div>
+      <div class="grid3">
+        <div class="field"><label for="sickCarry">Carryover</label><select id="sickCarry"><option value="none">None</option><option value="upto">Up to a limit</option><option value="unlimited">Unlimited</option></select></div>
+        <div class="field" id="sickCarryWrap" hidden><label for="sickCarryDays">Carryover limit, days</label><input id="sickCarryDays" type="number" min="0" step="0.5" placeholder="5"></div>
+        <div class="field"><label for="sickPayout">Paid at separation</label><select id="sickPayout"><option value="">Choose</option><option value="yes">Yes</option><option value="no">No</option></select></div>
+      </div>
+      <p class="leave-note" id="sickLawNote"></p>
+    </div>
+    <div class="leave">
+      <h3>Personal</h3>
+      <p class="hint">Optional. Leave the days blank if you do not offer personal days.</p>
+      <div class="grid3">
+        <div class="field"><label for="personalDays">Days a year</label><input id="personalDays" type="number" min="0" step="0.5" placeholder="2"></div>
+        <div class="field"><label for="personalMethod">How it is given</label><select id="personalMethod"><option value="">Choose</option><option value="accrued">Accrued</option><option value="front">Front-loaded</option></select></div>
+        <div class="field"><label for="personalWait">Days before it can be used</label><input id="personalWait" type="number" min="0" step="1" placeholder="0"></div>
+      </div>
+      <div class="grid3" id="personalAccrual" hidden>
+        <div class="field"><label for="personalRate">Accrual amount</label><input id="personalRate" type="number" min="0" step="0.5" placeholder="1"></div>
+        <div class="field"><label for="personalUnit">Accrual unit</label><select id="personalUnit"><option value="pay">Per pay period</option><option value="month">Per month</option><option value="hours">Per hours worked</option></select></div>
+        <div class="field"><label for="personalCap">Yearly cap, if any</label><input id="personalCap" type="number" min="0" step="0.5" placeholder="2"></div>
+      </div>
+      <div class="grid" id="personalFront" hidden>
+        <div class="field"><label for="personalWhen">Granted in full</label><select id="personalWhen"><option value="jan1">January 1</option><option value="anniversary">Hire anniversary</option></select></div>
+      </div>
+      <div class="grid3">
+        <div class="field"><label for="personalCarry">Carryover</label><select id="personalCarry"><option value="none">None</option><option value="upto">Up to a limit</option><option value="unlimited">Unlimited</option></select></div>
+        <div class="field" id="personalCarryWrap" hidden><label for="personalCarryDays">Carryover limit, days</label><input id="personalCarryDays" type="number" min="0" step="0.5" placeholder="2"></div>
+        <div class="field"><label for="personalPayout">Paid at separation</label><select id="personalPayout"><option value="">Choose</option><option value="yes">Yes</option><option value="no">No</option></select></div>
+      </div>
     </div>
   </div>
 
@@ -205,8 +278,6 @@
     <p class="hint">Each January, export that year's paid holidays and office closures. The table lists workdays only. A day on a non-work day is left off.</p>
     <div class="grid">
       <div class="field"><label for="calYear">Calendar year</label><input id="calYear" type="number" min="2000" max="2100"></div>
-      <div class="field"><label for="accrual">PTO accrual</label><input id="accrual" type="text" placeholder="For example, accrued each pay period"></div>
-      <div class="field"><label for="carryover">PTO carryover</label><input id="carryover" type="text" placeholder="For example, up to 5 days"></div>
     </div>
     <span id="weekLabel">Workweek</span>
     <div class="state-picks" id="workweek" role="group" aria-labelledby="weekLabel"></div>
@@ -366,7 +437,7 @@ function ctx() {
     income: val('nyIncome'),
     counsel: val('counsel'),
     updated: val('updated'),
-    pto: val('pto'), remote: val('remote'), phones: val('phones'),
+    timeOff: readTimeOff(), remote: val('remote'), phones: val('phones'),
     vehicles: val('vehicles'), dress: val('dress'), equipment: val('equipment')
   };
 }
@@ -550,13 +621,138 @@ function whistleExtra(code) {
   if (code === 'NJ') bits.push('New Jersey\'s Conscientious Employee Protection Act may require its own notice. Confirm the current text.');
   return bits.join(' ');
 }
+function dayCount(value) {
+  if (value === '' || value == null) return null;
+  var n = Number(value);
+  if (!isFinite(n) || n < 0) return null;
+  return Math.round(n * 1000) / 1000;
+}
+function dayPhrase(n) {
+  var text = String(n);
+  if (Math.abs(n - Math.round(n)) < 0.001) text = String(Math.round(n));
+  return text + (n === 1 ? ' day' : ' days');
+}
+function readLeave(prefix) {
+  return {
+    days: val(prefix + 'Days'),
+    method: val(prefix + 'Method'),
+    rate: val(prefix + 'Rate'),
+    unit: val(prefix + 'Unit') || 'pay',
+    cap: val(prefix + 'Cap'),
+    when: val(prefix + 'When') || 'jan1',
+    wait: val(prefix + 'Wait'),
+    carry: val(prefix + 'Carry') || 'none',
+    carryDays: val(prefix + 'CarryDays'),
+    payout: val(prefix + 'Payout')
+  };
+}
+function readTimeOff() {
+  return { vacation: readLeave('vacation'), sick: readLeave('sick'), personal: readLeave('personal') };
+}
+function setLeave(prefix, src) {
+  src = src || {};
+  function put(id, value) { var el = document.getElementById(prefix + id); if (el && value != null) el.value = value; }
+  put('Days', src.days || '');
+  put('Method', src.method || '');
+  put('Rate', src.rate || '');
+  put('Unit', src.unit || 'pay');
+  put('Cap', src.cap || '');
+  put('When', src.when || 'jan1');
+  put('Wait', src.wait || '');
+  put('Carry', src.carry || 'none');
+  put('CarryDays', src.carryDays || '');
+  put('Payout', src.payout || '');
+}
+function syncLeaveVisibility() {
+  ['vacation', 'sick', 'personal'].forEach(function (prefix) {
+    var method = val(prefix + 'Method');
+    var accrual = document.getElementById(prefix + 'Accrual');
+    var front = document.getElementById(prefix + 'Front');
+    var carry = document.getElementById(prefix + 'CarryWrap');
+    if (accrual) accrual.hidden = method !== 'accrued';
+    if (front) front.hidden = method !== 'front';
+    if (carry) carry.hidden = val(prefix + 'Carry') !== 'upto';
+  });
+}
+function leaveSentence(prefix, label) {
+  var row = readLeave(prefix);
+  var n = dayCount(row.days);
+  if (n == null) return '';
+  if (n === 0) return label + ': the company does not grant separate ' + label.toLowerCase() + ' beyond what the law requires.';
+  var text = label + ': full-time employees receive ' + dayPhrase(n) + ' a year';
+  if (row.method === 'front') text += ', granted in full on ' + (row.when === 'anniversary' ? 'the hire anniversary' : 'January 1');
+  else if (row.method === 'accrued') {
+    text += ', accrued';
+    var rate = dayCount(row.rate);
+    if (rate != null && row.unit === 'hours') text += ' at 1 hour of leave per ' + rate + ' hours worked';
+    else if (rate != null && row.unit === 'month') text += ' at ' + dayPhrase(rate) + ' per month';
+    else if (rate != null) text += ' at ' + dayPhrase(rate) + ' per pay period';
+    var cap = dayCount(row.cap);
+    if (cap != null) text += ', with a yearly cap of ' + dayPhrase(cap);
+  }
+  var wait = dayCount(row.wait);
+  if (wait != null && wait > 0) text += '. It may be used after ' + dayPhrase(wait);
+  if (row.carry === 'unlimited') text += '. Unused time carries over';
+  else if (row.carry === 'upto' && dayCount(row.carryDays) != null) text += '. Up to ' + dayPhrase(dayCount(row.carryDays)) + ' may carry over';
+  else if (row.carry === 'none') text += '. Unused time does not carry over';
+  if (row.payout === 'yes') text += '. Unused time is paid when employment ends';
+  else if (row.payout === 'no') text += '. Unused time is not paid when employment ends';
+  return text + '.';
+}
+function sickRules(c) {
+  var rules = [];
+  if (hasCode(c, 'NJ')) rules.push({ code: 'NJ', hours: 40, paid: true, text: 'New Jersey requires earned sick leave of 1 hour per 30 hours worked, up to 40 hours a year.' });
+  if (hasCode(c, 'NY')) {
+    var n = c.head;
+    var hours = 40;
+    var paid = true;
+    var text = 'New York sick and safe leave is at least 1 hour per 30 hours worked, up to 40 hours a year.';
+    if (n == null) text = 'New York sick and safe leave is at least 1 hour per 30 hours worked. Enter the employee count to see whether the yearly amount is 40 or 56 hours.';
+    else if (n <= 4 && c.income === 'under') { paid = false; text = 'New York, at this size and income, requires up to 40 hours of unpaid sick leave a year.'; }
+    else if (n <= 4) text = 'New York, at 0 to 4 employees, is 40 hours a year. Choose the prior-year income band to see whether it must be paid.';
+    else if (n >= 100) { hours = 56; text = 'New York, at 100 or more employees, requires up to 56 hours of paid sick leave a year.'; }
+    else text = 'New York, at this size, requires up to 40 hours of paid sick leave a year.';
+    rules.push({ code: 'NY', hours: hours, paid: paid, text: text });
+  }
+  if (hasCode(c, 'CT')) {
+    var small = c.head != null && c.head < 11;
+    rules.push({ code: 'CT', hours: 40, paid: true, text: small
+      ? 'Connecticut paid sick leave covers 11 or more employees as of January 1, 2026, and smaller employers as of January 1, 2027. It is 1 hour per 30 hours worked, up to 40 hours, and use may begin after 120 days.'
+      : 'Connecticut paid sick leave is 1 hour per 30 hours worked, up to 40 hours a year, and use may begin after 120 days.' });
+  }
+  if (hasCode(c, 'PA') && c.philly) {
+    var cityPaid = c.head == null ? null : c.head >= 10;
+    rules.push({ code: 'PA', hours: 40, paid: cityPaid, text: 'Philadelphia sick leave is 1 hour per 40 hours worked, up to 40 hours a year' + (cityPaid === false ? ', and may be unpaid at this headcount.' : cityPaid === true ? ', and must be paid at this headcount.' : '. Enter the employee count to see whether it must be paid.') });
+  }
+  return rules;
+}
+function sickFloorText(c) {
+  var entered = dayCount(readLeave('sick').days);
+  var enteredHours = entered == null ? null : entered * 8;
+  return sickRules(c).map(function (rule) {
+    if (!rule.hours) return '';
+    var below = enteredHours == null || enteredHours + 0.001 < rule.hours;
+    if (!below) return '';
+    var who = multiState(c) ? 'Employees working in ' + placeOf(rule.code) + ' receive' : 'Employees receive';
+    var payBit = rule.paid === false ? ', which may be unpaid at this company size' : (rule.paid === true ? ' of paid sick time' : '');
+    return who + ' at least ' + rule.hours + ' hours a year' + payBit + ' where that is more than the company number. ' + rule.text;
+  }).join('\n\n');
+}
+function renderSickNote() {
+  var note = document.getElementById('sickLawNote');
+  if (!note) return;
+  var rules = sickRules(ctx());
+  note.textContent = rules.length ? rules.map(function (rule) { return rule.text; }).join(' ') : '';
+}
 function policyBits(c) {
   var remote = { onsite: 'Work is on site.', hybrid: 'Work may be hybrid, as the schedule says.', remote: 'Remote work is allowed when the role and the schedule allow it.' }[c.remote] || '[Choose where work happens.]';
   var phones = { company: 'The company provides a phone for work.', personal: 'A personal phone may be used for work.', none: 'Personal phones are not used while working.' }[c.phones] || '[Choose the phone rule.]';
   var vehicles = { company: 'The company provides vehicles for work driving.', personal: 'Approved job travel in a personal vehicle can be reimbursed. Ordinary commuting is not, unless the law or a written rule says otherwise.', none: 'This role does not include driving for work.' }[c.vehicles] || '[Choose the vehicle rule.]';
   var dress = { casual: 'Dress is business casual, neat and appropriate for the work.', uniform: 'Wear the company uniform.', ppe: 'Wear the job-site clothes and protective gear the work requires.' }[c.dress] || '[Choose the dress standard.]';
   var equipment = { company: 'The company provides the tools and equipment for the job.', mixed: 'The company provides some tools. The employee brings the rest, as the role note says.' }[c.equipment] || '[Choose who provides equipment.]';
-  var pto = { '5': 'Full-time employees receive 5 paid vacation days a year after the introductory period, unless the law requires earlier use of protected leave.', '10': 'Full-time employees receive 10 paid vacation days a year after the introductory period, unless the law requires earlier use of protected leave.', '15': 'Full-time employees receive 15 paid vacation days a year after the introductory period, unless the law requires earlier use of protected leave.', none: 'The company does not provide discretionary vacation beyond leave the law requires.' }[c.pto] || '[Choose the paid time off amount.]';
+  var vacation = leaveSentence('vacation', 'Vacation');
+  var personal = leaveSentence('personal', 'Personal days');
+  var pto = [vacation || '[Enter vacation days.]', personal].filter(Boolean).join(' ');
   return { remote: remote, phones: phones, vehicles: vehicles, dress: dress, equipment: equipment, pto: pto };
 }
 
@@ -621,7 +817,7 @@ function clauses() {
     { id: 'introperiod', n: '24', title: 'Introductory period', tags: ['Policy', 'State'], text:
       'The company uses a 90-day introductory period so you and the company can see how the work is going. You will get training, feedback, and the check-ins in the 30/60/90 plan. Finishing the period does not change at-will employment and is not a promise that employment will continue. The period does not delay sick, safe, family, disability, voting, jury, military, or other protected leave beyond any wait the statute itself allows. The company will not say that employees are unpaid for every absence in the first 90 days.' },
     { id: 'pto', n: '27', title: 'Vacation or paid time off', tags: ['Policy', 'State'], text:
-      b.pto + ' Say clearly, in the sentence you add here, whether unused vacation is paid when employment ends. Already-earned vacation can be wages under state law, depending on the policy wording. Do not use vacation rules to block sick leave the law requires.' + (multiState(c) ? '\n\n' + joinStateTexts(c, 'Unused vacation and final wages follow the state where the employee works.', function (code) { return payStateOne(code, c); }) : '') },
+      b.pto + ' Already-earned vacation can be wages under state law. Do not use vacation rules to block sick leave the law requires.' + (multiState(c) ? '\n\n' + joinStateTexts(c, 'Unused vacation and final wages follow the state where the employee works.', function (code) { return payStateOne(code, c); }) : '') },
     { id: 'pfl', n: '28', title: 'Paid family leave and disability', tags: ['State'], counsel: hasCode(c, 'CT') || hasCode(c, 'NJ'), text: leavePrograms(c) },
     { id: 'fmla', n: '29', title: 'Federal family and medical leave', tags: ['Standard'], text: fmla(c) },
     { id: 'personal', n: '30', title: 'Personal leave', tags: ['Policy'], custom: true, text: 'State whether unpaid personal leave is available, how long it can last, and who approves it. Personal leave is not a substitute for leave the law requires.' },
@@ -636,7 +832,7 @@ function clauses() {
     { id: 'workers', n: '37', title: 'Workers\' compensation', tags: ['Standard', 'State'], text:
       'If you are hurt at work or have a work-related illness, tell your supervisor as soon as you can and get appropriate care. The company provides workers\' compensation coverage as the work state requires. Posting and reporting rules vary by state. The company will not retaliate for reporting an injury or filing a claim.' },
     { id: 'separation', n: '38', title: 'Separation', tags: ['Standard', 'State', 'Policy'], text:
-      'Employment may end by resignation, layoff, or termination. Please give written notice when you can. Where at-will applies, that rule still applies. Return company property, including keys, devices, files, and access, on or before the last day. Final wages are paid on the schedule in the Pay section. ' + (c.pto === 'none' ? 'There is no discretionary vacation payout beyond what the law requires.' : 'State whether unused vacation is paid at separation.') + ' The company will not deduct the cost of unreturned property from wages unless the law allows it and the deduction is properly authorized.' + (multiState(c) ? '\n\n' + joinStateTexts(c, 'Final pay at separation follows the state where the employee worked.', function (code) { return payStateOne(code, c); }) : '') },
+      'Employment may end by resignation, layoff, or termination. Please give written notice when you can. Where at-will applies, that rule still applies. Return company property, including keys, devices, files, and access, on or before the last day. Final wages are paid on the schedule in the Pay section. ' + (dayCount(readLeave('vacation').days) === 0 ? 'There is no discretionary vacation payout beyond what the law requires.' : (readLeave('vacation').payout === 'yes' ? 'Unused vacation is paid at separation.' : readLeave('vacation').payout === 'no' ? 'Unused vacation is not paid at separation.' : 'Say whether unused vacation is paid at separation.')) + (readLeave('sick').payout === 'yes' ? ' Unused sick time is paid at separation.' : readLeave('sick').payout === 'no' ? ' Unused sick time is not paid at separation.' : '') + ' The company will not deduct the cost of unreturned property from wages unless the law allows it and the deduction is properly authorized.' + (multiState(c) ? '\n\n' + joinStateTexts(c, 'Final pay at separation follows the state where the employee worked.', function (code) { return payStateOne(code, c); }) : '') },
     { id: 'cannabis', n: '39', title: 'Drugs, alcohol, and cannabis', tags: ['State', 'Policy'], counsel: !(statesOf(c).length === 1 && statesOf(c)[0] === 'NY'), text: cannabis(c) },
     { id: 'offduty', n: '40', title: 'Lawful off-duty conduct', tags: ['State'], counsel: !(statesOf(c).length === 1 && statesOf(c)[0] === 'NY'), text:
       (multiState(c) ? joinStateTexts(c, 'The company will not discriminate for lawful off-duty conduct except as the statute allows.', offdutyExtra) : (offdutyExtra(statesOf(c)[0] || '') + ' The company will not discriminate for lawful off-duty conduct except as the statute allows.')) },
@@ -678,7 +874,8 @@ function renderClauses() {
   var c = ctx();
   var host = document.getElementById('clauses');
   host.innerHTML = '';
-  var sick = { id: 'sick', n: '26', title: 'Sick and safe leave', tags: ['State'], counsel: !statesOf(c).length || hasCode(c, 'OTHER') || (hasCode(c, 'NY') && c.nyc), text: sickBlock(c) };
+  var sickPolicy = [leaveSentence('sick', 'Sick days') || 'Enter the company sick days. State minimums still apply where a law requires them.', sickFloorText(c), sickBlock(c)].filter(Boolean).join('\n\n');
+  var sick = { id: 'sick', n: '26', title: 'Sick and safe leave', tags: ['State'], counsel: !statesOf(c).length || hasCode(c, 'OTHER') || (hasCode(c, 'NY') && c.nyc), text: sickPolicy };
   var list = clauses();
   list.splice(24, 0, sick);
   list.forEach(function (clause) {
@@ -853,7 +1050,7 @@ function renderTodo() {
   need(!!c.state, 'States where people work');
   need(c.head != null, 'Employee count');
   need(!(hasCode(c, 'NY') && c.head != null && c.head <= 4) || !!c.income, 'New York income band for a very small employer');
-  need(!!c.pto && !!c.remote && !!c.phones && !!c.vehicles && !!c.dress && !!c.equipment, 'Company choices: time off, location, phones, vehicles, dress, equipment');
+  need(dayCount(readLeave('vacation').days) != null && !!c.remote && !!c.phones && !!c.vehicles && !!c.dress && !!c.equipment, 'Company choices: vacation days, location, phones, vehicles, dress, equipment');
   need(chosenHolidays().length > 0, 'At least one holiday selected');
   need(!!val('counsel') && !/not yet/i.test(val('counsel')), 'Counsel review, with a name');
   need(edits.overview && edits.overview.trim() && edits.overview.indexOf('Write a short') !== 0, 'Company overview written in your words');
@@ -885,6 +1082,8 @@ function syncVisibility() {
   document.getElementById('nycLine').hidden = !hasCode(c, 'NY');
   document.getElementById('phillyLine').hidden = !hasCode(c, 'PA');
   document.getElementById('incomeWrap').hidden = !(hasCode(c, 'NY') && c.head != null && c.head <= 4);
+  syncLeaveVisibility();
+  renderSickNote();
 }
 function readDoc() {
   var states = selectedStates();
@@ -894,9 +1093,11 @@ function readDoc() {
     states: states, state: states[0] || '', nyc: on('nyc') && states.indexOf('NY') >= 0, philly: on('philly') && states.indexOf('PA') >= 0,
     headcount: val('headcount'), nyIncome: val('nyIncome'),
     updated: val('updated'), counsel: val('counsel'),
-    pto: val('pto'), remote: val('remote'), phones: val('phones'), vehicles: val('vehicles'), dress: val('dress'), equipment: val('equipment'),
+    timeOff: readTimeOff(),
+    pto: (function () { var days = readLeave('vacation').days; if (days === '') return ''; return dayCount(days) === 0 ? 'none' : String(dayCount(days)); })(),
+    remote: val('remote'), phones: val('phones'), vehicles: val('vehicles'), dress: val('dress'), equipment: val('equipment'),
     holidays: chosenHolidays(), holidayIds: ids, holidayPay: holidayPay, holidayClosed: holidayClosed,
-    customHolidays: customHolidays, accrual: val('accrual'), carryover: val('carryover'),
+    customHolidays: customHolidays,
     workdays: Object.keys(workOn).filter(function (day) { return workOn[day]; }).map(Number),
     shortFriday: on('shortFriday'), blackouts: blackouts, shutdowns: shutdowns, floatingDays: floatingDays,
     calendarYear: val('calYear'), edits: edits
@@ -914,7 +1115,7 @@ function idsFromSavedHolidays(data) {
 }
 function applyDoc(data) {
   if (!data) return;
-  ['shortName','hrContact','altContact','officer','headcount','nyIncome','updated','counsel','pto','remote','phones','vehicles','dress','equipment','accrual','carryover','calYear'].forEach(function (id) {
+  ['shortName','hrContact','altContact','officer','headcount','nyIncome','updated','counsel','remote','phones','vehicles','dress','equipment','calYear'].forEach(function (id) {
     var key = { hrContact: 'hr', altContact: 'alt', officer: 'officer', headcount: 'headcount', calYear: 'calendarYear' }[id] || id;
     if (data[key] != null && document.getElementById(id)) document.getElementById(id).value = data[key];
   });
@@ -940,6 +1141,7 @@ function applyDoc(data) {
   }
   document.getElementById('shortFriday').checked = !!data.shortFriday;
   edits = data.edits || {};
+  applyTimeOff(data);
   syncVisibility();
   renderHolidays();
   renderClauses();
@@ -1161,12 +1363,38 @@ function calendarYear() {
   var year = Number(val('calYear'));
   return year >= 2000 && year <= 2100 ? year : defaultCalendarYear();
 }
+function applyTimeOff(data) {
+  var time = data && data.timeOff;
+  if (!time) {
+    var days = '';
+    if (data && data.pto === 'none') days = '0';
+    else if (data && data.pto != null && String(data.pto).trim() !== '' && dayCount(data.pto) != null) days = String(dayCount(data.pto));
+    time = { vacation: { days: days, carry: 'none' }, sick: {}, personal: {} };
+    if (data && data.accrual) time.vacation.method = 'accrued';
+    if (data && data.carryover) {
+      if (/unlimited/i.test(data.carryover)) time.vacation.carry = 'unlimited';
+      else {
+        var match = String(data.carryover).match(/(\d+(?:\.\d+)?)/);
+        if (match) { time.vacation.carry = 'upto'; time.vacation.carryDays = match[1]; }
+      }
+    }
+  }
+  setLeave('vacation', time.vacation);
+  setLeave('sick', time.sick);
+  setLeave('personal', time.personal);
+}
 function ptoLines(c) {
   var lines = [];
-  var days = { '5': 'Full-time employees receive 5 paid vacation days a year.', '10': 'Full-time employees receive 10 paid vacation days a year.', '15': 'Full-time employees receive 15 paid vacation days a year.', none: 'The company does not provide discretionary vacation beyond leave the law requires.' }[c.pto];
-  if (days) lines.push(days);
-  if (val('accrual')) lines.push('Accrual: ' + val('accrual'));
-  if (val('carryover')) lines.push('Carryover: ' + val('carryover'));
+  ['vacation', 'Vacation', 'sick', 'Sick days', 'personal', 'Personal days'].forEach(function (item, index, list) {
+    if (index % 2) return;
+    var sentence = leaveSentence(list[index], list[index + 1]);
+    if (sentence) lines.push(sentence);
+  });
+  sickRules(c).forEach(function (rule) {
+    if (!rule.hours) return;
+    var entered = dayCount(readLeave('sick').days);
+    if (entered == null || entered * 8 + 0.001 < rule.hours) lines.push(placeOf(rule.code) + ' sick time is at least ' + rule.hours + ' hours a year.');
+  });
   if (on('shortFriday')) lines.push('Fridays are short days.');
   blackouts.forEach(function (row) {
     if (row.start) lines.push('Blackout: ' + row.start + (row.end ? ' to ' + row.end : '') + (row.note ? ' (' + row.note + ')' : ''));
@@ -1345,10 +1573,12 @@ function printDoc() {
   });
 }
 document.getElementById('legalNote').textContent = LEGAL;
-['shortName','hrContact','altContact','officer','headcount','nyIncome','updated','counsel','pto','remote','phones','vehicles','dress','equipment','accrual','carryover'].forEach(function (id) {
+['shortName','hrContact','altContact','officer','headcount','nyIncome','updated','counsel','remote','phones','vehicles','dress','equipment'].forEach(function (id) {
   document.getElementById(id).addEventListener('input', function () { syncVisibility(); renderClauses(); renderTodo(); });
   document.getElementById(id).addEventListener('change', function () { syncVisibility(); renderClauses(); renderTodo(); });
 });
+document.getElementById('timeOff').addEventListener('input', function () { syncVisibility(); renderClauses(); renderTodo(); });
+document.getElementById('timeOff').addEventListener('change', function () { syncVisibility(); renderClauses(); renderTodo(); });
 document.getElementById('statePicks').addEventListener('change', function () {
   if (!document.getElementById('st-NY').checked) document.getElementById('nyc').checked = false;
   if (!document.getElementById('st-PA').checked) document.getElementById('philly').checked = false;
