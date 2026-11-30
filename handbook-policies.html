@@ -56,19 +56,19 @@
   .cal-head .sub { margin: 4px 0 0; font-size: 12px; color: #6B6560; }
   .cal-head .sum { margin: 6px 0 0; font-size: 12px; font-weight: 600; }
   .cal-table { width: 100%; border-collapse: collapse; font-size: 11.5px; table-layout: fixed; }
-  .cal-table th, .cal-table td { text-align: left; padding: 5px 8px; border-bottom: 1px solid #E4E4E4; vertical-align: middle; }
+  .cal-table th, .cal-table td { text-align: left; padding: 4px 6px; border-bottom: 1px solid #E4E4E4; vertical-align: middle; }
   .cal-table th { font-size: 9px; letter-spacing: 0.05em; text-transform: uppercase; color: #6B6560; font-weight: 600; background: #F4F1EB; border-bottom: 1px solid #292D30; }
   .cal-table tbody tr:nth-child(even) td { background: #FAF8F5; }
-  .cal-table .c-date { width: 14%; }
-  .cal-table .c-day { width: 24%; }
-  .cal-table .c-type { width: 14%; }
-  .cal-table .c-pay { width: 17%; }
-  .cal-table .c-closed { width: 9%; }
-  .cal-table td:nth-child(1), .cal-table td:nth-child(2), .cal-table td:nth-child(5), .cal-table td:nth-child(6) { white-space: nowrap; }
-  .cal-badge { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
-  .cal-badge i { width: 7px; height: 7px; border-radius: 50%; background: #292D30; flex: none; box-sizing: border-box; }
-  .cal-badge.jewish i { background: transparent; border: 1.5px solid #292D30; }
-  .cal-badge.company i { border-radius: 1px; }
+  .cal-table .c-date { width: 13%; }
+  .cal-table .c-day { width: 22%; }
+  .cal-table .c-type { width: 12%; }
+  .cal-table .c-pay { width: 16%; }
+  .cal-table .c-closed { width: 20%; }
+  .cal-table td:nth-child(1), .cal-table td:nth-child(2), .cal-table td:nth-child(5) { white-space: nowrap; }
+  .cal-badge, .cal-office { display: inline-flex; align-items: center; gap: 6px; }
+  .cal-badge i, .cal-office i { width: 7px; height: 7px; border-radius: 50%; border: 1.5px solid #292D30; background: #292D30; flex: none; box-sizing: border-box; }
+  .cal-badge.jewish i, .cal-office.open i { background: transparent; }
+  .cal-badge.company i, .cal-office.may i { border-radius: 1px; background: transparent; }
   .cal-pto { margin-top: 14px; border: 1px solid #E4E4E4; padding: 10px 12px; }
   .cal-pto h3 { font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: #6B6560; margin: 0 0 6px; }
   .cal-pto p { margin: 0 0 3px; font-size: 12px; }
@@ -126,7 +126,7 @@
     .sc-bar, .sc-sub, .sc-brand, main, .flag, .tags, .tag { display: none !important; }
     #printMount { display: block !important; max-width: none; margin: 0; padding: 0; font-family: 'DM Sans', Arial, sans-serif; color: #292D30; font-size: 11pt; line-height: 1.45; }
     .cal-sheet { max-width: none; margin: 0; padding: 0; box-shadow: none; }
-    .cal-sheet, .cal-table th, .cal-table td, .cal-badge i { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .cal-sheet, .cal-table th, .cal-table td, .cal-badge i, .cal-office i { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   }
 </style>
 </head>
@@ -257,7 +257,10 @@
 
   <div class="card">
     <h2>Holidays</h2>
-    <p class="hint">Check the days the company observes. Set whether each one is paid and whether the office is closed. The company calendar uses this list.</p>
+    <p class="hint">Check the days the company observes. For each day, set pay and whether the office is closed. The company calendar uses this list.</p>
+    <label class="checkline"><input type="checkbox" id="equalHolidays" checked> Every employee gets the same number of paid holidays</label>
+    <p class="hint" id="equalCount"></p>
+    <div id="scheduleList"></div>
     <h3 style="font-size:15px;margin:8px 0">Federal and company U.S. holidays</h3>
     <div id="usHolidays"></div>
     <h3 style="font-size:15px;margin:14px 0 8px">Jewish holidays</h3>
@@ -271,6 +274,8 @@
       <input id="customDay" type="number" min="1" max="31" placeholder="Day" aria-label="Custom holiday day">
       <button type="button" class="btn secondary" id="addCustom">Add a company holiday</button>
     </div>
+    <h3 style="font-size:15px;margin:16px 0 8px">Holiday policy</h3>
+    <div class="note" id="holidayPolicy"></div>
   </div>
 
   <div class="card" id="calendarCard">
@@ -330,19 +335,19 @@ var HOLIDAYS = [
   { id:'xmas-eve', name:'Christmas Eve', group:'us', type:'Federal', rule:'fixed', month:12, day:24, observe:true },
   { id:'xmas', name:'Christmas Day', group:'us', type:'Federal', rule:'fixed', month:12, day:25, observe:true },
   { id:'nye', name:"New Year's Eve", group:'us', type:'Federal', rule:'fixed', month:12, day:31, observe:true },
-  { id:'rh', name:'Rosh Hashanah', group:'jewish', type:'Jewish', hebrew:[['Tishri',1],['Tishri',2]] },
+  { id:'rh', name:'Rosh Hashanah', group:'jewish', type:'Jewish', defaultOffice:'may-work', hebrew:[['Tishri',1],['Tishri',2]] },
   { id:'yk-eve', name:'Yom Kippur Eve', group:'jewish', type:'Jewish', erev:true, hebrew:[['Tishri',9]] },
-  { id:'yk', name:'Yom Kippur', group:'jewish', type:'Jewish', hebrew:[['Tishri',10]] },
-  { id:'sukkot', name:'Sukkot (first days)', group:'jewish', type:'Jewish', hebrew:[['Tishri',15],['Tishri',16]] },
+  { id:'yk', name:'Yom Kippur', group:'jewish', type:'Jewish', defaultOffice:'may-work', hebrew:[['Tishri',10]] },
+  { id:'sukkot', name:'Sukkot (first days)', group:'jewish', type:'Jewish', defaultOffice:'may-work', hebrew:[['Tishri',15],['Tishri',16]] },
   { id:'sukkot-chol', name:'Sukkot (Chol Hamoed)', group:'jewish', type:'Jewish', hebrew:[['Tishri',17],['Tishri',18],['Tishri',19],['Tishri',20]] },
   { id:'hoshana', name:'Hoshana Rabbah', group:'jewish', type:'Jewish', hebrew:[['Tishri',21]] },
-  { id:'shemini', name:'Shemini Atzeret', group:'jewish', type:'Jewish', hebrew:[['Tishri',22]] },
-  { id:'simchat', name:'Simchat Torah', group:'jewish', type:'Jewish', hebrew:[['Tishri',23]] },
+  { id:'shemini', name:'Shemini Atzeret', group:'jewish', type:'Jewish', defaultOffice:'may-work', hebrew:[['Tishri',22]] },
+  { id:'simchat', name:'Simchat Torah', group:'jewish', type:'Jewish', defaultOffice:'may-work', hebrew:[['Tishri',23]] },
   { id:'pesach-eve', name:'Passover Eve', group:'jewish', type:'Jewish', erev:true, hebrew:[['Nisan',14]] },
-  { id:'pesach1', name:'Passover (first 2 days)', group:'jewish', type:'Jewish', hebrew:[['Nisan',15],['Nisan',16]] },
+  { id:'pesach1', name:'Passover (first 2 days)', group:'jewish', type:'Jewish', defaultOffice:'may-work', hebrew:[['Nisan',15],['Nisan',16]] },
   { id:'pesach-chol', name:'Passover (Chol Hamoed)', group:'jewish', type:'Jewish', hebrew:[['Nisan',17],['Nisan',18],['Nisan',19],['Nisan',20]] },
-  { id:'pesach2', name:'Passover (last 2 days)', group:'jewish', type:'Jewish', hebrew:[['Nisan',21],['Nisan',22]] },
-  { id:'shavuot', name:'Shavuot', group:'jewish', type:'Jewish', hebrew:[['Sivan',6],['Sivan',7]] },
+  { id:'pesach2', name:'Passover (last 2 days)', group:'jewish', type:'Jewish', defaultOffice:'may-work', hebrew:[['Nisan',21],['Nisan',22]] },
+  { id:'shavuot', name:'Shavuot', group:'jewish', type:'Jewish', defaultOffice:'may-work', hebrew:[['Sivan',6],['Sivan',7]] },
   { id:'purim', name:'Purim', group:'jewish', type:'Jewish', rule:'purim' },
   { id:'tisha', name:"Tisha B'Av", group:'jewish', type:'Jewish', rule:'tisha' }
 ];
@@ -359,6 +364,8 @@ var edits = {};
 var holidayOn = {};
 var holidayPay = {};
 var holidayClosed = {};
+var holidaySchedules = {};
+var companyApi = null;
 var customHolidays = [];
 var blackouts = [];
 var shutdowns = [];
@@ -939,6 +946,132 @@ function renderHolidays() {
   renderCustomHolidays();
   renderDateLists();
   renderWorkweek();
+  refreshHolidayCopy();
+}
+function holidayDef(id) {
+  for (var i = 0; i < HOLIDAYS.length; i++) if (HOLIDAYS[i].id === id) return HOLIDAYS[i];
+  return null;
+}
+function officeOf(id, def) {
+  def = def || holidayDef(id);
+  var raw = holidayClosed[id];
+  if (raw === false || raw === 'no' || raw === 'open') return 'open';
+  if (raw === 'may-work') return 'may-work';
+  if (raw === true || raw === 'yes' || raw === 'closed') return 'closed';
+  if (def && def.defaultOffice === 'may-work') return 'may-work';
+  return 'closed';
+}
+function officeLabel(code) {
+  if (code === 'open') return 'Open';
+  if (code === 'may-work') return 'Closed, may work';
+  return 'Office closed';
+}
+function officePhrase(code) {
+  if (code === 'open') return 'Open';
+  if (code === 'may-work') return 'Office closed, non-observing staff may work';
+  return 'Office closed';
+}
+function savedOffice() {
+  var out = {};
+  HOLIDAYS.forEach(function (def) {
+    if (holidayOn[def.id] || holidayClosed[def.id] != null) out[def.id] = officeOf(def.id, def);
+  });
+  customHolidays.forEach(function (item) {
+    if (holidayOn[item.id] || holidayClosed[item.id] != null) out[item.id] = officeOf(item.id, null);
+  });
+  return out;
+}
+function holidayBalance(year) {
+  var index = hebrewIndex(year);
+  var shared = 0;
+  var jewishOnly = 0;
+  function add(def) {
+    if (!holidayOn[def.id]) return;
+    if ((holidayPay[def.id] || 'paid-off') === 'unpaid-off') return;
+    var count = closureFor(def, year, index).length;
+    if (!count) return;
+    var office = officeOf(def.id, def);
+    if (office === 'open') return;
+    if ((def.group === 'jewish' || def.type === 'Jewish') && office === 'may-work') jewishOnly += count;
+    else shared += count;
+  }
+  HOLIDAYS.forEach(add);
+  customHolidays.forEach(function (item) {
+    add({ id: item.id, name: item.name, type: 'Company', group: 'us', rule: 'fixed', month: Number(item.month), day: Number(item.day), observe: true });
+  });
+  return { target: shared + jewishOnly, shared: shared, jewishOnly: jewishOnly, standardFloat: jewishOnly, jewishFloat: 0 };
+}
+function holidayPolicyText() {
+  var parts = [];
+  parts.push('Each employee chooses a holiday schedule: the Jewish holiday schedule or the standard schedule. Any employee may choose either schedule. The company does not ask about or record religion. The choice is only which set of paid holidays the employee uses.');
+  if (on('equalHolidays')) {
+    var bal = holidayBalance(calendarYear());
+    if (bal.target) parts.push('Every employee gets the same number of paid holidays. For ' + calendarYear() + ' that number is ' + bal.target + '. Shared holidays, when the office is closed, count for both schedules. Jewish holidays on which non-observing staff may work count for the Jewish holiday schedule. Employees on the standard schedule receive ' + bal.standardFloat + ' floating holidays so the counts match.');
+    else parts.push('Every employee gets the same number of paid holidays. Shared holidays, when the office is closed, count for both schedules. Jewish holidays on which non-observing staff may work count for the Jewish holiday schedule. Employees on the standard schedule receive floating holidays so the counts match.');
+  }
+  parts.push('On a day the office is closed, the office is closed and the day is paid for every employee. No one loses pay because the office is closed.');
+  parts.push('On a day marked office closed, non-observing staff may work, the office is closed for in-person work. Employees who are observing that holiday take a paid holiday. Employees who are not observing may work remotely or in the field and are paid as usual.');
+  return parts.join('\n\n');
+}
+function renderHolidayPolicy() {
+  var host = document.getElementById('holidayPolicy');
+  if (host) host.innerHTML = paras(holidayPolicyText());
+}
+function renderEqualCount() {
+  var el = document.getElementById('equalCount');
+  if (!el) return;
+  if (!on('equalHolidays')) { el.textContent = ''; return; }
+  var bal = holidayBalance(calendarYear());
+  el.textContent = bal.target
+    ? 'Every employee gets ' + bal.target + ' paid holidays. The standard schedule includes ' + bal.standardFloat + ' floating holidays.'
+    : 'Select paid holidays to see the count.';
+}
+function renderSchedules() {
+  var host = document.getElementById('scheduleList');
+  if (!host) return;
+  host.innerHTML = '';
+  if (!on('equalHolidays')) return;
+  var roster = [];
+  try { roster = (companyApi && companyApi.get().roster) || []; } catch (err) { roster = []; }
+  roster = roster.filter(function (person) { return person && person.name; });
+  if (!roster.length) return;
+  var title = document.createElement('h3');
+  title.textContent = 'Holiday schedule';
+  title.style.fontSize = '15px';
+  title.style.margin = '12px 0 6px';
+  host.appendChild(title);
+  var hint = document.createElement('p');
+  hint.className = 'hint';
+  hint.textContent = 'Optional. Each person can use the Jewish holiday schedule or the standard schedule. This is a schedule choice. It is not a record of religion.';
+  host.appendChild(hint);
+  roster.forEach(function (person) {
+    var field = document.createElement('div');
+    field.className = 'field';
+    var label = document.createElement('label');
+    label.textContent = person.name + (person.role ? ', ' + person.role : '');
+    var sel = document.createElement('select');
+    sel.setAttribute('aria-label', person.name + ' holiday schedule');
+    [['', 'Not set'], ['jewish', 'Jewish holiday schedule'], ['standard', 'Standard schedule']].forEach(function (opt) {
+      var option = document.createElement('option');
+      option.value = opt[0];
+      option.textContent = opt[1];
+      sel.appendChild(option);
+    });
+    sel.value = holidaySchedules[person.id] === 'jewish' || holidaySchedules[person.id] === 'standard' ? holidaySchedules[person.id] : '';
+    sel.addEventListener('change', function () {
+      if (sel.value) holidaySchedules[person.id] = sel.value;
+      else delete holidaySchedules[person.id];
+    });
+    field.appendChild(label);
+    field.appendChild(sel);
+    host.appendChild(field);
+  });
+}
+function refreshHolidayCopy() {
+  renderEqualCount();
+  renderHolidayPolicy();
+  renderSchedules();
+  renderTodo();
 }
 function holidayControl(id, name, custom) {
   var row = document.createElement('div');
@@ -946,7 +1079,7 @@ function holidayControl(id, name, custom) {
   var box = document.createElement('input');
   box.type = 'checkbox';
   box.checked = !!holidayOn[id];
-  box.addEventListener('change', function () { holidayOn[id] = box.checked; renderTodo(); });
+  box.addEventListener('change', function () { holidayOn[id] = box.checked; refreshHolidayCopy(); });
   var title = document.createElement('span');
   title.textContent = name;
   title.style.minWidth = '220px';
@@ -959,17 +1092,17 @@ function holidayControl(id, name, custom) {
     pay.appendChild(o);
   });
   pay.value = holidayPay[id] || 'paid-off';
-  pay.addEventListener('change', function () { holidayPay[id] = pay.value; });
+  pay.addEventListener('change', function () { holidayPay[id] = pay.value; refreshHolidayCopy(); });
   var closed = document.createElement('select');
-  closed.setAttribute('aria-label', name + ' office closed');
-  [['yes','Office closed: Yes'],['no','Office closed: No']].forEach(function (opt) {
+  closed.setAttribute('aria-label', name + ' office status');
+  [['closed','Office closed'],['open','Open'],['may-work','Office closed, non-observing staff may work']].forEach(function (opt) {
     var o = document.createElement('option');
     o.value = opt[0];
     o.textContent = opt[1];
     closed.appendChild(o);
   });
-  closed.value = holidayClosed[id] === false ? 'no' : 'yes';
-  closed.addEventListener('change', function () { holidayClosed[id] = closed.value === 'yes'; });
+  closed.value = officeOf(id, holidayDef(id));
+  closed.addEventListener('change', function () { holidayClosed[id] = closed.value; refreshHolidayCopy(); });
   row.appendChild(box);
   row.appendChild(title);
   row.appendChild(pay);
@@ -1002,7 +1135,7 @@ function renderWorkweek() {
     var box = document.createElement('input');
     box.type = 'checkbox';
     box.checked = !!workOn[index];
-    box.addEventListener('change', function () { workOn[index] = box.checked; });
+    box.addEventListener('change', function () { workOn[index] = box.checked; refreshHolidayCopy(); });
     label.appendChild(box);
     label.appendChild(document.createTextNode(name.slice(0, 3)));
     host.appendChild(label);
@@ -1096,7 +1229,8 @@ function readDoc() {
     timeOff: readTimeOff(),
     pto: (function () { var days = readLeave('vacation').days; if (days === '') return ''; return dayCount(days) === 0 ? 'none' : String(dayCount(days)); })(),
     remote: val('remote'), phones: val('phones'), vehicles: val('vehicles'), dress: val('dress'), equipment: val('equipment'),
-    holidays: chosenHolidays(), holidayIds: ids, holidayPay: holidayPay, holidayClosed: holidayClosed,
+    holidays: chosenHolidays(), holidayIds: ids, holidayPay: holidayPay, holidayClosed: savedOffice(),
+    equalHolidays: on('equalHolidays'), holidaySchedules: holidaySchedules,
     customHolidays: customHolidays,
     workdays: Object.keys(workOn).filter(function (day) { return workOn[day]; }).map(Number),
     shortFriday: on('shortFriday'), blackouts: blackouts, shutdowns: shutdowns, floatingDays: floatingDays,
@@ -1131,6 +1265,8 @@ function applyDoc(data) {
   idsFromSavedHolidays(data).forEach(function (id) { holidayOn[id] = true; });
   holidayPay = data.holidayPay || {};
   holidayClosed = data.holidayClosed || {};
+  holidaySchedules = data.holidaySchedules && typeof data.holidaySchedules === 'object' ? Object.assign({}, data.holidaySchedules) : {};
+  document.getElementById('equalHolidays').checked = data.equalHolidays == null ? false : !!data.equalHolidays;
   customHolidays = Array.isArray(data.customHolidays) ? data.customHolidays.slice() : [];
   blackouts = Array.isArray(data.blackouts) ? data.blackouts.map(function (row) { return Object.assign({}, row); }) : [];
   shutdowns = Array.isArray(data.shutdowns) ? data.shutdowns.map(function (row) { return Object.assign({}, row); }) : [];
@@ -1320,10 +1456,11 @@ function calendarRows(year) {
         return closures.some(function (row) { return row.shown.getTime() === date.getTime() && row.observed; });
       });
       var name = def.name + (observed ? ' (observed)' : '') + (def.erev ? ' (erev)' : '');
+      var office = officeOf(def.id, def);
       rows.push({
         start: group[0], dates: group, date: fmtSpan(group), day: fmtDays(group), name: name,
         type: def.type, pay: payLabel(holidayPay[def.id] || 'paid-off'),
-        closed: holidayClosed[def.id] === false ? 'No' : 'Yes', id: def.id
+        office: office, closed: officeLabel(office), officePhrase: officePhrase(office), id: def.id
       });
     });
   }
@@ -1341,14 +1478,14 @@ function calendarRows(year) {
       if (date.getUTCFullYear() === year && isWorkday(date)) dates.push(date);
     }
     groupDates(dates).forEach(function (group) {
-      rows.push({ start: group[0], dates: group, date: fmtSpan(group), day: fmtDays(group), name: row.name || 'Company shutdown', type: 'Company', pay: 'Paid (no work)', closed: 'Yes', id: 'shutdown-' + index });
+      rows.push({ start: group[0], dates: group, date: fmtSpan(group), day: fmtDays(group), name: row.name || 'Company shutdown', type: 'Company', pay: 'Paid (no work)', office: 'closed', closed: officeLabel('closed'), officePhrase: officePhrase('closed'), id: 'shutdown-' + index });
     });
   });
   floatingDays.forEach(function (row, index) {
     if (!row.date) return;
     var date = new Date(row.date + 'T00:00:00Z');
     if (date.getUTCFullYear() !== year || !isWorkday(date)) return;
-    rows.push({ start: date, dates: [date], date: fmtDate(date), day: WEEKDAYS[date.getUTCDay()], name: row.name || 'Floating day', type: 'Company', pay: 'Paid (no work)', closed: 'Yes', id: 'float-' + index });
+    rows.push({ start: date, dates: [date], date: fmtDate(date), day: WEEKDAYS[date.getUTCDay()], name: row.name || 'Floating day', type: 'Company', pay: 'Paid (no work)', office: 'closed', closed: officeLabel('closed'), officePhrase: officePhrase('closed'), id: 'float-' + index });
   });
   rows.sort(function (a, b) { return a.start - b.start; });
   return rows;
@@ -1402,10 +1539,17 @@ function ptoLines(c) {
   floatingDays.forEach(function (row) {
     if (row.date || row.name) lines.push('Floating day: ' + (row.name || 'Floating day') + (row.date ? ', ' + row.date : ''));
   });
+  if (on('equalHolidays')) {
+    var bal = holidayBalance(calendarYear());
+    if (bal.target) {
+      lines.push('Every employee gets ' + bal.target + ' paid holidays.');
+      lines.push('Standard schedule: ' + bal.standardFloat + ' floating holidays, so the totals match.');
+    }
+  }
   return lines;
 }
 function calendarSummary(rows) {
-  var closures = rows.filter(function (row) { return row.closed === 'Yes'; }).length;
+  var closures = rows.filter(function (row) { return row.office !== 'open'; }).length;
   var paid = 0;
   rows.forEach(function (row) { if (String(row.pay).indexOf('Paid') === 0) paid += row.dates.length; });
   return closures + (closures === 1 ? ' closure' : ' closures') + ', ' + paid + (paid === 1 ? ' paid day' : ' paid days');
@@ -1414,10 +1558,14 @@ function typeBadge(type) {
   var kind = type === 'Jewish' ? 'jewish' : (type === 'Company' ? 'company' : 'federal');
   return '<span class="cal-badge ' + kind + '"><i></i>' + esc(type) + '</span>';
 }
+function officeBadge(code) {
+  var kind = code === 'may-work' ? 'may' : (code === 'open' ? 'open' : 'closed');
+  return '<span class="cal-office ' + kind + '"><i></i>' + esc(officeLabel(code)) + '</span>';
+}
 function calendarTableHtml(rows) {
   var html = '<table class="cal-table"><colgroup><col class="c-date"><col class="c-day"><col><col class="c-type"><col class="c-pay"><col class="c-closed"></colgroup><thead><tr><th>Date</th><th>Day</th><th>Holiday</th><th>Type</th><th>Paid / Not Paid</th><th>Office Closed</th></tr></thead><tbody>';
   rows.forEach(function (row) {
-    html += '<tr><td>' + esc(row.date) + '</td><td>' + esc(row.day) + '</td><td>' + esc(row.name) + '</td><td>' + typeBadge(row.type) + '</td><td>' + esc(row.pay) + '</td><td>' + esc(row.closed) + '</td></tr>';
+    html += '<tr><td>' + esc(row.date) + '</td><td>' + esc(row.day) + '</td><td>' + esc(row.name) + '</td><td>' + typeBadge(row.type) + '</td><td>' + esc(row.pay) + '</td><td>' + officeBadge(row.office) + '</td></tr>';
   });
   if (!rows.length) html += '<tr><td colspan="6">No holidays fall on a workday this year.</td></tr>';
   return html + '</tbody></table>';
@@ -1427,6 +1575,7 @@ function calendarNotes(rows) {
   if (rows.some(function (row) { return row.type === 'Jewish'; })) notes.push('Jewish holidays begin at sundown the evening before.');
   if (rows.some(function (row) { return /\(erev\)/.test(row.name); })) notes.push('Erev marks the eve of the holiday.');
   if (rows.some(function (row) { return /\(observed\)/.test(row.name); })) notes.push('Observed means the weekday the company closes when the holiday itself falls on a non-work day.');
+  if (rows.some(function (row) { return row.office === 'may-work'; })) notes.push('Closed, may work means the office is closed for in-person work. Staff who are not observing may work remotely or in the field and are paid as usual.');
   return notes;
 }
 function issuedLine() {
@@ -1450,7 +1599,12 @@ function calendarSheetHtml(year, rows, c, brand) {
   html += '</div></header>';
   html += '<div class="cal-head"><h2>' + year + ' Paid Holidays &amp; Office Closures</h2>';
   html += '<p class="sub">Effective January 1 to December 31, ' + year + '</p>';
-  html += '<p class="sum">' + esc(calendarSummary(rows)) + '</p></div>';
+  html += '<p class="sum">' + esc(calendarSummary(rows)) + '</p>';
+  if (on('equalHolidays')) {
+    var bal = holidayBalance(year);
+    if (bal.target) html += '<p class="sum">' + esc('Every employee gets ' + bal.target + ' paid holidays') + '</p>';
+  }
+  html += '</div>';
   html += calendarTableHtml(rows);
   if (pto.length) {
     html += '<section class="cal-pto"><h3>Paid time off</h3>';
@@ -1496,7 +1650,7 @@ function calendarIcs(year, rows) {
     lines.push('DTSTART;VALUE=DATE:' + icsStamp(start));
     lines.push('DTEND;VALUE=DATE:' + icsStamp(end));
     lines.push('SUMMARY:' + icsEscape(row.name));
-    lines.push('DESCRIPTION:' + icsEscape(row.type + '. ' + row.pay + '. Office closed: ' + row.closed + '.'));
+    lines.push('DESCRIPTION:' + icsEscape(row.type + '. ' + row.pay + '. Office: ' + (row.officePhrase || row.closed) + '.'));
     lines.push('END:VEVENT');
   });
   lines.push('END:VCALENDAR');
@@ -1550,6 +1704,7 @@ function printDoc() {
         if (n < part.from || n > part.to) return;
         html += '<section class="hb-sec"><h3><span class="num">' + esc(section.n) + '</span>' + esc(section.title) + '</h3>';
         if (section.holidays) {
+          html += paras(holidayPolicyText());
           html += '<p>The company observes the days below. The list is published each year and can change.</p><ul>';
           section.holidays.forEach(function (name) { html += '<li>' + esc(name) + '</li>'; });
           html += '</ul>';
@@ -1603,29 +1758,34 @@ document.getElementById('addCustom').onclick = function () {
   document.getElementById('customMonth').value = '';
   document.getElementById('customDay').value = '';
   renderCustomHolidays();
-  renderTodo();
+  refreshHolidayCopy();
 };
 document.getElementById('addBlackout').onclick = function () { blackouts.push({ start:'', end:'', note:'' }); renderDateLists(); };
 document.getElementById('addShutdown').onclick = function () { shutdowns.push({ start:'', end:'', name:'Company shutdown' }); renderDateLists(); };
 document.getElementById('addFloating').onclick = function () { floatingDays.push({ date:'', name:'Floating day' }); renderDateLists(); };
+document.getElementById('equalHolidays').addEventListener('change', refreshHolidayCopy);
+document.getElementById('calYear').addEventListener('input', refreshHolidayCopy);
+document.getElementById('calYear').addEventListener('change', refreshHolidayCopy);
 if (!val('calYear')) document.getElementById('calYear').value = defaultCalendarYear();
 renderSources();
 renderHolidays();
 syncVisibility();
 renderClauses();
 renderTodo();
-StructureCompany.mount({
+companyApi = StructureCompany.mount({
   tool: 'handbook',
   title: 'Handbook & Policies',
   onFile: function (company) {
     var saved = company.tools && company.tools.handbook;
-    if (saved && (saved.state || saved.shortName || saved.edits)) applyDoc(saved);
+    if (saved && (saved.state || saved.shortName || saved.edits || saved.holidayIds || saved.equalHolidays != null)) applyDoc(saved);
     if (!val('shortName') && company.company && company.company.name) document.getElementById('shortName').value = company.company.name;
     renderClauses();
     renderTodo();
+    renderSchedules();
   },
   toolData: readDoc
 });
+renderSchedules();
 </script>
 </body>
 </html>
