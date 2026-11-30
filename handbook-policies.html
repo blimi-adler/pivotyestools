@@ -159,9 +159,6 @@
         </div>
       </div>
       <div class="field"><label for="headcount">Employee count</label><input id="headcount" type="number" min="0" placeholder="How many people you employ"></div>
-      <div class="field" id="incomeWrap" hidden><label for="nyIncome">NY prior-year net income</label>
-        <select id="nyIncome"><option value="">Choose</option><option value="under">$1 million or less</option><option value="over">Over $1 million</option></select>
-      </div>
       <div class="field"><label for="updated">Handbook date</label><input id="updated" type="date"></div>
       <div class="field"><label for="counsel">Counsel review</label><input id="counsel" type="text" placeholder="Counsel name, or not yet reviewed"></div>
     </div>
@@ -232,7 +229,7 @@
         <div class="field"><label for="vacationPayout">Paid at separation</label><select id="vacationPayout"><option value="">Choose</option><option value="yes">Yes</option><option value="no">No</option></select></div>
       </div>
     </div>
-    <div class="leave">
+    <div class="leave" id="sickLeave">
       <h3>Sick</h3>
       <div class="grid3">
         <div class="field"><label for="sickDays">Days a year</label><input id="sickDays" type="number" min="0" step="0.5" placeholder="5"></div>
@@ -252,7 +249,15 @@
         <div class="field" id="sickCarryWrap" hidden><label for="sickCarryDays">Carryover limit, days</label><input id="sickCarryDays" type="number" min="0" step="0.5" placeholder="5"></div>
         <div class="field"><label for="sickPayout">Paid at separation</label><select id="sickPayout"><option value="">Choose</option><option value="yes">Yes</option><option value="no">No</option></select></div>
       </div>
+      <p class="hint">A general PTO bank can satisfy the sick requirement if it is at least as generous and can be used for sick reasons.</p>
+      <label class="checkline"><input type="checkbox" id="ptoBankSick"> PTO bank covers sick time</label>
+      <div id="incomeWrap" hidden>
+        <label class="checkline"><input type="checkbox" id="nyIncomeOver"> Net income over $1M</label>
+      </div>
+      <p class="hint">Connecticut coverage uses the handbook date year: 25 or more employees in 2025, 11 or more in 2026, and 1 or more from 2027. If the handbook date is blank, the calendar year is used.</p>
       <p class="leave-note" id="sickLawNote"></p>
+      <h3 style="font-size:15px;margin:14px 0 8px">Sick policy in the handbook</h3>
+      <div class="note" id="sickPreview"></div>
     </div>
     <div class="leave">
       <h3>Personal</h3>
@@ -472,7 +477,8 @@ function ctx() {
     nyc: on('nyc') && states.indexOf('NY') >= 0,
     philly: on('philly') && states.indexOf('PA') >= 0,
     head: num('headcount'),
-    income: val('nyIncome'),
+    income: on('nyIncomeOver') ? 'over' : 'under',
+    ptoBank: on('ptoBankSick'),
     counsel: val('counsel'),
     updated: val('updated'),
     timeOff: readTimeOff(), remote: val('remote'), phones: val('phones'),
@@ -486,16 +492,45 @@ function ctx() {
 function isNY(c) { return c.state === 'NY'; }
 function nameOf(c) { return c.legal || '[company legal name]'; }
 
+function handbookYear() {
+  var fromDate = Number(String(val('updated') || '').slice(0, 4));
+  if (fromDate >= 2000 && fromDate <= 2100) return fromDate;
+  return calendarYear();
+}
+function nySickFacts(c) {
+  var n = c.head;
+  var hours = 40;
+  var paid = true;
+  var text = 'New York sick and safe leave accrues at 1 hour per 30 hours worked. ';
+  if (n == null) text += 'Enter the employee count. At 0 to 4 employees the amount is up to 40 hours, unpaid unless net income is over $1 million. At 5 to 99 employees it is up to 40 hours paid. At 100 or more employees it is up to 56 hours paid.';
+  else if (n <= 4 && c.income === 'over') text += 'At 0 to 4 employees, with net income over $1 million, provide up to 40 hours of paid sick leave a year.';
+  else if (n <= 4) { paid = false; text += 'At 0 to 4 employees, provide up to 40 hours of unpaid sick leave a year unless net income is over $1 million.'; }
+  else if (n >= 100) { hours = 56; text += 'At 100 or more employees, provide up to 56 hours of paid sick leave a year.'; }
+  else text += 'At 5 to 99 employees, provide up to 40 hours of paid sick leave a year.';
+  text += ' New York City has its own similar Earned Safe and Sick Time law.';
+  return { code: 'NY', hours: hours, paid: paid, text: text };
+}
 function nySick(c) {
   if (!isNY(c)) return '';
-  var n = c.head;
-  var base = 'New York covers all private-sector employees, including part-time. Accrual is at least one hour of sick and safe leave for every 30 hours worked, unless you front-load the full amount. ';
-  if (n == null) return base + 'Enter the employee count. The amount is 40 hours unpaid, 40 hours paid, or 56 hours paid, depending on size and, for the smallest employers, prior-year net income.';
-  if (n <= 4 && c.income === 'under') return base + 'At 0 to 4 employees, with prior-year net income of $1 million or less, provide up to 40 hours of unpaid sick leave per calendar year.';
-  if (n <= 4 && c.income === 'over') return base + 'At 0 to 4 employees, with prior-year net income over $1 million, provide up to 40 hours of paid sick leave per calendar year.';
-  if (n <= 4) return base + 'At 0 to 4 employees, choose the prior-year net income band. Income of $1 million or less means up to 40 hours unpaid. Income over $1 million means up to 40 hours paid.';
-  if (n < 100) return base + 'At 5 to 99 employees, provide up to 40 hours of paid sick leave per calendar year.';
-  return base + 'At 100 or more employees, provide up to 56 hours of paid sick leave per calendar year.';
+  return nySickFacts(c).text;
+}
+function njSickText() {
+  return 'New Jersey employers of any size must provide earned sick leave of 1 hour per 30 hours worked, up to 40 hours a year. Employees may use it after 120 days of employment. Give the written Notice of Employee Rights at hire and display the poster. Documentation generally may not be required for one or two consecutive days.';
+}
+function ctSickFacts(c) {
+  var year = handbookYear();
+  var threshold = year >= 2027 ? 1 : year === 2026 ? 11 : 25;
+  var label = year >= 2027 ? String(year) : year === 2026 ? '2026' : '2025';
+  var size = threshold === 1 ? '1 or more employees' : threshold + ' or more employees';
+  var text = 'Connecticut paid sick leave is 1 hour per 30 hours worked, up to 40 hours a year. ';
+  if (year < 2025) text += 'This handbook year is before 2025. The 2025 coverage test is employers with 25 or more employees.';
+  else text += 'For ' + label + ', it covers employers with ' + size + '.';
+  if (c.head == null) text += ' Enter the employee count.';
+  else if (c.head >= threshold) text += ' At this count, the coverage test is met.';
+  else text += ' At this count, the coverage test is not met.';
+  text += ' Covered employees may begin to use it 120 days after hire. Up to 40 hours may carry over, and use may be capped at 40 hours a year.';
+  var covered = c.head == null ? null : c.head >= threshold;
+  return { code: 'CT', hours: covered === false ? 0 : 40, paid: true, text: text };
 }
 function nycExtra(c) {
   if (!(isNY(c) && c.nyc)) return '';
@@ -509,15 +544,8 @@ function fmla(c) {
 function sickBlockOne(c) {
   var parts = [nySick(c) + nycExtra(c)];
   if (isNY(c)) parts.push('New York private-sector employees are also entitled to 20 hours of paid prenatal leave per year under Labor Law Section 196-b, in addition to sick leave.');
-  if (c.state === 'NJ') parts.push('New Jersey employers of all sizes must provide almost all employees with earned sick leave of one hour per 30 hours worked, up to 40 hours per benefit year, unless a listed exception applies. Give the written Notice of Employee Rights at hire and display the poster. Documentation generally may not be required for one or two consecutive days.');
-  if (c.state === 'CT') {
-    var ct = 'Connecticut paid sick leave: as of January 1, 2026, employers with 11 or more Connecticut employees are covered. As of January 1, 2027, employers with one or more Connecticut employees are covered. ';
-    if (c.head == null) ct += 'Enter the employee count.';
-    else if (c.head >= 11) ct += 'At this count, the 2026 coverage test is met.';
-    else ct += 'At this count, the 2026 coverage test is not met. Coverage widens on January 1, 2027.';
-    ct += ' Covered employees accrue one hour per 30 hours worked, up to 40 hours a year, with up to 40 hours of carryover. Use may be capped at 40 hours. Accrual starts on day one. Use may begin 120 days after hire. Post the required notices, including for remote employees.';
-    parts.push(ct);
-  }
+  if (c.state === 'NJ') parts.push(njSickText());
+  if (c.state === 'CT') parts.push(ctSickFacts(c).text);
   if (c.state === 'PA') {
     parts.push('Pennsylvania has no statewide paid sick leave mandate. If you promise sick leave, follow your own written policy.');
     if (c.philly) {
@@ -743,25 +771,9 @@ function leaveSentence(prefix, label) {
 }
 function sickRules(c) {
   var rules = [];
-  if (hasCode(c, 'NJ')) rules.push({ code: 'NJ', hours: 40, paid: true, text: 'New Jersey requires earned sick leave of 1 hour per 30 hours worked, up to 40 hours a year.' });
-  if (hasCode(c, 'NY')) {
-    var n = c.head;
-    var hours = 40;
-    var paid = true;
-    var text = 'New York sick and safe leave is at least 1 hour per 30 hours worked, up to 40 hours a year.';
-    if (n == null) text = 'New York sick and safe leave is at least 1 hour per 30 hours worked. Enter the employee count to see whether the yearly amount is 40 or 56 hours.';
-    else if (n <= 4 && c.income === 'under') { paid = false; text = 'New York, at this size and income, requires up to 40 hours of unpaid sick leave a year.'; }
-    else if (n <= 4) text = 'New York, at 0 to 4 employees, is 40 hours a year. Choose the prior-year income band to see whether it must be paid.';
-    else if (n >= 100) { hours = 56; text = 'New York, at 100 or more employees, requires up to 56 hours of paid sick leave a year.'; }
-    else text = 'New York, at this size, requires up to 40 hours of paid sick leave a year.';
-    rules.push({ code: 'NY', hours: hours, paid: paid, text: text });
-  }
-  if (hasCode(c, 'CT')) {
-    var small = c.head != null && c.head < 11;
-    rules.push({ code: 'CT', hours: 40, paid: true, text: small
-      ? 'Connecticut paid sick leave covers 11 or more employees as of January 1, 2026, and smaller employers as of January 1, 2027. It is 1 hour per 30 hours worked, up to 40 hours, and use may begin after 120 days.'
-      : 'Connecticut paid sick leave is 1 hour per 30 hours worked, up to 40 hours a year, and use may begin after 120 days.' });
-  }
+  if (hasCode(c, 'NJ')) rules.push({ code: 'NJ', hours: 40, paid: true, text: njSickText() });
+  if (hasCode(c, 'NY')) rules.push(nySickFacts(c));
+  if (hasCode(c, 'CT')) rules.push(ctSickFacts(c));
   if (hasCode(c, 'PA') && c.philly) {
     var cityPaid = c.head == null ? null : c.head >= 10;
     rules.push({ code: 'PA', hours: 40, paid: cityPaid, text: 'Philadelphia sick leave is 1 hour per 40 hours worked, up to 40 hours a year' + (cityPaid === false ? ', and may be unpaid at this headcount.' : cityPaid === true ? ', and must be paid at this headcount.' : '. Enter the employee count to see whether it must be paid.') });
@@ -777,14 +789,23 @@ function sickFloorText(c) {
     if (!below) return '';
     var who = multiState(c) ? 'Employees working in ' + placeOf(rule.code) + ' receive' : 'Employees receive';
     var payBit = rule.paid === false ? ', which may be unpaid at this company size' : (rule.paid === true ? ' of paid sick time' : '');
-    return who + ' at least ' + rule.hours + ' hours a year' + payBit + ' where that is more than the company number. ' + rule.text;
+    return who + ' at least ' + rule.hours + ' hours a year' + payBit + ' where that is more than the company number.';
   }).join('\n\n');
+}
+function sickPolicyText(c) {
+  var bank = c.ptoBank ? 'Paid time off may be used for sick reasons. Sick time, including paid time off used for sick reasons, is at least the state minimum.' : '';
+  var lead = leaveSentence('sick', 'Sick days') || 'Enter the company sick days. State minimums still apply where a law requires them.';
+  return [bank, lead, sickFloorText(c), sickBlock(c)].filter(Boolean).join('\n\n');
 }
 function renderSickNote() {
   var note = document.getElementById('sickLawNote');
-  if (!note) return;
-  var rules = sickRules(ctx());
-  note.textContent = rules.length ? rules.map(function (rule) { return rule.text; }).join(' ') : '';
+  var c = ctx();
+  if (note) {
+    var rules = sickRules(c);
+    note.textContent = rules.length ? rules.map(function (rule) { return rule.text; }).join(' ') : '';
+  }
+  var preview = document.getElementById('sickPreview');
+  if (preview) preview.innerHTML = paras(sickPolicyText(c));
 }
 function legacyDress(dress) {
   return { casual: 'Dress is business casual, neat and appropriate for the work.', uniform: 'Wear the company uniform.', ppe: 'Wear the job-site clothes and protective gear the work requires.' }[dress] || '[Choose the dress standard.]';
@@ -960,7 +981,7 @@ function renderClauses() {
   var c = ctx();
   var host = document.getElementById('clauses');
   host.innerHTML = '';
-  var sickPolicy = [leaveSentence('sick', 'Sick days') || 'Enter the company sick days. State minimums still apply where a law requires them.', sickFloorText(c), sickBlock(c)].filter(Boolean).join('\n\n');
+  var sickPolicy = sickPolicyText(c);
   var sick = { id: 'sick', n: '26', title: 'Sick and safe leave', tags: ['State'], counsel: !statesOf(c).length || hasCode(c, 'OTHER') || (hasCode(c, 'NY') && c.nyc), text: sickPolicy };
   var list = clauses();
   list.splice(24, 0, sick);
@@ -1334,7 +1355,6 @@ function renderTodo() {
   need(!!val('hrContact'), 'Who employees ask');
   need(!!c.state, 'States where people work');
   need(c.head != null, 'Employee count');
-  need(!(hasCode(c, 'NY') && c.head != null && c.head <= 4) || !!c.income, 'New York income band for a very small employer');
   need(dayCount(readLeave('vacation').days) != null && !!c.remote && !!c.phones && !!c.vehicles && dressReady(c) && !!c.equipment, 'Company choices: vacation days, location, phones, vehicles, dress, equipment');
   need(chosenHolidays().length > 0, 'At least one holiday selected');
   need(!!val('counsel') && !/not yet/i.test(val('counsel')), 'Counsel review, with a name');
@@ -1377,7 +1397,7 @@ function readDoc() {
   return {
     shortName: val('shortName'), hr: val('hrContact'), alt: val('altContact'), officer: val('officer'),
     states: states, state: states[0] || '', nyc: on('nyc') && states.indexOf('NY') >= 0, philly: on('philly') && states.indexOf('PA') >= 0,
-    headcount: val('headcount'), nyIncome: val('nyIncome'),
+    headcount: val('headcount'), nyIncome: on('nyIncomeOver') ? 'over' : 'under', ptoBankSick: on('ptoBankSick'),
     updated: val('updated'), counsel: val('counsel'),
     timeOff: readTimeOff(),
     pto: (function () { var days = readLeave('vacation').days; if (days === '') return ''; return dayCount(days) === 0 ? 'none' : String(dayCount(days)); })(),
@@ -1410,7 +1430,7 @@ function idsFromSavedHolidays(data) {
 }
 function applyDoc(data) {
   if (!data) return;
-  ['shortName','hrContact','altContact','officer','headcount','nyIncome','updated','counsel','remote','phones','vehicles','dress','equipment','calYear'].forEach(function (id) {
+  ['shortName','hrContact','altContact','officer','headcount','updated','counsel','remote','phones','vehicles','dress','equipment','calYear'].forEach(function (id) {
     var key = { hrContact: 'hr', altContact: 'alt', officer: 'officer', headcount: 'headcount', calYear: 'calendarYear' }[id] || id;
     if (data[key] != null && document.getElementById(id)) document.getElementById(id).value = data[key];
   });
@@ -1421,6 +1441,8 @@ function applyDoc(data) {
     if (box) box.checked = states.indexOf(code) >= 0;
   });
   document.getElementById('nyc').checked = !!data.nyc;
+  document.getElementById('nyIncomeOver').checked = data.nyIncome === 'over';
+  document.getElementById('ptoBankSick').checked = data.ptoBankSick == null ? false : !!data.ptoBankSick;
   document.getElementById('philly').checked = !!data.philly;
   holidayOn = {};
   idsFromSavedHolidays(data).forEach(function (id) { holidayOn[id] = true; });
@@ -1916,7 +1938,7 @@ function printDoc() {
   });
 }
 document.getElementById('legalNote').textContent = LEGAL;
-['shortName','hrContact','altContact','officer','headcount','nyIncome','updated','counsel','remote','phones','vehicles','dress','equipment'].forEach(function (id) {
+['shortName','hrContact','altContact','officer','headcount','updated','counsel','remote','phones','vehicles','dress','equipment'].forEach(function (id) {
   document.getElementById(id).addEventListener('input', function () { syncVisibility(); renderClauses(); renderTodo(); });
   document.getElementById(id).addEventListener('change', function () { syncVisibility(); renderClauses(); renderTodo(); });
 });
