@@ -691,6 +691,8 @@
       download(slug(copy.company.name) + '-company.json', copy);
       var extra = options.tool === 'pay'
         ? ' Pay stays in this file. The other tools leave it out when they save.'
+        : options.tool === 'systems'
+        ? ' The systems summary is in this file. Download the full review from the tool when you need every step. Pay is not in this copy.'
         : ' Pay is not in this copy.';
       setMessage('Saved the company file for ' + (copy.company.name || 'this company') + '.' + extra);
       renderPick();
