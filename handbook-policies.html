@@ -39,9 +39,37 @@
   .hol-row select { width: auto; min-width: 0; padding: 4px 8px; font-size: 13px; }
   .row-add { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
   .row-add input, .row-add select { width: auto; }
-  .cal-table { width: 100%; border-collapse: collapse; font-size: 14px; }
-  .cal-table th, .cal-table td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
-  .cal-table th { font-size: 12px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--stone); font-weight: 600; }
+  .cal-sheet { background: #fff; color: #292D30; max-width: 100%; margin: 8px auto 0; padding: 28px 32px 24px; box-shadow: 0 18px 40px -28px rgba(41,45,48,.35); }
+  .cal-letter { display: flex; align-items: flex-end; justify-content: space-between; gap: 18px; padding-bottom: 10px; border-bottom: 1px solid #292D30; }
+  .cal-letter img { display: block; height: 64px; width: auto; max-width: 220px; object-fit: contain; }
+  .cal-letter .who { text-align: right; min-width: 0; }
+  .cal-letter .who strong { display: block; font-size: 16px; font-weight: 600; letter-spacing: -0.02em; }
+  .cal-letter .who span { display: block; margin-top: 3px; font-size: 11px; color: #6B6560; line-height: 1.35; }
+  .cal-letter.no-logo .who { text-align: left; }
+  .cal-letter.no-logo .who strong { font-size: 20px; }
+  .cal-head { text-align: center; margin: 16px 0 10px; }
+  .cal-head h2 { font-size: 20px; font-weight: 600; letter-spacing: -0.03em; line-height: 1.15; margin: 0; }
+  .cal-head .sub { margin: 4px 0 0; font-size: 12px; color: #6B6560; }
+  .cal-head .sum { margin: 6px 0 0; font-size: 12px; font-weight: 600; }
+  .cal-table { width: 100%; border-collapse: collapse; font-size: 11.5px; table-layout: fixed; }
+  .cal-table th, .cal-table td { text-align: left; padding: 5px 8px; border-bottom: 1px solid #E4E4E4; vertical-align: middle; }
+  .cal-table th { font-size: 9px; letter-spacing: 0.05em; text-transform: uppercase; color: #6B6560; font-weight: 600; background: #F4F1EB; border-bottom: 1px solid #292D30; }
+  .cal-table tbody tr:nth-child(even) td { background: #FAF8F5; }
+  .cal-table .c-date { width: 14%; }
+  .cal-table .c-day { width: 24%; }
+  .cal-table .c-type { width: 14%; }
+  .cal-table .c-pay { width: 17%; }
+  .cal-table .c-closed { width: 9%; }
+  .cal-table td:nth-child(1), .cal-table td:nth-child(2), .cal-table td:nth-child(5), .cal-table td:nth-child(6) { white-space: nowrap; }
+  .cal-badge { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .cal-badge i { width: 7px; height: 7px; border-radius: 50%; background: #292D30; flex: none; box-sizing: border-box; }
+  .cal-badge.jewish i { background: transparent; border: 1.5px solid #292D30; }
+  .cal-badge.company i { border-radius: 1px; }
+  .cal-pto { margin-top: 14px; border: 1px solid #E4E4E4; padding: 10px 12px; }
+  .cal-pto h3 { font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: #6B6560; margin: 0 0 6px; }
+  .cal-pto p { margin: 0 0 3px; font-size: 12px; }
+  .cal-foot { margin-top: 14px; font-size: 10px; color: #6B6560; line-height: 1.4; }
+  .cal-foot p { margin: 0 0 3px; }
   .btn-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 16px; }
   .btn.secondary { background: var(--white); color: var(--ink); border: 1px solid var(--cardb); }
   .tags { display: flex; gap: 6px; flex-wrap: wrap; }
@@ -83,11 +111,6 @@
   #printMount .hb-sec p { margin: 0 0 8px; orphans: 3; widows: 3; }
   #printMount .hb-sec ul { margin: 4px 0 8px 1.15em; }
   #printMount .hb-sec li { margin: 2px 0; }
-  #printMount .cal-table { width: 100%; border-collapse: collapse; font-size: 10.5pt; }
-  #printMount .cal-table th, #printMount .cal-table td { text-align: left; padding: 6px 8px 6px 0; border-bottom: 1px solid #E4E4E4; vertical-align: top; }
-  #printMount .cal-table th { font-size: 8pt; letter-spacing: 0.06em; text-transform: uppercase; color: #6B6560; font-weight: 600; }
-  #printMount .cal-note { margin-top: 14px; font-size: 10pt; color: #6B6560; }
-  #printMount h2.cal-title { font-size: 22pt; font-weight: 500; letter-spacing: -0.03em; margin: 8px 0 14px; }
   #printMount .hb-ack { break-before: page; break-after: avoid; }
   #printMount .hb-ack .ack-text { margin: 0 0 28px; }
   #printMount .sig { display: grid; grid-template-columns: 1.5fr 0.8fr; gap: 26px 32px; margin-top: 8px; }
@@ -97,7 +120,9 @@
   @media print {
     html, body { background: #fff !important; }
     .sc-bar, .sc-sub, .sc-brand, main, .flag, .tags, .tag { display: none !important; }
-    #printMount { display: block !important; max-width: none; margin: 0; padding: 0; font-family: 'DM Sans', Arial, sans-serif; color: #292D30; font-size: 11pt; line-height: 1.5; }
+    #printMount { display: block !important; max-width: none; margin: 0; padding: 0; font-family: 'DM Sans', Arial, sans-serif; color: #292D30; font-size: 11pt; line-height: 1.45; }
+    .cal-sheet { max-width: none; margin: 0; padding: 0; box-shadow: none; }
+    .cal-sheet, .cal-table th, .cal-table td, .cal-badge i { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   }
 </style>
 </head>
@@ -1139,22 +1164,34 @@ function calendarYear() {
 function ptoLines(c) {
   var lines = [];
   var days = { '5': 'Full-time employees receive 5 paid vacation days a year.', '10': 'Full-time employees receive 10 paid vacation days a year.', '15': 'Full-time employees receive 15 paid vacation days a year.', none: 'The company does not provide discretionary vacation beyond leave the law requires.' }[c.pto];
-  lines.push(days || 'Paid time off amount is not set in the handbook yet.');
+  if (days) lines.push(days);
   if (val('accrual')) lines.push('Accrual: ' + val('accrual'));
   if (val('carryover')) lines.push('Carryover: ' + val('carryover'));
   if (on('shortFriday')) lines.push('Fridays are short days.');
   blackouts.forEach(function (row) {
     if (row.start) lines.push('Blackout: ' + row.start + (row.end ? ' to ' + row.end : '') + (row.note ? ' (' + row.note + ')' : ''));
   });
-  if (!floatingDays.length) lines.push('Floating days: none entered.');
+  floatingDays.forEach(function (row) {
+    if (row.date || row.name) lines.push('Floating day: ' + (row.name || 'Floating day') + (row.date ? ', ' + row.date : ''));
+  });
   return lines;
 }
+function calendarSummary(rows) {
+  var closures = rows.filter(function (row) { return row.closed === 'Yes'; }).length;
+  var paid = 0;
+  rows.forEach(function (row) { if (String(row.pay).indexOf('Paid') === 0) paid += row.dates.length; });
+  return closures + (closures === 1 ? ' closure' : ' closures') + ', ' + paid + (paid === 1 ? ' paid day' : ' paid days');
+}
+function typeBadge(type) {
+  var kind = type === 'Jewish' ? 'jewish' : (type === 'Company' ? 'company' : 'federal');
+  return '<span class="cal-badge ' + kind + '"><i></i>' + esc(type) + '</span>';
+}
 function calendarTableHtml(rows) {
-  var html = '<table class="cal-table"><thead><tr><th>Date</th><th>Day</th><th>Holiday</th><th>Type</th><th>Paid / Not Paid</th><th>Office Closed</th></tr></thead><tbody>';
+  var html = '<table class="cal-table"><colgroup><col class="c-date"><col class="c-day"><col><col class="c-type"><col class="c-pay"><col class="c-closed"></colgroup><thead><tr><th>Date</th><th>Day</th><th>Holiday</th><th>Type</th><th>Paid / Not Paid</th><th>Office Closed</th></tr></thead><tbody>';
   rows.forEach(function (row) {
-    html += '<tr><td>' + esc(row.date) + '</td><td>' + esc(row.day) + '</td><td>' + esc(row.name) + '</td><td>' + esc(row.type) + '</td><td>' + esc(row.pay) + '</td><td>' + esc(row.closed) + '</td></tr>';
+    html += '<tr><td>' + esc(row.date) + '</td><td>' + esc(row.day) + '</td><td>' + esc(row.name) + '</td><td>' + typeBadge(row.type) + '</td><td>' + esc(row.pay) + '</td><td>' + esc(row.closed) + '</td></tr>';
   });
-  if (!rows.length) html += '<tr><td colspan="6">No paid holidays fall on a workday for this year.</td></tr>';
+  if (!rows.length) html += '<tr><td colspan="6">No holidays fall on a workday this year.</td></tr>';
   return html + '</tbody></table>';
 }
 function calendarNotes(rows) {
@@ -1164,37 +1201,52 @@ function calendarNotes(rows) {
   if (rows.some(function (row) { return /\(observed\)/.test(row.name); })) notes.push('Observed means the weekday the company closes when the holiday itself falls on a non-work day.');
   return notes;
 }
+function issuedLine() {
+  return 'Issued ' + new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', month: 'long', day: 'numeric', year: 'numeric' }).format(new Date());
+}
+function contactLine(brand) {
+  brand = brand || {};
+  return [brand.address, brand.phone, brand.website].map(function (bit) { return String(bit || '').trim(); }).filter(Boolean).join(' · ');
+}
+function calendarSheetHtml(year, rows, c, brand) {
+  brand = brand || {};
+  var name = (brand.legalName || brand.name || c.legal || c.short || '').trim();
+  var logo = brand.logo && String(brand.logo).indexOf('data:image/') === 0 ? brand.logo : '';
+  var contact = contactLine(brand);
+  var pto = ptoLines(c);
+  var html = '<article class="cal-sheet">';
+  html += '<header class="cal-letter' + (logo ? '' : ' no-logo') + '">';
+  if (logo) html += '<img src="' + logo + '" alt="">';
+  html += '<div class="who"><strong>' + esc(name || 'Company') + '</strong>';
+  if (contact) html += '<span>' + esc(contact) + '</span>';
+  html += '</div></header>';
+  html += '<div class="cal-head"><h2>' + year + ' Paid Holidays &amp; Office Closures</h2>';
+  html += '<p class="sub">Effective January 1 to December 31, ' + year + '</p>';
+  html += '<p class="sum">' + esc(calendarSummary(rows)) + '</p></div>';
+  html += calendarTableHtml(rows);
+  if (pto.length) {
+    html += '<section class="cal-pto"><h3>Paid time off</h3>';
+    pto.forEach(function (line) { html += '<p>' + esc(line) + '</p>'; });
+    html += '</section>';
+  }
+  html += '<footer class="cal-foot"><p>' + esc(calendarNotes(rows).join(' ')) + '</p><p>' + esc(issuedLine()) + '</p></footer>';
+  html += '</article>';
+  return html;
+}
 function renderCalendarPreview() {
   var year = calendarYear();
   var rows = calendarRows(year);
   var c = ctx();
-  var html = '<h3 style="font-size:20px;margin:0 0 10px">' + year + ' Paid Holidays &amp; Office Closures</h3>';
-  html += calendarTableHtml(rows);
-  html += '<div class="cal-note">' + calendarNotes(rows).map(esc).join(' ') + '</div>';
-  html += '<h3 style="font-size:16px;margin:16px 0 6px">Paid time off</h3>';
-  ptoLines(c).forEach(function (line) { html += '<p>' + esc(line) + '</p>'; });
-  document.getElementById('calendarPreview').innerHTML = html;
+  var brand = window.StructureCompany ? StructureCompany.branding() : {};
+  document.getElementById('calendarPreview').innerHTML = calendarSheetHtml(year, rows, c, brand);
   return rows;
 }
 function printCalendar() {
-  var year = calendarYear();
-  var rows = renderCalendarPreview();
-  var c = ctx();
-  var brand = window.StructureCompany ? StructureCompany.branding() : {};
-  var company = c.legal || c.short || 'the company';
-  headerLogo(brand.logo).then(function (tiny) {
-    document.getElementById('hbPageCss').textContent = pageRules(company, tiny, 'Company calendar');
-    var html = '';
-    if (window.StructureCompany) html += StructureCompany.letterheadHtml(brand);
-    html += '<h2 class="cal-title">' + year + ' Paid Holidays &amp; Office Closures</h2>';
-    html += calendarTableHtml(rows);
-    html += '<p class="cal-note">' + esc(calendarNotes(rows).join(' ')) + '</p>';
-    html += '<h2 class="cal-title" style="font-size:16pt;margin-top:22px">Paid time off</h2>';
-    ptoLines(c).forEach(function (line) { html += '<p>' + esc(line) + '</p>'; });
-    document.getElementById('printMount').innerHTML = html;
-    document.title = year + ' Paid Holidays & Office Closures';
-    window.print();
-  });
+  renderCalendarPreview();
+  document.getElementById('printMount').innerHTML = document.getElementById('calendarPreview').innerHTML;
+  document.getElementById('hbPageCss').textContent = '@page { size: letter portrait; margin: 0.7in; }';
+  document.title = calendarYear() + ' Paid Holidays & Office Closures';
+  window.print();
 }
 function icsStamp(date) {
   var y = date.getUTCFullYear();
