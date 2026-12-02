@@ -172,10 +172,11 @@
   .soft-row { border: 1px solid var(--border); border-radius: 14px; background: var(--bg2); padding: 12px 14px; }
   .soft-name .lbl { display: block; margin-bottom: 6px; }
   .soft-name textarea.name-field { min-width: 0; width: 100%; }
-  .soft-grid { display: grid; grid-template-columns: minmax(140px, 1.5fr) minmax(120px, 1fr) minmax(110px, .7fr) minmax(150px, 1.1fr) minmax(88px, .55fr) minmax(140px, 1.2fr) auto; gap: 8px 10px; align-items: end; margin-top: 10px; }
-  .soft-grid .lbl { display: block; margin-bottom: 6px; font-size: 12px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text2); font-weight: 600; }
+  .soft-grid { display: grid; grid-template-columns: minmax(140px, 1.5fr) minmax(120px, 1fr) minmax(110px, .7fr) minmax(150px, 1.1fr) minmax(88px, .55fr) minmax(140px, 1.2fr) auto; gap: 8px 10px; align-items: start; margin-top: 10px; }
+  .soft-grid .lbl { display: block; margin-bottom: 0; font-size: 12px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text2); font-weight: 600; }
+  .soft-grid label.f { gap: 6px; }
   .soft-grid input, .soft-grid select, .soft-grid select.person-select { min-width: 0; width: 100%; }
-  .soft-grid .iconbtn { align-self: end; }
+  .soft-grid .iconbtn { align-self: start; margin-top: 28px; }
   @media (max-width: 900px) {
     .soft-grid { grid-template-columns: 1fr 1fr; }
     .soft-grid .soft-remove { grid-column: 1 / -1; justify-self: start; }
@@ -224,7 +225,7 @@
   .file-msg { max-width: 1052px; margin: 10px auto 0; padding: 10px 14px; font-size: 14px; color: var(--text); background: var(--bg4); border-radius: 12px; }
   .file-msg:empty { display: none; }
   .file-msg.bad { background: var(--red-bg); color: var(--red); }
-  select.person-select { min-width: 0; width: 100%; max-width: 220px; }
+  select.person-select { min-width: 0; width: 100%; max-width: 280px; }
   mark.placeholder { background: #F5EAD6; color: #8F5E17; border-radius: 4px; padding: 0 3px; font-weight: 600; }
   input.placeholder-input, textarea.placeholder-input { background: #F5EAD6; border-color: #C4A574; }
   select.path-select, select.decision-select { min-width: 0; width: 100%; max-width: 220px; }
@@ -233,7 +234,9 @@
   .tablebox { max-width: 100%; overflow-x: auto; contain: inline-size; }
   .task-table th, .task-table td { min-width: 112px; }
   .task-table td.name-col { min-width: 220px; }
+  .task-table th.owner-col, .task-table td.owner-col { min-width: 190px; }
   .task-table select, .task-table input { min-width: 0; width: 100%; max-width: none; }
+  .task-table select.person-select { min-width: 180px; max-width: none; }
   .help { font-size: 14px; color: var(--text2); margin: 0 0 10px; }
   .field-error { display: block; color: var(--red); font-size: 12px; font-weight: 600; margin-top: 4px; }
   input[aria-invalid="true"], select[aria-invalid="true"] { border-color: var(--red); }
@@ -250,8 +253,13 @@
   .nav-btn.locked { box-shadow: inset 0 0 0 1px var(--amber); }
   .prepared-for { margin: 12px 0 2px; }
   .prepared-logo { display: block; max-height: 42px; max-width: 180px; width: auto; margin: 6px 0; }
-  @media (max-width: 800px) {
+  .name-clash, .delete-confirm { background: var(--amber-bg); color: var(--text); border: 1px solid #E3D0B0; border-radius: 12px; padding: 12px 14px; margin: 0 0 12px; }
+  .name-clash p, .delete-confirm p { margin: 0 0 10px; font-size: 14.5px; }
+  @media (max-width: 900px) {
     .step-bar, .file-msg { padding-left: 16px; padding-right: 16px; }
+    .nav-btn { padding: 6px 10px; font-size: 13px; }
+    .step-bar { padding-top: 8px; gap: 6px 8px; }
+    .tool-note { font-size: 12px; }
   }
   @media print {
     mark.placeholder { background: transparent !important; color: inherit !important; font-weight: inherit; padding: 0; }
@@ -418,6 +426,17 @@ function healthAnswer(eng, toolId, i){
 function roadmap(eng){
   return eng.tasks.filter(t=>t.task && pathOf(t)!=="human").slice().sort((a,b)=>priority(b)-priority(a));
 }
+function pathSubjects(eng, key){
+  const tasks = roadmap(eng).filter(t=>pathOf(t)===key).map(t=>t.task).filter(Boolean);
+  const tools = (eng.discover.software||[]).filter(s=>s && s.name).filter(s=>{
+    const chosen = (eng.decide.toolDecisions||{})[s.id] || recTool(eng, s)[0];
+    if(key==="configure") return chosen==="optimize" || chosen==="configure";
+    if(key==="retire") return chosen==="consolidate" || chosen==="remove";
+    if(key==="buy") return chosen==="replace";
+    return false;
+  }).map(s=>s.name);
+  return [...tasks, ...tools.filter(name=>tasks.indexOf(name)<0)];
+}
 function pathsInUse(eng){
   const s = new Set(roadmap(eng).map(pathOf));
   eng.discover.software.filter(x=>x.name).map(x=>(eng.decide.toolDecisions||{})[x.id]||recTool(eng,x)[0]).forEach(d=>{ if(d==="configure"||d==="optimize") s.add("configure"); if(d==="replace") s.add("buy"); if(d==="consolidate"||d==="remove") s.add("retire"); });
@@ -432,10 +451,16 @@ function stepsLocked(eng){ return SystemsReview.laterStepsLocked(eng.gates); }
 function openFeedback(eng){ return eng.train.feedback.filter(f=>f.status!=="Fixed" && f.status!=="Won’t fix"); }
 
 
-function field(label, key, val, type="text", ph=""){
-  const num = type==="number" ? ' min="0" step="1" inputmode="numeric" data-num="1"' : "";
-  const inputType = type==="number" ? "number" : type;
-  return `<label class="f">${esc(label)}<input type="${inputType}" data-k="${esc(key)}" value="${esc(val)}" placeholder="${esc(ph)}"${num}></label>`;
+function field(label, key, val, type="text", ph="", range){
+  let extra = "";
+  let inputType = type;
+  if(type==="number"){
+    const min = range && range.min != null ? range.min : 0;
+    const max = range && range.max != null ? range.max : 5000;
+    extra = ` inputmode="numeric" data-num="1" data-min="${min}" data-max="${max}"`;
+    inputType = "text";
+  }
+  return `<label class="f">${esc(label)}<input type="${inputType}" data-k="${esc(key)}" value="${esc(val)}" placeholder="${esc(ph)}"${extra}></label>`;
 }
 function nameField(key, val, label){
   return `<textarea class="name-field" rows="1" data-k="${key}" aria-label="${esc(label)}">${esc(val||"")}</textarea>`;
@@ -563,7 +588,7 @@ function view1(eng){
     <div class="soft-name"><span class="lbl">Software</span>${nameField(`discover.software.${i}.name`, s.name, "Software name")}</div>
     <div class="soft-grid">
       <label class="f"><span class="lbl">Process it covers</span><input type="text" data-k="discover.software.${i}.process" value="${esc(s.process)}" aria-label="Process it covers"></label>
-      <div class="users-cell"><span class="lbl">Users</span><input type="number" min="0" step="1" inputmode="numeric" data-num="1" data-k="discover.software.${i}.userCount" value="${esc(s.userCount === 0 || s.userCount ? s.userCount : "")}" aria-label="Number of people who use ${esc(s.name || "this tool")}"><input type="text" data-k="discover.software.${i}.userNote" value="${esc(s.userNote||"")}" placeholder="Optional note" aria-label="Note about who uses ${esc(s.name || "this tool")}"></div>
+      <label class="f"><span class="lbl">Users</span><input type="text" inputmode="numeric" data-num="1" data-min="0" data-max="500" data-k="discover.software.${i}.userCount" value="${esc(s.userCount === 0 || s.userCount ? s.userCount : "")}" aria-label="Number of people who use ${esc(s.name || "this tool")}"><input type="text" data-k="discover.software.${i}.userNote" value="${esc(s.userNote||"")}" placeholder="Optional note" aria-label="Note about who uses ${esc(s.name || "this tool")}"></label>
       <label class="f"><span class="lbl">Working?</span>${select(`discover.software.${i}.works`, s.works||"", [["","Choose"],["yes","Yes"],["partly","Partly"],["no","No"]], null, "", "Working?")}</label>
       <label class="f"><span class="lbl">Owner</span>${personPick(`discover.software.${i}.owner`, s.owner, "Owner")}</label>
       <label class="f"><span class="lbl">Monthly cost</span><input type="text" data-cost="1" data-k="discover.software.${i}.cost" value="${esc(s.cost)}" aria-label="Monthly cost" placeholder="90"></label>
@@ -584,7 +609,7 @@ function view1(eng){
   <div class="card">
     <div class="section-head"><h2>Company context</h2></div>
     <div class="grid3">
-      ${field("People who will use the systems","discover.teamSize",d.teamSize,"number","e.g. 14")}
+      ${field("People who will use the systems","discover.teamSize",d.teamSize,"number","e.g. 14",{min:1,max:5000})}
       <label class="f">Field staff who need a mobile app?${select("discover.fieldStaff",d.fieldStaff,[["","Choose"],["yes","Yes"],["no","No"]])}</label>
       <label class="f">AI in use today${select("discover.aiNow",d.aiNow,[["","Choose"],["none","None"],["personal","Personal accounts"],["business","Business accounts"]])}</label>
     </div>
@@ -636,8 +661,8 @@ function view2(eng){
     const rec=recommend(t), p=pathOf(t);
     return `<tr>
     <td class="name-col">${nameField(`tasks.${i}.task`, t.task, "Task")}</td>
-    <td>${personPick(`tasks.${i}.owner`, t.owner, "Owner")}</td>
-    <td><input type="number" min="0" max="100" step="1" inputmode="numeric" data-num="1" data-k="tasks.${i}.share" value="${esc(t.share === 0 || t.share ? t.share : "")}" aria-label="Share of time, percent"></td>
+    <td class="owner-col">${personPick(`tasks.${i}.owner`, t.owner, "Owner")}</td>
+    <td><input type="text" inputmode="numeric" data-num="1" data-min="0" data-max="100" data-k="tasks.${i}.share" value="${esc(t.share === 0 || t.share ? t.share : "")}" aria-label="Share of time, percent"></td>
     <td>${scoreSel(`tasks.${i}.freq`,t.freq,"How often, 1 to 5")}</td>
     <td>${scoreSel(`tasks.${i}.time`,t.time,"Time each, 1 to 5")}</td>
     <td>${scoreSel(`tasks.${i}.rules`,t.rules,"Rules-based, 1 is judgment and 5 is the same steps every time")}</td>
@@ -655,7 +680,7 @@ function view2(eng){
     <div class="section-head"><div><h2>Tasks and scores</h2><p class="muted" style="font-size:14px">Score 1 (low) to 5 (high). Priority = how often × time each.</p></div><button class="btn-secondary small" type="button" data-add="tasks">Add a task</button></div>
     ${peopleHint()}
     <p class="help">Share is the percent of that person's time on the task. Rules-based means the work follows the same steps every time: 1 is judgment, 5 is the same steps every time. Trigger means the task starts on its own, from an email, a form, or a date. Choose No if a person has to remember to start it.</p>
-    ${eng.tasks.length?`<div class="tablebox"><table class="task-table"><thead><tr><th>Task</th><th>Owner</th><th>Share</th><th>How often</th><th>Time each</th><th>Rules-based</th><th>Trigger</th><th>Risk</th><th>Sensitive data</th><th>Current tool</th><th>Process written</th><th>Priority</th><th>Recommended</th><th><span class="sr">Remove</span></th></tr></thead><tbody>${rows}</tbody></table></div>`:`<div class="empty">No tasks yet. Add the recurring tasks the client named in discovery.</div>`}
+    ${eng.tasks.length?`<div class="tablebox"><table class="task-table"><thead><tr><th>Task</th><th class="owner-col">Owner</th><th>Share</th><th>How often</th><th>Time each</th><th>Rules-based</th><th>Trigger</th><th>Risk</th><th>Sensitive data</th><th>Current tool</th><th>Process written</th><th>Priority</th><th>Recommended</th><th><span class="sr">Remove</span></th></tr></thead><tbody>${rows}</tbody></table></div>`:`<div class="empty">No tasks yet. Add the recurring tasks the client named in discovery.</div>`}
   </div>`+gateBox(2);
 }
 
@@ -701,8 +726,8 @@ function view5(eng){
   const used = pathsInUse(eng);
   const blocks = used.length ? used.map(k=>{
     const st=(eng.build.checks||{})[k]||{}; const n=PATH_CHECKS[k].length; const d=PATH_CHECKS[k].filter((_,i)=>st[i]).length;
-    const items = roadmap(eng).filter(t=>pathOf(t)===k).map(t=>esc(t.task));
-    return `<div class="card"><div class="section-head"><div><h2>${esc(PATHS[k].label)}</h2>${items.length?`<p class="muted" style="font-size:14px">For: ${items.join(", ")}</p>`:''}</div><span class="chip ${d===n?'ok':''}">${d} of ${n}</span></div>
+    const items = pathSubjects(eng, k);
+    return `<div class="card"><div class="section-head"><div><h2>${esc(PATHS[k].label)}</h2>${items.length?`<p class="muted" style="font-size:14px">For: ${items.map(esc).join(", ")}</p>`:''}</div><span class="chip ${d===n?'ok':''}">${d} of ${n}</span></div>
       <div class="progress" aria-hidden="true"><i style="width:${Math.round(d/n*100)}%"></i></div>
       <div style="margin-top:8px">${checklist(`build.checks.${k}`,PATH_CHECKS[k],st)}</div></div>`;
   }).join("") : `<div class="card"><div class="empty">Choose paths in Step 3 to see their checklists here.</div></div>`;
@@ -711,7 +736,7 @@ function view5(eng){
 
 function view6(eng){
   const l=eng.launch; const areas=["Team and accountability","Processes","Software","AI and automations","Financial","Goals"];
-  const tl = l.timeline.map((r,i)=>`<tr><td><input type="date" data-k="launch.timeline.${i}.date" value="${esc(r.date)}" aria-label="Date"></td><td><input type="text" data-k="launch.timeline.${i}.what" value="${esc(r.what)}" aria-label="What happens"></td><td><input type="text" data-k="launch.timeline.${i}.who" value="${esc(r.who)}" aria-label="Who"></td><td><input type="checkbox" data-kc="launch.timeline.${i}.done" ${r.done?'checked':''} aria-label="Done"></td><td><button class="iconbtn" type="button" data-del="launch.timeline.${i}" aria-label="Remove row">✕</button></td></tr>`).join("");
+  const tl = l.timeline.map((r,i)=>`<tr><td><input type="date" data-k="launch.timeline.${i}.date" value="${esc(r.date)}" aria-label="Date"></td><td><input type="text" data-k="launch.timeline.${i}.what" value="${esc(r.what)}" aria-label="What happens"></td><td>${personPick(`launch.timeline.${i}.who`, r.who, "Who")}</td><td><input type="checkbox" data-kc="launch.timeline.${i}.done" ${r.done?'checked':''} aria-label="Done"></td><td><button class="iconbtn" type="button" data-del="launch.timeline.${i}" aria-label="Remove row">✕</button></td></tr>`).join("");
   const launchNote = (l.date && l.timeline.some(r => /launch meeting/i.test(r.what||"") && r.date && r.date !== l.date))
     ? `<p class="field-error">The launch meeting date does not match the launch date (${esc(showDate(l.date))}).</p>` : "";
   return stepHead(6,"Launch","Systems prep for the rollout. The full rollout follows the launch process.")+
@@ -741,8 +766,8 @@ function view7(eng){
   const fb = t.feedback.map((f,i)=>`<tr><td><input type="date" data-k="train.feedback.${i}.date" value="${esc(f.date)}" aria-label="Date"></td><td>${personPick(`train.feedback.${i}.who`, f.who, "Who")}</td><td class="name-col">${nameField(`train.feedback.${i}.item`, f.item, "Tool, skill or process")}</td><td><input type="text" data-k="train.feedback.${i}.what" value="${esc(f.what)}" aria-label="What happened"></td><td>${personPick(`train.feedback.${i}.owner`, f.owner, "Feedback owner")}</td><td>${select(`train.feedback.${i}.status`,f.status||"Open",["Open","Fixed","Won’t fix"], null, "", "Status")}</td><td><button class="iconbtn" type="button" data-del="train.feedback.${i}" aria-label="Remove feedback">✕</button></td></tr>`).join("");
   return stepHead(7,"Train and support","Log each training session and every issue. Feedback owners send the log every Friday; fixes go out in one weekly batch.")+
   lockBanner(eng)+
-  peopleHint()+
   `<div class="card"><div class="section-head"><h2>Training sessions</h2><button class="btn-secondary small" type="button" data-add="train.sessions">Add a session</button></div>
+    ${peopleHint()}
     <p class="muted" style="font-size:14px;margin-bottom:10px">Record each session. No real work during training. Each employee comes back with two corrections or comments.</p>
     ${t.sessions.length?`<div class="tablebox"><table style="min-width:760px"><thead><tr><th>Date</th><th>Employee</th><th>Topic</th><th>Summary and follow-ups</th><th>Recording sent</th><th><span class="sr">Remove</span></th></tr></thead><tbody>${ss}</tbody></table></div>`:`<div class="empty">No sessions logged.</div>`}
   </div>
@@ -896,7 +921,11 @@ function docTraining(eng){
   const employee = who || (session && session.employee) || "";
   const theirTasks = eng.tasks.filter(t=>t.task && employee && (t.owner||"").trim().toLowerCase()===employee.toLowerCase());
   const topic = session && session.topic ? session.topic : (theirTasks[0] && theirTasks[0].task) || "";
-  const pick = people.length ? `<label class="f no-print" style="max-width:320px;margin-bottom:12px">Employee<select id="trainSel" aria-label="Employee for this agenda">${people.map(p=>`<option ${p===who?"selected":""}>${esc(p)}</option>`).join("")}</select></label>` : "";
+  const pick = people.length ? `<div class="no-print" style="margin-bottom:12px"><label class="f" style="max-width:360px">Show the agenda for<select id="trainSel" aria-label="Show the agenda for">${people.map(p=>`<option ${p===who?"selected":""}>${esc(p)}</option>`).join("")}</select></label></div>` : "";
+  const summary = session && String(session.summary||"").trim();
+  const wrap = summary
+    ? esc(summary.replace(/[.?!]$/, "")) + ". Send the recording and the follow-ups after the session."
+    : "Send the recording and the follow-ups after the session.";
   return pick + meta([["Meeting","Training session"],["Employee",B(employee)],["Date",esc(showDate(session && session.date))],["Topic",topic?esc(topic):"Not set"],["Length","60 minutes"],["Before","Agenda prepared 1 to 2 days ahead. Confirm with the employee the day before. Tell them it is recorded."]])+
   agenda([
     ["0 to 5","Goals", topic ? `Cover ${esc(topic)}, and what they will be able to do after.` : "What this session covers and what they will be able to do after."],
@@ -904,7 +933,7 @@ function docTraining(eng){
     ["25 to 40","Hands on","They drive, using their real work. We watch, not drive. No setup changes during training."],
     ["40 to 50","Questions and issues","Log every issue in the feedback log as it comes up."],
     ["50 to 55","Homework","Review their process and come back with 2 corrections or comments."],
-    ["55 to 60","Wrap up",(session && session.summary ? esc(session.summary)+" " : "")+"Send the recording and the follow-ups after the session."]
+    ["55 to 60","Wrap up", wrap]
   ]);
 }
 function docFinal(eng){
@@ -949,7 +978,11 @@ function docHandoff(eng){
   const l=eng.launch, r=eng.review;
   const owner = clientOwnerName(eng);
   const runner = SystemsReview.named(l.integrator) || owner;
-  const conn = eng.discover.software.filter(s=>s.name).map(s=>esc(s.name));
+  const conn = eng.discover.software.filter(s=>{
+    if(!s.name) return false;
+    const chosen = (eng.decide.toolDecisions||{})[s.id] || recTool(eng, s)[0];
+    return chosen!=="remove" && chosen!=="consolidate";
+  }).map(s=>esc(s.name));
   const call = name => name ? esc(name) : "Client owner";
   return meta([["Client",esc(eng.name)],["Client owner",B(owner)],["Person running the systems",B(runner)],["Maintenance owner",B(l.maintOwner || owner)],["Connected tools",conn.length?conn.join("<br>"):"None listed"],["Skills built",listOr(tasksBy(eng,"ai").map(t=>t.task),"None")],["Automations",listOr(tasksBy(eng,"automate").map(t=>t.task),"None")],["Custom software",listOr(tasksBy(eng,"build").map(t=>t.task),"None")],["Approval rules","Anything with money, sending to customers, or deleting needs a person’s approval."],["Maintenance",esc(r.cadence||"Not set")+" · next review "+esc(showDate(r.nextReview))]])+
   `<h2>Who to call</h2>`+tblH(["Issue","Who handles it"],[["Wrong answers, or a skill not working",call(owner)],["Process or role unclear",call(owner)],["Login, billing, or account access",call(runner)],["A connected tool is down","That tool’s vendor"],["Data is wrong in the source system",call(owner)]].map(x=>`<tr><td>${x[0]}</td><td>${x[1]}</td></tr>`))+
@@ -1041,6 +1074,8 @@ let DB = {reviews:[], activeId:null};
 let store = {}; let currentId = null; let currentStep = 0; // 0 = home
 let savedStep = null;
 let renamingId = "";
+let nameClash = null;
+let pendingDeleteId = "";
 let brandDetached = false;
 let draftBrand = null;
 let saveTimer = null;
@@ -1127,7 +1162,7 @@ function sampleReview(){
   e.launch.integrator="Riley Chen"; e.launch.maintOwner="Dana Okonkwo"; e.launch.soft="yes"; e.launch.softGroup="Office team";
   e.launch.date="2027-03-15";
   e.launch.timeline = SystemsReview.standardTimeline("2027-03-15");
-  e.train.sessions = [{date:"2027-03-16", employee:"Riley Chen", topic:"Crew schedule on the phone", summary:"Walked through Saturday crews. Send the recording.", recorded:true}];
+  e.train.sessions = [{date:"2027-03-16", employee:"Riley Chen", topic:"Crew schedule on the phone", summary:"Walked through Saturday crews", recorded:true}];
   e.train.feedback = [{date:"2027-03-16", who:"Riley Chen", item:"Crew schedule", what:"Saturday crews were hard to see", owner:"Riley Chen", status:"Open"}];
   e.gates = {1:{done:true,by:"Dana Okonkwo",date:"2026-12-01"}};
   return e;
@@ -1136,13 +1171,25 @@ function sampleReview(){
 /* ---------- files ---------- */
 function slugFile(s){ return String(s||"client").replace(/[^\w\- ]+/g,"").trim().replace(/\s+/g,"-") || "client"; }
 function saveBlob(filename, text, type){
-  const blob = new Blob([text], {type}); const url = URL.createObjectURL(blob);
-  const a=document.createElement("a"); a.href=url; a.download=filename; document.body.appendChild(a); a.click(); a.remove();
+  const blob = new Blob([text], {type: type==="text/html" ? "application/octet-stream" : type});
+  const url = URL.createObjectURL(blob);
+  const a=document.createElement("a");
+  a.href=url;
+  a.setAttribute("download", filename);
+  a.rel="noopener";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
   setTimeout(()=>URL.revokeObjectURL(url), 1500);
 }
-function downloadReviewFile(){
-  const eng=store[currentId]; if(!eng) return;
+function downloadReviewFile(id){
+  const eng=store[id||currentId]; if(!eng) return;
   saveBlob(slugFile(eng.name)+"-systems-ai-review.json", JSON.stringify({app:APP_ID, version:1, exportedAt:new Date().toISOString(), review:eng}, null, 2), "application/json");
+}
+function savedWithName(name){
+  const key = String(name||"").trim().toLowerCase();
+  if(!key) return null;
+  return Object.values(store).filter(r => String(r.name||"").trim().toLowerCase()===key).sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0))[0] || null;
 }
 function setFileMsg(text, bad){ const el=document.getElementById("fileMsg"); if(!el) return; el.textContent = text || ""; el.classList.toggle("bad", !!bad); }
 function brandOf(eng){
@@ -1357,7 +1404,8 @@ function viewHome(){
     <form class="btn-row" id="newEngForm">
       <button type="submit" class="btn-primary">Start a review</button>
     </form>
-    <p class="hint">Type the company name in the bar above, then start. Start always creates a new review. It does not rename one you already have. Use Rename on a saved review to change its name.</p>
+    <p class="hint">Type the company name in the bar above, then start. Start creates a new review. It does not rename one you already have. Use Rename on a saved review to change its name.</p>
+    ${nameClash ? `<div class="name-clash" role="status"><p>A review named ${esc(nameClash.name)} is already saved.</p><div class="btn-row" style="margin:0"><button type="button" class="btn-primary" data-act="openNamed" data-id="${esc(nameClash.id)}">Open the saved one</button><button type="button" class="btn-secondary" data-act="renameInstead">Start new with a different name</button></div></div>` : ""}
     <div class="btn-row">
       <button type="button" class="btn-secondary" data-act="sample">Load a sample client</button>
       <button type="button" class="btn-secondary" data-act="openFile">Open a saved file</button>
@@ -1366,8 +1414,9 @@ function viewHome(){
       <h3>Pick up where you left off</h3>
       <p class="hint">Each client stays on this browser. Open one to continue, or download a copy if you want it on another computer.</p>
       ${ids.length ? ids.map(id=>{ const e=store[id]; const done=[1,2,3,4,5,6,7,8].filter(n=>stepDone(e,n)).length;
+        if (pendingDeleteId===id) return `<div class="delete-confirm" role="status"><p>Remove ${esc(e.name)} from this browser? Download a copy first if you still need it.</p><div class="btn-row" style="margin:0"><button type="button" class="btn-secondary" data-act="downloadSaved" data-id="${esc(id)}">Download</button><button type="button" class="btn-primary" data-act="confirmDelete" data-id="${esc(id)}">Remove</button><button type="button" class="btn-secondary" data-act="cancelDelete">Cancel</button></div></div>`;
         if (renamingId===id) return `<form class="saved-row" data-rename-form="${esc(id)}"><input type="text" name="rename" value="${esc(e.name)}" aria-label="New name for ${esc(e.name)}" required><button class="btn-secondary" type="submit">Save name</button><button class="btn-secondary" type="button" data-act="cancelRename">Cancel</button></form>`;
-        return `<div class="saved-row"><button type="button" class="saved-item ${id===currentId?'current':''}" data-open="${esc(id)}"><strong>${esc(e.name)}${e.sampleKey?' (sample)':''}</strong><span>${done} of 8 steps signed off · updated ${nyLabel(e.updatedAt||Date.now())}</span></button><button type="button" class="btn-secondary" data-rename="${esc(id)}">Rename</button></div>`; }).join("")
+        return `<div class="saved-row"><button type="button" class="saved-item ${id===currentId?'current':''}" data-open="${esc(id)}"><strong>${esc(e.name)}${e.sampleKey?' (sample)':''}</strong><span>${done} of 8 steps signed off · updated ${nyLabel(e.updatedAt||Date.now())}</span></button><button type="button" class="btn-secondary" data-rename="${esc(id)}">Rename</button><button type="button" class="btn-secondary" data-act="askDelete" data-id="${esc(id)}">Remove</button></div>`; }).join("")
         : `<p class="hint" style="margin-top:8px">No reviews in this browser yet.</p>`}
       <p class="hint" style="margin-top:10px">Outputs, after the 8 steps, holds the report, the agendas, the AI plan, and the handoff doc.</p>
     </div>
@@ -1404,20 +1453,42 @@ function rowTemplate(path){
   }[path];
   return t ? t() : {};
 }
+function fieldMessage(el, msg){
+  let note = el.nextElementSibling;
+  if(note && note.classList && note.classList.contains("field-error")){
+    if(!msg){ note.remove(); el.removeAttribute("aria-invalid"); return; }
+    note.textContent = msg;
+    el.setAttribute("aria-invalid","true");
+    return;
+  }
+  if(!msg){ el.removeAttribute("aria-invalid"); return; }
+  note = document.createElement("span");
+  note.className = "field-error";
+  note.textContent = msg;
+  el.insertAdjacentElement("afterend", note);
+  el.setAttribute("aria-invalid","true");
+}
 function saveField(el){
   const eng=store[currentId]; if(!eng || !el.dataset || !el.dataset.k) return;
-  if(el.dataset.num && ((el.validity && el.validity.badInput) || (el.value && !SystemsReview.isWholeNumber(el.value)))){
-    setFileMsg("Enter a whole number.", true);
-    el.setAttribute("aria-invalid","true");
-    return;
+  const previous = getPath(eng, el.dataset.k);
+  const previousText = previous==null ? "" : String(previous);
+  if(el.dataset.num){
+    const err = SystemsReview.wholeNumberError(el.value, el.dataset.min, el.dataset.max);
+    if(err){
+      el.value = previousText;
+      fieldMessage(el, err);
+      return;
+    }
   }
-  if(el.dataset.cost && SystemsReview.costError(el.value)){
-    setFileMsg(SystemsReview.costError(el.value), true);
-    el.setAttribute("aria-invalid","true");
-    return;
+  if(el.dataset.cost){
+    const err = SystemsReview.costError(el.value);
+    if(err){
+      el.value = previousText;
+      fieldMessage(el, err);
+      return;
+    }
   }
-  el.removeAttribute("aria-invalid");
-  if(el.dataset.num || el.dataset.cost) setFileMsg("");
+  fieldMessage(el, "");
   let value = el.value;
   if(/^discover\.sot\.\d+\.owner$/.test(el.dataset.k) && /^no tool yet$/i.test(value.trim())) value = "__none";
   setPath(eng, el.dataset.k, value);
@@ -1539,6 +1610,15 @@ document.addEventListener("submit", e=>{
   const inp=document.querySelector(".sc-company input");
   const name=(inp&&inp.value.trim()) || "";
   if(!name){ setFileMsg("Add the company name in the bar above, then start the review."); if(inp) inp.focus(); return; }
+  const existing = savedWithName(name);
+  if(existing){
+    nameClash = { name: existing.name, id: existing.id };
+    currentStep = 0;
+    setFileMsg("");
+    render();
+    return;
+  }
+  nameClash = null;
   setFileMsg("");
   const id=uid(); const r=blankEngagement(name); r.id=id; r.reviewDate=today();
   r.brand = brandDetached ? (draftBrand || SystemsReview.blankBrand()) : SystemsReview.blankBrand();
@@ -1548,8 +1628,33 @@ document.addEventListener("submit", e=>{
 document.addEventListener("click", e=>{
   const b = e.target.closest("button"); if(!b) return;
   if(b.id==="companyBtn"){ if(store[currentId]){ currentStep=1; persistNow(); render(); window.scrollTo(0,0);} else { currentStep=0; render(); } return; }
-  if(b.dataset.rename){ renamingId=b.dataset.rename; render(); return; }
+  if(b.dataset.rename){ renamingId=b.dataset.rename; pendingDeleteId=""; render(); return; }
   if(b.dataset.act==="cancelRename"){ renamingId=""; render(); return; }
+  if(b.dataset.act==="askDelete"){ pendingDeleteId=b.dataset.id||""; renamingId=""; render(); return; }
+  if(b.dataset.act==="cancelDelete"){ pendingDeleteId=""; render(); return; }
+  if(b.dataset.act==="downloadSaved"){ downloadReviewFile(b.dataset.id); return; }
+  if(b.dataset.act==="confirmDelete"){
+    const id=b.dataset.id;
+    if(store[id]) delete store[id];
+    if(currentId===id){ currentId=null; currentStep=0; showClientChrome(null); }
+    pendingDeleteId="";
+    if(nameClash && nameClash.id===id) nameClash=null;
+    persistNow(); render(); return;
+  }
+  if(b.dataset.act==="openNamed"){
+    const id=b.dataset.id;
+    if(!store[id]){ nameClash=null; render(); return; }
+    nameClash=null;
+    currentId=id; currentStep=1;
+    showClientChrome(store[id]); persistNow(); render(); window.scrollTo(0,0); return;
+  }
+  if(b.dataset.act==="renameInstead"){
+    nameClash=null;
+    render();
+    const inp=document.querySelector(".sc-company input");
+    if(inp){ inp.focus(); inp.select(); }
+    return;
+  }
   if(b.dataset.open){ currentId=b.dataset.open; currentStep=1; showClientChrome(store[currentId]); persistNow(); render(); window.scrollTo(0,0); return; }
   if(b.dataset.step!=null && b.dataset.step!==""){ currentStep=Number(b.dataset.step); persistNow(); render(); window.scrollTo(0,0); return; }
   if(b.dataset.act==="sample"){ const s=sampleReview(); store[s.id]=s; currentId=s.id; currentStep=1; showClientChrome(s); persistNow(); render(); window.scrollTo(0,0); setFileMsg(""); return; }
@@ -1566,7 +1671,7 @@ document.addEventListener("click", e=>{
   if(b.dataset.act==="print"){ printDoc(eng); return; }
   if(b.dataset.act==="download"){ downloadDoc(eng); return; }
   if(b.dataset.act==="saveFile"){ downloadReviewFile(); return; }
-  if(b.dataset.act==="remove"){ if(confirm("Remove "+eng.name+" from this browser? Download a copy first if you need it.")){ delete store[currentId]; currentId=null; currentStep=0; showClientChrome(null); persistNow(); render(); } return; }
+  if(b.dataset.act==="remove"){ pendingDeleteId=eng.id; currentStep=0; render(); return; }
 });
 window.addEventListener("beforeunload", function(){ persistNow(); });
 
