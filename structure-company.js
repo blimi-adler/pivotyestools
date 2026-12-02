@@ -505,7 +505,7 @@
       '.sc-logo-col img{height:36px;width:auto;max-width:88px;object-fit:contain;background:#F6F1E8;border:1px solid #E3D9CA;border-radius:8px}',
       '.sc-brand-note{flex-basis:100%;margin:0;font-size:12px;color:#6B6560}',
       'body.sc-ready .site-header{display:none}',
-      '@media(max-width:800px){.sc-bar{flex-wrap:wrap;padding:10px 16px}.sc-tool{order:3;width:100%}.sc-company input{width:140px}}',
+      '@media(max-width:900px){.sc-sticky{position:static}.sc-bar{flex-wrap:wrap;min-height:0;padding:8px 12px;gap:8px}.sc-tool{font-size:13px}.sc-btn{padding:6px 10px;font-size:12px}.sc-company input{width:120px;padding:6px 8px}}',
       '@media print{html,body{background:#fff !important}h1 em,.screen-title em{color:#292D30 !important}.sc-sticky,.sc-bar,.sc-sub,.sc-brand,body.sc-ready .site-header,.ph-logo,.ph-title,.print-header > img{display:none !important}.print-header{display:block !important;background:transparent !important;border:0 !important;padding:0 !important;margin:0 0 12px !important}.sc-letterhead{display:block !important}}'
     ].join('');
   }
