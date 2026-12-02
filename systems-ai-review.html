@@ -157,6 +157,31 @@
   .tablebox th { font-size:12px; letter-spacing:0.04em; text-transform:uppercase; color:var(--text2); font-weight:600; background:var(--bg3); }
   .tablebox tr:last-child td { border-bottom:none; }
   .tablebox td input[type=text], .tablebox td input[type=date], .tablebox td select { font-size:14px; padding:7px 9px; }
+  .tablebox td.name-col { min-width: 260px; width: 28%; }
+  textarea.name-field, select.name-field {
+    min-width: 260px; width: 100%; max-width: none;
+    font-size: 14px; line-height: 1.35; padding: 7px 9px;
+  }
+  textarea.name-field {
+    display: block; min-height: 38px; resize: none; overflow: hidden;
+    white-space: pre-wrap; overflow-wrap: anywhere; field-sizing: content;
+  }
+  td.name-col b { font-weight: 600; overflow-wrap: anywhere; }
+  .soft-list { display: flex; flex-direction: column; gap: 10px; }
+  .soft-row { border: 1px solid var(--border); border-radius: 14px; background: var(--bg2); padding: 12px 14px; }
+  .soft-name .lbl { display: block; margin-bottom: 6px; }
+  .soft-name textarea.name-field { min-width: 0; width: 100%; }
+  .soft-grid { display: grid; grid-template-columns: minmax(140px, 1.5fr) minmax(120px, 1fr) minmax(110px, .7fr) minmax(150px, 1.1fr) minmax(88px, .55fr) minmax(140px, 1.2fr) auto; gap: 8px 10px; align-items: end; margin-top: 10px; }
+  .soft-grid .lbl { display: block; margin-bottom: 6px; font-size: 12px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text2); font-weight: 600; }
+  .soft-grid input, .soft-grid select, .soft-grid select.person-select { min-width: 0; width: 100%; }
+  .soft-grid .iconbtn { align-self: end; }
+  @media (max-width: 900px) {
+    .soft-grid { grid-template-columns: 1fr 1fr; }
+    .soft-grid .soft-remove { grid-column: 1 / -1; justify-self: start; }
+  }
+  .paper td, .paper th, .report td, .report th { white-space: normal; overflow-wrap: anywhere; }
+  .paper .tablebox, .report .tablebox { overflow: visible; }
+  .paper td.name-cell, .report td.name-cell { width: 26%; }
   .chip { display:inline-flex; align-items:center; border-radius:999px; padding:3px 10px; font-size:12px; font-weight:600; background:var(--bg4); color:var(--text2); white-space:nowrap; margin:0; border:none; cursor:default; }
   .chip.ok { background:var(--green-bg); color:var(--green); }
   .chip.warn { background:var(--amber-bg); color:var(--amber); }
@@ -208,6 +233,8 @@
   @media print {
     mark.placeholder { background: transparent !important; color: inherit !important; font-weight: inherit; padding: 0; }
     .prepared-for { break-inside: avoid; }
+    .paper td, .paper th, .paper td.name-cell, .report td, .report th { overflow: visible; white-space: normal; overflow-wrap: anywhere; }
+    .paper .tablebox, .paper table { overflow: visible; max-width: 100%; }
   }
 </style>
 </head>
@@ -388,6 +415,15 @@ function openFeedback(eng){ return eng.train.feedback.filter(f=>f.status!=="Fixe
 function field(label, key, val, type="text", ph=""){
   return `<label class="f">${esc(label)}<input type="${type}" data-k="${key}" value="${esc(val)}" placeholder="${esc(ph)}"></label>`;
 }
+function nameField(key, val, label){
+  return `<textarea class="name-field" rows="1" data-k="${key}" aria-label="${esc(label)}">${esc(val||"")}</textarea>`;
+}
+function growNames(root){
+  (root||document).querySelectorAll("textarea.name-field").forEach(el => {
+    el.style.height = "auto";
+    el.style.height = Math.max(38, el.scrollHeight) + "px";
+  });
+}
 function select(key, val, opts, label, cls){
   const o = opts.map(x=>{ const [v,t] = Array.isArray(x)?x:[x,x]; return `<option value="${esc(v)}" ${String(val)===String(v)?'selected':''}>${esc(t)}</option>`; }).join("");
   const s = `<select class="${esc(cls||"")}" data-k="${key}" data-rerender="1" ${label?'':'aria-label="'+esc(key)+'"'}>${o}</select>`;
@@ -449,15 +485,17 @@ function viewStart(){
 
 function view1(eng){
   const d=eng.discover;
-  const sw = d.software.map((s,i)=>`<tr>
-    <td><input type="text" data-k="discover.software.${i}.name" value="${esc(s.name)}" aria-label="Software name"></td>
-    <td><input type="text" data-k="discover.software.${i}.process" value="${esc(s.process)}" aria-label="Process it covers"></td>
-    <td><input type="text" list="rosterNames" data-k="discover.software.${i}.users" value="${esc(s.users)}" aria-label="Who uses it" style="min-width:120px"></td>
-    <td>${select(`discover.software.${i}.works`, s.works||"", [["","Choose"],["yes","Yes"],["partly","Partly"],["no","No"]])}</td>
-    <td>${personPick(`discover.software.${i}.owner`, s.owner, "Owner")}</td>
-    <td><input type="text" data-k="discover.software.${i}.cost" value="${esc(s.cost)}" aria-label="Monthly cost" placeholder="$" style="min-width:70px"></td>
-    <td><input type="text" data-k="discover.software.${i}.issues" value="${esc(s.issues)}" aria-label="Issues"></td>
-    <td><button class="iconbtn" type="button" data-del="discover.software.${i}" aria-label="Remove ${esc(s.name||'row')}">✕</button></td></tr>`).join("");
+  const sw = d.software.map((s,i)=>`<div class="soft-row">
+    <div class="soft-name"><span class="lbl">Software</span>${nameField(`discover.software.${i}.name`, s.name, "Software name")}</div>
+    <div class="soft-grid">
+      <label class="f"><span class="lbl">Process it covers</span><input type="text" data-k="discover.software.${i}.process" value="${esc(s.process)}" aria-label="Process it covers"></label>
+      <label class="f"><span class="lbl">Users</span><input type="text" list="rosterNames" data-k="discover.software.${i}.users" value="${esc(s.users)}" aria-label="Who uses it"></label>
+      <label class="f"><span class="lbl">Working?</span>${select(`discover.software.${i}.works`, s.works||"", [["","Choose"],["yes","Yes"],["partly","Partly"],["no","No"]])}</label>
+      <label class="f"><span class="lbl">Owner</span>${personPick(`discover.software.${i}.owner`, s.owner, "Owner")}</label>
+      <label class="f"><span class="lbl">Monthly cost</span><input type="text" data-k="discover.software.${i}.cost" value="${esc(s.cost)}" aria-label="Monthly cost" placeholder="$"></label>
+      <label class="f"><span class="lbl">Issues</span><input type="text" data-k="discover.software.${i}.issues" value="${esc(s.issues)}" aria-label="Issues"></label>
+      <button class="iconbtn soft-remove" type="button" data-del="discover.software.${i}" aria-label="Remove ${esc(s.name||'row')}">✕</button>
+    </div></div>`).join("");
   const wants = d.wants.map((w,i)=>`<tr>
     <td><input type="text" data-k="discover.wants.${i}.feature" value="${esc(w.feature)}" aria-label="Feature or need"></td>
     <td>${select(`discover.wants.${i}.type`, w.type||"must", [["must","Non-negotiable"],["nice","Negotiable"]])}</td>
@@ -480,16 +518,16 @@ function view1(eng){
   </div>
   <div class="card">
     <div class="section-head"><div><h2>Current software</h2><p class="muted" style="font-size:14px">Tip: check dues and subscriptions to catch every tool.</p></div><button class="btn-secondary small" type="button" data-add="discover.software">Add software</button></div>
-    ${rosterList()}${d.software.length?`<div class="tablebox"><table><thead><tr><th>Software</th><th>Process it covers</th><th>Users</th><th>Working?</th><th>Owner</th><th>Monthly cost</th><th>Issues</th><th><span class="sr">Remove</span></th></tr></thead><tbody>${sw}</tbody></table></div>`:`<div class="empty">No software added yet.</div>`}
+    ${rosterList()}${d.software.length?`<div class="soft-list">${sw}</div>`:`<div class="empty">No software added yet.</div>`}
   </div>
   <div class="card">
     <div class="section-head"><div><h2>Source of truth</h2><p class="muted" style="font-size:14px">For each kind of data: where it lives, who updates it, and whether it’s typed in more than once. One tool wins.</p></div><span class="chip ${d.sot.filter(r=>r.twice==="yes").length?'warn':'ok'}">${d.sot.filter(r=>r.twice==="yes").length} typed twice</span></div>
     <div class="tablebox"><table style="min-width:860px"><thead><tr><th>Data</th><th>Where it lives now</th><th>Who updates it</th><th>Typed more than once?</th><th>Source of truth</th></tr></thead><tbody>${d.sot.map((r,i)=>`<tr>
       <td><b style="font-weight:600">${esc(r.type)}</b></td>
-      <td><input type="text" data-k="discover.sot.${i}.lives" value="${esc(r.lives)}" aria-label="Where ${esc(r.type)} lives now" placeholder="Tools, sheets, paper"></td>
+      <td class="name-col">${nameField(`discover.sot.${i}.lives`, r.lives, "Where "+r.type+" lives now")}</td>
       <td><input type="text" data-k="discover.sot.${i}.who" value="${esc(r.who)}" aria-label="Who updates ${esc(r.type)}"></td>
       <td>${select(`discover.sot.${i}.twice`, r.twice||"", [["",""],["yes","Yes"],["no","No"]])}</td>
-      <td>${select(`discover.sot.${i}.owner`, r.owner||"", [["","Choose"],...d.software.filter(s=>s.name).map(s=>[s.name,s.name]),["__none","No tool yet"]])}</td></tr>`).join("")}</tbody></table></div>
+      <td class="name-col">${select(`discover.sot.${i}.owner`, r.owner||"", [["","Choose"],...d.software.filter(s=>s.name).map(s=>[s.name,s.name]),["__none","No tool yet"]], null, "name-field").replace(/aria-label="[^"]*"/, 'aria-label="Source of truth for '+esc(r.type)+'"')}</td></tr>`).join("")}</tbody></table></div>
     <p class="muted" style="font-size:13px;margin-top:8px">Pick the tool tied to money, used by the most people, or with the best connections (including Claude). AI only reads from and writes to the source of truth.</p>
   </div>
   <div class="card">
@@ -510,7 +548,7 @@ function view2(eng){
   const rows = eng.tasks.map((t,i)=>{
     const rec=recommend(t), p=pathOf(t);
     return `<tr>
-    <td><input type="text" data-k="tasks.${i}.task" value="${esc(t.task)}" aria-label="Task" style="min-width:180px"></td>
+    <td class="name-col">${nameField(`tasks.${i}.task`, t.task, "Task")}</td>
     <td>${personPick(`tasks.${i}.owner`, t.owner, "Owner")}</td>
     <td>${t.share ? esc(String(t.share)) + "%" : ""}</td>
     <td>${scoreSel(`tasks.${i}.freq`,t.freq,"How often, 1 to 5")}</td>
@@ -544,7 +582,7 @@ function view3(eng){
     <td>${select(`tasks.${i}.effort`, t.effort||"", [["",""],"Low","Medium","High"])}</td>
     <td><input type="text" data-k="tasks.${i}.cost" value="${esc(t.cost)}" aria-label="Ongoing cost per month" placeholder="$ / month" style="min-width:110px"></td>
     <td><input type="date" data-k="tasks.${i}.target" value="${esc(t.target)}" aria-label="Target date"></td></tr>`;}).join("");
-  const toolRows = eng.discover.software.filter(s=>s.name).map(s=>{ const h=toolHealth(eng,s.id); const [rk,why]=recTool(eng,s); const cur=(eng.decide.toolDecisions||{})[s.id]||""; return `<tr><td><b style="font-weight:600">${esc(s.name)}</b>${sotOwnerOf(eng,s.name)?'<br><span class="chip ok" style="margin-top:4px">Source of truth</span>':''}</td><td>${h.pct==null?'Not set':h.pct+'%'}</td><td><span class="pathpill">${esc(TOOL_DEC[rk])}</span><br><span class="muted" style="font-size:12px">${esc(why)}</span></td><td>${select(`decide.toolDecisions.${s.id}`, cur, [["","Use recommended"],...Object.keys(TOOL_DEC).map(k=>[k,TOOL_DEC[k]])], null, "decision-select")}</td></tr>`; }).join("");
+  const toolRows = eng.discover.software.filter(s=>s.name).map(s=>{ const h=toolHealth(eng,s.id); const [rk,why]=recTool(eng,s); const cur=(eng.decide.toolDecisions||{})[s.id]||""; return `<tr><td class="name-col"><b>${esc(s.name)}</b>${sotOwnerOf(eng,s.name)?'<br><span class="chip ok" style="margin-top:4px">Source of truth</span>':''}</td><td>${h.pct==null?'Not set':h.pct+'%'}</td><td><span class="pathpill">${esc(TOOL_DEC[rk])}</span><br><span class="muted" style="font-size:12px">${esc(why)}</span></td><td>${select(`decide.toolDecisions.${s.id}`, cur, [["","Use recommended"],...Object.keys(TOOL_DEC).map(k=>[k,TOOL_DEC[k]])], null, "decision-select")}</td></tr>`; }).join("");
   return stepHead(3,"Decide","Pick one path per gap. Check in order: optimize, buy, adopt AI, automate, build. Build only when the ones before it don’t fit.")+
   `<div class="card"><div class="section-head"><div><h2>Current software decisions</h2><p class="muted" style="font-size:14px">Optimize and clean up what they have before adding anything new.</p></div></div>
     ${toolRows?`<div class="tablebox"><table style="min-width:480px"><thead><tr><th>Software</th><th>Health</th><th>Recommended</th><th>Decision</th></tr></thead><tbody>${toolRows}</tbody></table></div>`:`<div class="empty">No software listed in Step 1.</div>`}
@@ -603,7 +641,7 @@ function view6(eng){
 function view7(eng){
   const t=eng.train;
   const ss = t.sessions.map((s,i)=>`<tr><td><input type="date" data-k="train.sessions.${i}.date" value="${esc(s.date)}" aria-label="Date"></td><td>${personPick(`train.sessions.${i}.employee`, s.employee, "Employee")}</td><td><input type="text" data-k="train.sessions.${i}.topic" value="${esc(s.topic)}" aria-label="Topic"></td><td><input type="text" data-k="train.sessions.${i}.summary" value="${esc(s.summary)}" aria-label="Summary and follow-ups"></td><td><input type="checkbox" data-kc="train.sessions.${i}.recorded" ${s.recorded?'checked':''} aria-label="Recording sent"></td><td><button class="iconbtn" type="button" data-del="train.sessions.${i}" aria-label="Remove session">✕</button></td></tr>`).join("");
-  const fb = t.feedback.map((f,i)=>`<tr><td><input type="date" data-k="train.feedback.${i}.date" value="${esc(f.date)}" aria-label="Date"></td><td>${personPick(`train.feedback.${i}.who`, f.who, "Who")}</td><td><input type="text" data-k="train.feedback.${i}.item" value="${esc(f.item)}" aria-label="Tool, skill or process"></td><td><input type="text" data-k="train.feedback.${i}.what" value="${esc(f.what)}" aria-label="What happened"></td><td>${personPick(`train.feedback.${i}.owner`, f.owner, "Feedback owner")}</td><td>${select(`train.feedback.${i}.status`,f.status||"Open",["Open","Fixed","Won’t fix"])}</td><td><button class="iconbtn" type="button" data-del="train.feedback.${i}" aria-label="Remove feedback">✕</button></td></tr>`).join("");
+  const fb = t.feedback.map((f,i)=>`<tr><td><input type="date" data-k="train.feedback.${i}.date" value="${esc(f.date)}" aria-label="Date"></td><td>${personPick(`train.feedback.${i}.who`, f.who, "Who")}</td><td class="name-col">${nameField(`train.feedback.${i}.item`, f.item, "Tool, skill or process")}</td><td><input type="text" data-k="train.feedback.${i}.what" value="${esc(f.what)}" aria-label="What happened"></td><td>${personPick(`train.feedback.${i}.owner`, f.owner, "Feedback owner")}</td><td>${select(`train.feedback.${i}.status`,f.status||"Open",["Open","Fixed","Won’t fix"])}</td><td><button class="iconbtn" type="button" data-del="train.feedback.${i}" aria-label="Remove feedback">✕</button></td></tr>`).join("");
   return stepHead(7,"Train and support","Log each training session and every issue. Feedback owners send the log every Friday; fixes go out in one weekly batch.")+
   `<div class="card"><div class="section-head"><h2>Training sessions</h2><button class="btn-secondary small" type="button" data-add="train.sessions">Add a session</button></div>
     <p class="muted" style="font-size:14px;margin-bottom:10px">Record each session. No real work during training. Each employee comes back with two corrections or comments.</p>
@@ -644,7 +682,7 @@ function reportBody(eng, forFile){
   return `
   ${eng.aiSummary?`<h2>Summary</h2><div>${esc(eng.aiSummary).split(/\n+/).map(p=>`<p style="margin-bottom:8px">${p}</p>`).join("")}</div>`:''}
   <h2>Current software</h2>
-  ${tbl(["Software","Process","Working?","Health","Decision","Issues"], d.software.filter(s=>s.name).map(s=>{const h=toolHealth(eng,s.id);const dec=(eng.decide.toolDecisions||{})[s.id]||"";return `<tr><td>${esc(s.name)}</td><td>${esc(s.process)}</td><td>${esc(s.works||'')}</td><td>${h.pct==null?'Not set':h.pct+'%'}</td><td>${esc(TOOL_DEC[dec||recTool(eng,s)[0]]||'')}</td><td>${esc(s.issues)}</td></tr>`;}))}
+  ${tbl(["Software","Process","Working?","Health","Decision","Issues"], d.software.filter(s=>s.name).map(s=>{const h=toolHealth(eng,s.id);const dec=(eng.decide.toolDecisions||{})[s.id]||"";return `<tr><td class="name-cell">${esc(s.name)}</td><td>${esc(s.process)}</td><td>${esc(s.works||'')}</td><td>${h.pct==null?'Not set':h.pct+'%'}</td><td>${esc(TOOL_DEC[dec||recTool(eng,s)[0]]||'')}</td><td>${esc(s.issues)}</td></tr>`;}))}
   <h2>Source of truth</h2>
   ${tbl(["Data","Lives now","Updated by","Typed twice?","Source of truth"], (d.sot||[]).filter(r=>r.lives||r.owner).map(r=>`<tr><td>${esc(r.type)}</td><td>${esc(r.lives)}</td><td>${esc(r.who)}</td><td>${r.twice==="yes"?"Yes":(r.twice==="no"?"No":"")}</td><td>${esc(r.owner==="__none"?"No tool yet":r.owner)}</td></tr>`))}
   <h2>Wants and needs</h2>
@@ -1153,6 +1191,7 @@ function render(){
   const views={1:view1,2:view2,3:view3,4:view4,5:view5,6:view6,7:view7,8:view8,9:view9};
   main.innerHTML = views[currentStep](eng) + (currentStep<9?`<div class="btn-row no-print" style="justify-content:space-between;margin-top:20px">${currentStep>1?`<button class="btn-secondary" type="button" data-step="${currentStep-1}">Back</button>`:'<span></span>'}<button class="btn-primary" type="button" data-step="${currentStep+1}">${currentStep===8?'See the outputs':'Next step'}</button></div>`:'');
   highlightPlaceholders(main);
+  growNames(main);
 }
 function rerenderKeepScroll(){ const y=window.scrollY; const ae=document.activeElement; const f= ae && ae.dataset ? (ae.dataset.k||ae.dataset.kc) : null; render(); window.scrollTo(0,y); if(f){ const n=main.querySelector(`[data-k="${CSS.escape(f)}"],[data-kc="${CSS.escape(f)}"]`); if(n) n.focus({preventScroll:true}); } }
 
@@ -1183,6 +1222,7 @@ document.addEventListener("input", e=>{
     if(el.dataset.k==="name") renderHeader();
     if(/^\s*\[[^\]]*\]\s*$/.test(el.value||"")) el.classList.add("placeholder-input");
     else el.classList.remove("placeholder-input");
+    growNames(el.parentNode || document);
   }
 });
 document.addEventListener("change", e=>{
