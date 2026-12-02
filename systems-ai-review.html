@@ -233,6 +233,8 @@
   .main, .card { overflow-x: hidden; }
   .tablebox { max-width: 100%; overflow-x: auto; contain: inline-size; }
   .task-table th, .task-table td { min-width: 112px; }
+  .task-table th.tool-col, .task-table td.tool-col { min-width: 11rem; }
+  .task-table select.coverage-select { min-width: 10.5rem; }
   .task-table td.name-col { min-width: 220px; }
   .task-table th.owner-col, .task-table td.owner-col { min-width: 190px; }
   .task-table select, .task-table input { min-width: 0; width: 100%; max-width: none; }
@@ -245,6 +247,7 @@
   .users-cell { display: flex; flex-direction: column; gap: 6px; }
   .saved-row { display: flex; gap: 8px; align-items: stretch; margin-top: 8px; }
   .saved-row .saved-item { margin-top: 0; flex: 1; }
+  .saved-row .delete-confirm { margin: 10px 0 0; }
   .yn { border: 0; margin: 0; padding: 0; display: flex; gap: 12px; flex: none; }
   .yn label { display: flex; align-items: center; gap: 4px; font-size: 14px; font-weight: 500; color: var(--text); }
   .health-row { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
@@ -669,7 +672,7 @@ function view2(eng){
     <td>${select(`tasks.${i}.trigger`,t.trigger||"",[["","Not set"],["yes","Yes"],["no","No"]], null, "", "Trigger: does this task start on its own?")}</td>
     <td>${scoreSel(`tasks.${i}.risk`,t.risk,"Risk if wrong, 1 to 5")}</td>
     <td>${scoreSel(`tasks.${i}.sens`,t.sens,"Data sensitivity, 1 to 5")}</td>
-    <td>${select(`tasks.${i}.coverage`,t.coverage||"",[["","Not set"],["covers","Covers it"],["partly","Partly"],["none","No tool"]], null, "", "Does a current tool cover this task?")}</td>
+    <td class="tool-col">${select(`tasks.${i}.coverage`,t.coverage||"",[["","Not set"],["covers","Covers it"],["partly","Partly"],["none","No tool"]], null, "coverage-select", "Does a current tool cover this task?")}</td>
     <td>${select(`tasks.${i}.documented`,t.documented||"",[["","Not set"],["yes","Yes"],["no","No"]], null, "", "Is the process written down?")}</td>
     <td><span class="chip">${priority(t) ? priority(t) : "Not set"}</span></td>
     <td><span class="pathpill">${esc(PATHS[rec].label)}</span>${p!==rec?`<br><span class="muted" style="font-size:12px">Chosen: ${esc(PATHS[p].label)}</span>`:''}</td>
@@ -680,7 +683,7 @@ function view2(eng){
     <div class="section-head"><div><h2>Tasks and scores</h2><p class="muted" style="font-size:14px">Score 1 (low) to 5 (high). Priority = how often × time each.</p></div><button class="btn-secondary small" type="button" data-add="tasks">Add a task</button></div>
     ${peopleHint()}
     <p class="help">Share is the percent of that person's time on the task. Rules-based means the work follows the same steps every time: 1 is judgment, 5 is the same steps every time. Trigger means the task starts on its own, from an email, a form, or a date. Choose No if a person has to remember to start it.</p>
-    ${eng.tasks.length?`<div class="tablebox"><table class="task-table"><thead><tr><th>Task</th><th class="owner-col">Owner</th><th>Share</th><th>How often</th><th>Time each</th><th>Rules-based</th><th>Trigger</th><th>Risk</th><th>Sensitive data</th><th>Current tool</th><th>Process written</th><th>Priority</th><th>Recommended</th><th><span class="sr">Remove</span></th></tr></thead><tbody>${rows}</tbody></table></div>`:`<div class="empty">No tasks yet. Add the recurring tasks the client named in discovery.</div>`}
+    ${eng.tasks.length?`<div class="tablebox"><table class="task-table"><thead><tr><th>Task</th><th class="owner-col">Owner</th><th>Share</th><th>How often</th><th>Time each</th><th>Rules-based</th><th>Trigger</th><th>Risk</th><th>Sensitive data</th><th class="tool-col">Current tool</th><th>Process written</th><th>Priority</th><th>Recommended</th><th><span class="sr">Remove</span></th></tr></thead><tbody>${rows}</tbody></table></div>`:`<div class="empty">No tasks yet. Add the recurring tasks the client named in discovery.</div>`}
   </div>`+gateBox(2);
 }
 
@@ -1187,9 +1190,9 @@ function downloadReviewFile(id){
   saveBlob(slugFile(eng.name)+"-systems-ai-review.json", JSON.stringify({app:APP_ID, version:1, exportedAt:new Date().toISOString(), review:eng}, null, 2), "application/json");
 }
 function savedWithName(name){
-  const key = String(name||"").trim().toLowerCase();
+  const key = SystemsReview.reviewNameKey(name);
   if(!key) return null;
-  return Object.values(store).filter(r => String(r.name||"").trim().toLowerCase()===key).sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0))[0] || null;
+  return Object.values(store).filter(r => SystemsReview.reviewNameKey(r.name)===key).sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0))[0] || null;
 }
 function setFileMsg(text, bad){ const el=document.getElementById("fileMsg"); if(!el) return; el.textContent = text || ""; el.classList.toggle("bad", !!bad); }
 function brandOf(eng){
@@ -1414,9 +1417,12 @@ function viewHome(){
       <h3>Pick up where you left off</h3>
       <p class="hint">Each client stays on this browser. Open one to continue, or download a copy if you want it on another computer.</p>
       ${ids.length ? ids.map(id=>{ const e=store[id]; const done=[1,2,3,4,5,6,7,8].filter(n=>stepDone(e,n)).length;
-        if (pendingDeleteId===id) return `<div class="delete-confirm" role="status"><p>Remove ${esc(e.name)} from this browser? Download a copy first if you still need it.</p><div class="btn-row" style="margin:0"><button type="button" class="btn-secondary" data-act="downloadSaved" data-id="${esc(id)}">Download</button><button type="button" class="btn-primary" data-act="confirmDelete" data-id="${esc(id)}">Remove</button><button type="button" class="btn-secondary" data-act="cancelDelete">Cancel</button></div></div>`;
+        const label = esc(e.name)+(e.sampleKey?' (sample)':'');
+        const when = nyLabel(e.updatedAt||Date.now());
+        const meta = `${done} of 8 steps signed off · updated ${when}`;
+        if (pendingDeleteId===id) return `<div class="saved-row"><div class="saved-item current"><strong>${label}</strong><span>${meta}</span><div class="delete-confirm" role="status"><p>Remove ${label}, last saved ${esc(when)}? Download a copy first if you still need it.</p><div class="btn-row" style="margin:0"><button type="button" class="btn-secondary" data-act="downloadSaved" data-id="${esc(id)}">Download</button><button type="button" class="btn-primary" data-act="confirmDelete" data-id="${esc(id)}">Remove</button><button type="button" class="btn-secondary" data-act="cancelDelete">Cancel</button></div></div></div></div>`;
         if (renamingId===id) return `<form class="saved-row" data-rename-form="${esc(id)}"><input type="text" name="rename" value="${esc(e.name)}" aria-label="New name for ${esc(e.name)}" required><button class="btn-secondary" type="submit">Save name</button><button class="btn-secondary" type="button" data-act="cancelRename">Cancel</button></form>`;
-        return `<div class="saved-row"><button type="button" class="saved-item ${id===currentId?'current':''}" data-open="${esc(id)}"><strong>${esc(e.name)}${e.sampleKey?' (sample)':''}</strong><span>${done} of 8 steps signed off · updated ${nyLabel(e.updatedAt||Date.now())}</span></button><button type="button" class="btn-secondary" data-rename="${esc(id)}">Rename</button><button type="button" class="btn-secondary" data-act="askDelete" data-id="${esc(id)}">Remove</button></div>`; }).join("")
+        return `<div class="saved-row"><button type="button" class="saved-item ${id===currentId?'current':''}" data-open="${esc(id)}"><strong>${label}</strong><span>${meta}</span></button><button type="button" class="btn-secondary" data-rename="${esc(id)}">Rename</button><button type="button" class="btn-secondary" data-act="askDelete" data-id="${esc(id)}">Remove</button></div>`; }).join("")
         : `<p class="hint" style="margin-top:8px">No reviews in this browser yet.</p>`}
       <p class="hint" style="margin-top:10px">Outputs, after the 8 steps, holds the report, the agendas, the AI plan, and the handoff doc.</p>
     </div>
@@ -1468,25 +1474,17 @@ function fieldMessage(el, msg){
   el.insertAdjacentElement("afterend", note);
   el.setAttribute("aria-invalid","true");
 }
+function numberFieldError(el){
+  if(el.dataset.num) return SystemsReview.wholeNumberError(el.value, el.dataset.min, el.dataset.max);
+  if(el.dataset.cost) return SystemsReview.costError(el.value);
+  return "";
+}
 function saveField(el){
   const eng=store[currentId]; if(!eng || !el.dataset || !el.dataset.k) return;
-  const previous = getPath(eng, el.dataset.k);
-  const previousText = previous==null ? "" : String(previous);
-  if(el.dataset.num){
-    const err = SystemsReview.wholeNumberError(el.value, el.dataset.min, el.dataset.max);
-    if(err){
-      el.value = previousText;
-      fieldMessage(el, err);
-      return;
-    }
-  }
-  if(el.dataset.cost){
-    const err = SystemsReview.costError(el.value);
-    if(err){
-      el.value = previousText;
-      fieldMessage(el, err);
-      return;
-    }
+  if(el.dataset.num || el.dataset.cost){
+    const err = numberFieldError(el);
+    fieldMessage(el, err);
+    if(err) return;
   }
   fieldMessage(el, "");
   let value = el.value;
@@ -1532,6 +1530,10 @@ document.addEventListener("input", e=>{
     return;
   }
   if(el.dataset && el.dataset.personFor) return;
+  if(el.dataset && (el.dataset.num || el.dataset.cost)){
+    fieldMessage(el, numberFieldError(el));
+    return;
+  }
   if(el.dataset && el.dataset.k && ((el.tagName==="INPUT" && el.type!=="checkbox" && el.type!=="radio") || el.tagName==="TEXTAREA")) saveField(el);
 });
 document.addEventListener("change", e=>{
@@ -1591,7 +1593,8 @@ document.addEventListener("keydown", e=>{
 });
 document.addEventListener("focusout", e=>{
   const el=e.target;
-  if(el && el.dataset && el.dataset.personFor && (el.value||"").trim()) commitPerson(el);
+  if(el && el.dataset && el.dataset.personFor && (el.value||"").trim()){ commitPerson(el); return; }
+  if(el && el.dataset && el.dataset.k && (el.dataset.num || el.dataset.cost)) saveField(el);
 });
 document.addEventListener("submit", e=>{
   const form=e.target;
@@ -1608,7 +1611,7 @@ document.addEventListener("submit", e=>{
   }
   if(form.id!=="newEngForm") return; e.preventDefault();
   const inp=document.querySelector(".sc-company input");
-  const name=(inp&&inp.value.trim()) || "";
+  const name=inp ? String(inp.value||"").trim() : "";
   if(!name){ setFileMsg("Add the company name in the bar above, then start the review."); if(inp) inp.focus(); return; }
   const existing = savedWithName(name);
   if(existing){
