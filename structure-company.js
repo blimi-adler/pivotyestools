@@ -479,7 +479,8 @@
 
   function css() {
     return [
-      '.sc-bar{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:12px;min-height:64px;padding:10px 22px;background:rgba(246,241,232,.94);backdrop-filter:blur(12px);border-bottom:1px solid #E3D9CA;font-family:"DM Sans",Arial,sans-serif;color:#292D30}',
+      '.sc-sticky{position:sticky;top:0;z-index:40;background:#F6F1E8}',
+      '.sc-bar{position:relative;z-index:1;display:flex;align-items:center;gap:12px;min-height:64px;padding:10px 22px;background:rgba(246,241,232,.94);backdrop-filter:blur(12px);border-bottom:1px solid #E3D9CA;font-family:"DM Sans",Arial,sans-serif;color:#292D30}',
       '.sc-mark{height:22px;width:auto;display:block}',
       '.sc-tool{font-size:14px;font-weight:600;letter-spacing:-0.01em;white-space:nowrap}',
       '.sc-spacer{flex:1}',
@@ -505,7 +506,7 @@
       '.sc-brand-note{flex-basis:100%;margin:0;font-size:12px;color:#6B6560}',
       'body.sc-ready .site-header{display:none}',
       '@media(max-width:800px){.sc-bar{flex-wrap:wrap;padding:10px 16px}.sc-tool{order:3;width:100%}.sc-company input{width:140px}}',
-      '@media print{html,body{background:#fff !important}h1 em,.screen-title em{color:#292D30 !important}.sc-bar,.sc-sub,.sc-brand,body.sc-ready .site-header,.ph-logo,.ph-title,.print-header > img{display:none !important}.print-header{display:block !important;background:transparent !important;border:0 !important;padding:0 !important;margin:0 0 12px !important}.sc-letterhead{display:block !important}}'
+      '@media print{html,body{background:#fff !important}h1 em,.screen-title em{color:#292D30 !important}.sc-sticky,.sc-bar,.sc-sub,.sc-brand,body.sc-ready .site-header,.ph-logo,.ph-title,.print-header > img{display:none !important}.print-header{display:block !important;background:transparent !important;border:0 !important;padding:0 !important;margin:0 0 12px !important}.sc-letterhead{display:block !important}}'
     ].join('');
   }
 
@@ -547,7 +548,8 @@
       '<label>Phone<input type="text" data-sc="phone"></label>' +
       '<label>Email<input type="email" data-sc="email"></label>' +
       '<label>Website<input type="text" data-sc="website"></label>' +
-      '<p class="sc-brand-note">This letterhead is what candidates and employees see on printed documents. The structure mark stays on this screen.</p>';
+      '<p class="sc-brand-note"></p>';
+    brand.querySelector('.sc-brand-note').textContent = options.brandNote || 'This letterhead is what candidates and employees see on printed documents. The structure mark stays on this screen.';
 
     var sub = document.createElement('div');
     sub.className = 'sc-sub';
@@ -557,9 +559,12 @@
     var pick = sub.querySelector('select');
     var useBtn = sub.querySelector('.sc-btn');
 
-    document.body.insertBefore(sub, document.body.firstChild);
-    document.body.insertBefore(brand, document.body.firstChild);
-    document.body.insertBefore(bar, document.body.firstChild);
+    var sticky = document.createElement('div');
+    sticky.className = 'sc-sticky';
+    sticky.appendChild(bar);
+    sticky.appendChild(brand);
+    sticky.appendChild(sub);
+    document.body.insertBefore(sticky, document.body.firstChild);
 
     function paintBrand() {
       activeCompany = state.company;
@@ -593,12 +598,17 @@
     brandBtn.addEventListener('click', function () {
       brand.classList.toggle('on');
     });
+    function emitBrand() {
+      if (typeof options.onBrand === 'function') options.onBrand(state.company);
+    }
+
     brand.addEventListener('input', function (event) {
       var key = event.target.getAttribute('data-sc');
       if (BRAND_KEYS.indexOf(key) < 0) return;
       state.company[key] = event.target.value.trim();
       activeCompany = state.company;
       paintPrintLetterhead();
+      emitBrand();
     });
     brand.querySelector('[data-sc="logo"]').addEventListener('click', function () {
       brand.querySelector('[data-sc="logo-file"]').click();
@@ -606,6 +616,7 @@
     brand.querySelector('[data-sc="clear-logo"]').addEventListener('click', function () {
       state.company.logo = '';
       paintBrand();
+      emitBrand();
     });
     brand.querySelector('[data-sc="logo-file"]').addEventListener('change', function (event) {
       var file = event.target.files && event.target.files[0];
@@ -614,6 +625,7 @@
       downscaleLogo(file).then(function (url) {
         state.company.logo = url;
         paintBrand();
+        emitBrand();
         setMessage('Logo added. Save the company file to keep it.');
       }).catch(function (err) {
         setMessage(err && err.message ? err.message : 'Could not use that logo.');
@@ -689,10 +701,12 @@
       var copy = clone(state);
       if (options.tool !== 'pay') delete copy.tools.pay;
       download(slug(copy.company.name) + '-company.json', copy);
-      var extra = options.tool === 'pay'
+      var extra = typeof options.saveNote === 'string'
+        ? options.saveNote
+        : options.tool === 'pay'
         ? ' Pay stays in this file. The other tools leave it out when they save.'
         : options.tool === 'systems'
-        ? ' The systems summary is in this file. Download the full review from the tool when you need every step. Pay is not in this copy.'
+        ? ' The systems summary is in this file. Download the full review from the tool when you need every step.'
         : ' Pay is not in this copy.';
       setMessage('Saved the company file for ' + (copy.company.name || 'this company') + '.' + extra);
       renderPick();
@@ -707,7 +721,21 @@
         nameInput.value = state.company.name || '';
         paintBrand();
         renderPick();
-      }
+      },
+      patch: function (partial) {
+        partial = partial || {};
+        if (partial.name != null) {
+          state.company.name = partial.name;
+          if (nameInput.value !== partial.name) nameInput.value = partial.name;
+        }
+        BRAND_KEYS.forEach(function (key) {
+          if (partial[key] != null) state.company[key] = partial[key];
+        });
+        activeCompany = state.company;
+        paintBrand();
+        paintPrintLetterhead();
+      },
+      clearNotice: function () { setMessage(''); }
     };
   }
 

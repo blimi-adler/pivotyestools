@@ -22,7 +22,8 @@
     --ease: cubic-bezier(.22,.75,.22,1);
   }
   html { scroll-behavior: smooth; color-scheme: light; }
-  body { background: var(--bg); color: var(--text); font-family: 'DM Sans', Arial, sans-serif; font-size: 16px; line-height: 1.5; min-height: 100vh; -webkit-font-smoothing: antialiased; }
+  html { overflow-x: hidden; }
+  body { background: var(--bg); color: var(--text); font-family: 'DM Sans', Arial, sans-serif; font-size: 16px; line-height: 1.5; min-height: 100vh; -webkit-font-smoothing: antialiased; overflow-x: hidden; max-width: 100%; }
   button, input, select, textarea { font-family: inherit; color: inherit; }
   button { cursor: pointer; }
   img { max-width: 100%; }
@@ -179,14 +180,16 @@
     .soft-grid { grid-template-columns: 1fr 1fr; }
     .soft-grid .soft-remove { grid-column: 1 / -1; justify-self: start; }
   }
-  .paper td, .paper th, .report td, .report th { white-space: normal; overflow-wrap: anywhere; }
+  .paper td, .paper th, .report td, .report th { white-space: normal; overflow-wrap: break-word; }
   .paper .tablebox, .report .tablebox { overflow: visible; }
   .paper td.name-cell, .report td.name-cell { width: 26%; }
   .chip { display:inline-flex; align-items:center; border-radius:999px; padding:3px 10px; font-size:12px; font-weight:600; background:var(--bg4); color:var(--text2); white-space:nowrap; margin:0; border:none; cursor:default; }
   .chip.ok { background:var(--green-bg); color:var(--green); }
   .chip.warn { background:var(--amber-bg); color:var(--amber); }
   .pathpill { display:inline-block; padding:2px 10px; border-radius:999px; border:1px solid var(--card-border); font-size:12px; font-weight:600; white-space:nowrap; }
-  .check { padding:8px 0; border-bottom:1px solid var(--border); }
+  .check { display:flex; align-items:flex-start; gap:10px; width:100%; padding:8px 0; border-bottom:1px solid var(--border); }
+  .check input { margin-top:3px; flex:none; }
+  .check span { min-width:0; }
   .check:last-child { border-bottom:none; }
   .gate { background:var(--bg4); border:1px solid var(--card-border); border-radius:var(--radius); padding:16px 20px; margin-top:16px; }
   .row { display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
@@ -221,10 +224,30 @@
   .file-msg { max-width: 1052px; margin: 10px auto 0; padding: 10px 14px; font-size: 14px; color: var(--text); background: var(--bg4); border-radius: 12px; }
   .file-msg:empty { display: none; }
   .file-msg.bad { background: var(--red-bg); color: var(--red); }
-  select.person-select { min-width: 240px; width: 240px; }
+  select.person-select { min-width: 0; width: 100%; max-width: 220px; }
   mark.placeholder { background: #F5EAD6; color: #8F5E17; border-radius: 4px; padding: 0 3px; font-weight: 600; }
   input.placeholder-input, textarea.placeholder-input { background: #F5EAD6; border-color: #C4A574; }
-  select.path-select, select.decision-select { min-width: 220px; width: 220px; }
+  select.path-select, select.decision-select { min-width: 0; width: 100%; max-width: 220px; }
+  .main, .card, .tablebox, .step-bar, .site-header, .narrow, .soft-row { min-width: 0; max-width: 100%; }
+  .main, .card { overflow-x: hidden; }
+  .tablebox { max-width: 100%; overflow-x: auto; contain: inline-size; }
+  .task-table th, .task-table td { min-width: 112px; }
+  .task-table td.name-col { min-width: 220px; }
+  .task-table select, .task-table input { min-width: 0; width: 100%; max-width: none; }
+  .help { font-size: 14px; color: var(--text2); margin: 0 0 10px; }
+  .field-error { display: block; color: var(--red); font-size: 12px; font-weight: 600; margin-top: 4px; }
+  input[aria-invalid="true"], select[aria-invalid="true"] { border-color: var(--red); }
+  .lock-banner { background: var(--amber-bg); color: var(--amber); border: 1px solid #E3D0B0; border-radius: 12px; padding: 12px 14px; margin: 0 0 16px; font-size: 14.5px; }
+  .person-slot { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  .users-cell { display: flex; flex-direction: column; gap: 6px; }
+  .saved-row { display: flex; gap: 8px; align-items: stretch; margin-top: 8px; }
+  .saved-row .saved-item { margin-top: 0; flex: 1; }
+  .yn { border: 0; margin: 0; padding: 0; display: flex; gap: 12px; flex: none; }
+  .yn label { display: flex; align-items: center; gap: 4px; font-size: 14px; font-weight: 500; color: var(--text); }
+  .health-row { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
+  .tool-note { flex-basis: 100%; margin: 0; font-size: 13px; color: var(--text2); }
+  .step-bar { background: var(--bg); position: relative; z-index: 1; }
+  .nav-btn.locked { box-shadow: inset 0 0 0 1px var(--amber); }
   .prepared-for { margin: 12px 0 2px; }
   .prepared-logo { display: block; max-height: 42px; max-width: 180px; width: auto; margin: 6px 0; }
   @media (max-width: 800px) {
@@ -233,7 +256,7 @@
   @media print {
     mark.placeholder { background: transparent !important; color: inherit !important; font-weight: inherit; padding: 0; }
     .prepared-for { break-inside: avoid; }
-    .paper td, .paper th, .paper td.name-cell, .report td, .report th { overflow: visible; white-space: normal; overflow-wrap: anywhere; }
+    .paper td, .paper th, .paper td.name-cell, .report td, .report th { overflow: visible; white-space: normal; overflow-wrap: break-word; }
     .paper .tablebox, .paper table { overflow: visible; max-width: 100%; }
   }
 </style>
@@ -243,12 +266,13 @@
   <a href="index.html"><img class="logo" alt="structure" src="data:image/png;base64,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"></a>
   <div class="toprow">
     <div>
-      <div class="eyebrow">Internal tool · for the structure team</div>
+      <div class="eyebrow">Consultant tool for the structure team</div>
       <button type="button" class="company-btn" id="companyBtn">No client yet</button>
     </div>
   </div>
 </header>
 <div class="step-bar no-print">
+  <p class="tool-note">Consultant tool for the structure team. This screen is not a client document.</p>
   <nav class="nav" id="nav" aria-label="Review steps"></nav>
   <span class="save-pill" id="savePill">Saved in this browser</span>
 </div>
@@ -259,6 +283,7 @@
 <p class="footer-note no-print">Privacy: what you type stays in this browser. It is not sent to structure or to anyone else. Saved files come in only when you open them. Download a file if you want a copy. Remove the review when you are done on a shared computer.</p>
 <div id="printMount"></div>
 <input class="file-input" type="file" id="openFile" accept="application/json,.json" aria-label="Open a saved review file">
+<script src="systems-ai-review-logic.js"></script>
 <script src="structure-company.js"></script>
 <script>
 (function(){
@@ -298,21 +323,9 @@ const PATHS = {
 };
 const DATA_TYPES = ["Clients and contacts","Leads and estimates","Jobs and projects","Tasks and schedule","Money: invoices, bills, payroll","Files and photos","People and HR","SOPs and processes"];
 const TOOL_DEC = {keep:"Keep",optimize:"Optimize",consolidate:"Consolidate",remove:"Remove",replace:"Replace"};
-function userCount(s){ const t=(s.users||"").trim(); if(!t) return 0; if(/everyone|all/i.test(t)) return 99; return t.split(/,|\band\b|&|\//i).map(x=>x.trim()).filter(Boolean).length; }
-function sotOwnerOf(eng, name){ return (eng.discover.sot||[]).some(r=>r.owner===name); }
-function dupHolder(eng, name){ return (eng.discover.sot||[]).filter(r=>r.twice==="yes" && r.owner && r.owner!==name && (r.lives||"").toLowerCase().includes(name.toLowerCase())); }
-function recTool(eng, s){
-  const h=toolHealth(eng,s.id).pct;
-  const d=dupHolder(eng,s.name); if(d.length) return ["consolidate","Duplicates "+d.map(r=>r.type.toLowerCase()).join(", ")+" kept in "+d[0].owner];
-  if(!(s.process||"").trim()) return ["remove","No process uses it"];
-  if(s.works==="no" && (h==null || h<50)) return ["replace","Not working"+(h!=null?" and "+h+"% healthy":"")];
-  if(userCount(s)===1 && !sotOwnerOf(eng,s.name)) return ["remove","Only 1 person uses it"];
-  if(!(s.owner||"").trim() && (s.cost||"").trim() && !sotOwnerOf(eng,s.name)) return ["remove","Costs money with no owner"];
-  if(s.works==="partly" || (h!=null && h<70)) return ["optimize", h!=null?("Health "+h+"%: fix the setup and how it’s used"):"Partly working"];
-  return ["keep", h!=null?("Health "+h+"%, has a process and users"):"Working; confirm with the 13 questions"];
-}
+function recTool(eng, s){ return SystemsReview.recTool(eng, s); }
 const PATH_CHECKS = {
-  doc:["SOP written using the Perfect Process Checklist","Process owner confirms the SOP"],
+  doc:["Process written with the process checklist, the same steps every time","Process owner confirms the write-up"],
   configure:["Full review done: open issues, cleanup needs, how to use it fully","Cleanup strategy written","Improvement strategy written","Changes made in the software","Updated rollout planned (Steps 6 to 8)"],
   buy:["Options found: Software Directory, Claude, online search, forums, peers","Options filtered: features, ease of use, integration, scale, customization, cost, support, security, AI features","Top 2 or 3 trialed or demoed, and recorded","Vendor questions asked and summary saved","Comparison chart reviewed with the client","Final pick made with the client","Vendor onboarding call held with the software map","Logins, basic and custom features set up","Automations and process set up in the software","Client data imported"],
   ai:["Readiness audit done and gap list delivered","Permission map signed by the client owner","Claude Team or Enterprise set up, pilot users only","Tools connected; read and write tested","Projects built by function with instructions and files","Skills built and correct at least 9 out of 10 times","Pilot: 2 to 3 users for 2 weeks","Handoff doc completed"],
@@ -339,21 +352,21 @@ const READY_CHECK = [
   "Weekly internal meeting set: day, time, who leads, where notes go"
 ];
 const PLAN_CHECKS = [
-  "Software Mindmap built in Lucid from the Software Mapping",
-  "Mindmap reviewed against the process and SOPs with the process owner",
-  "Setup Outline written in Notion with a timeline",
-  "Setup tasks created in the Hub"
+  "Software map drawn from the software list (Lucid, or any map tool)",
+  "Map checked against the written process with the process owner",
+  "Setup outline written, with a timeline",
+  "Setup tasks added to the task list (the Hub)"
 ];
 
 /* ---------- helpers ---------- */
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const uid = () => Math.random().toString(36).slice(2,10);
-function nyDate(date){
-  const parts = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(date);
-  const g = t => parts.find(p => p.type === t).value;
-  return g("year") + "-" + g("month") + "-" + g("day");
+function today(){
+  const d = new Date();
+  return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0");
 }
-const today = () => nyDate(new Date());
+const showDate = v => SystemsReview.formatDate(v) || "Not set";
+const showCost = v => SystemsReview.formatCost(v) || "Not set";
 function nyLabel(ms){
   return new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", year: "numeric", month: "short", day: "numeric" }).format(new Date(ms || Date.now()));
 }
@@ -367,7 +380,9 @@ function setPath(obj, path, val){
 function blankEngagement(name){
   return {
     id:"", name, reviewDate:"", consultant:"", sampleKey:"", createdAt: Date.now(), updatedAt: Date.now(),
-    discover:{teamSize:"",fieldStaff:"",aiNow:"",notes:"",software:[],wants:[],sot:DATA_TYPES.map(t=>({type:t,lives:"",who:"",twice:"",owner:""}))},
+    discover:{teamSize:"",fieldStaff:"",aiNow:"",clientOwner:"",notes:"",software:[],wants:[],aiRisks:[],sot:DATA_TYPES.map(t=>({type:t,lives:"",who:"",twice:"",owner:""}))},
+    people:[],
+    brand:SystemsReview.blankBrand(),
     analysis:{tools:{}},
     tasks:[],
     decide:{toolDecisions:{}},
@@ -395,10 +410,10 @@ function recommend(t){
 }
 const pathOf = t => t.path || recommend(t);
 function toolHealth(eng, toolId){
-  const a = (eng.analysis.tools||{})[toolId]||{};
-  const answered = ANALYSIS_Q.filter((_,i)=>a[i]==="yes"||a[i]==="no").length;
-  const yes = ANALYSIS_Q.filter((_,i)=>a[i]==="yes").length;
-  return {answered, yes, pct: answered? Math.round(yes/ANALYSIS_Q.length*100):null};
+  return SystemsReview.toolHealth((eng.analysis.tools||{})[toolId]);
+}
+function healthAnswer(eng, toolId, i){
+  return SystemsReview.healthMap((eng.analysis.tools||{})[toolId])["q"+i] || "";
 }
 function roadmap(eng){
   return eng.tasks.filter(t=>t.task && pathOf(t)!=="human").slice().sort((a,b)=>priority(b)-priority(a));
@@ -408,12 +423,19 @@ function pathsInUse(eng){
   eng.discover.software.filter(x=>x.name).map(x=>(eng.decide.toolDecisions||{})[x.id]||recTool(eng,x)[0]).forEach(d=>{ if(d==="configure"||d==="optimize") s.add("configure"); if(d==="replace") s.add("buy"); if(d==="consolidate"||d==="remove") s.add("retire"); });
   return Object.keys(PATHS).filter(p=>s.has(p) && PATH_CHECKS[p].length);
 }
-function stepDone(eng, n){ return !!(eng.gates[n] && eng.gates[n].done); }
+function stepDone(eng, n){
+  if(!SystemsReview.signOffComplete(eng.gates && eng.gates[n])) return false;
+  if(n===7 && openFeedback(eng).length) return false;
+  return true;
+}
+function stepsLocked(eng){ return SystemsReview.laterStepsLocked(eng.gates); }
 function openFeedback(eng){ return eng.train.feedback.filter(f=>f.status!=="Fixed" && f.status!=="Won’t fix"); }
 
 
 function field(label, key, val, type="text", ph=""){
-  return `<label class="f">${esc(label)}<input type="${type}" data-k="${key}" value="${esc(val)}" placeholder="${esc(ph)}"></label>`;
+  const num = type==="number" ? ' min="0" step="1" inputmode="numeric" data-num="1"' : "";
+  const inputType = type==="number" ? "number" : type;
+  return `<label class="f">${esc(label)}<input type="${inputType}" data-k="${esc(key)}" value="${esc(val)}" placeholder="${esc(ph)}"${num}></label>`;
 }
 function nameField(key, val, label){
   return `<textarea class="name-field" rows="1" data-k="${key}" aria-label="${esc(label)}">${esc(val||"")}</textarea>`;
@@ -424,9 +446,10 @@ function growNames(root){
     el.style.height = Math.max(38, el.scrollHeight) + "px";
   });
 }
-function select(key, val, opts, label, cls){
+function select(key, val, opts, label, cls, aria){
   const o = opts.map(x=>{ const [v,t] = Array.isArray(x)?x:[x,x]; return `<option value="${esc(v)}" ${String(val)===String(v)?'selected':''}>${esc(t)}</option>`; }).join("");
-  const s = `<select class="${esc(cls||"")}" data-k="${key}" data-rerender="1" ${label?'':'aria-label="'+esc(key)+'"'}>${o}</select>`;
+  const ariaAttr = aria ? ` aria-label="${esc(aria)}"` : "";
+  const s = `<select class="${esc(cls||"")}" data-k="${esc(key)}" data-rerender="1"${ariaAttr}>${o}</select>`;
   return label ? `<label class="f">${esc(label)}${s}</label>` : s;
 }
 let companyApi = null;
@@ -434,14 +457,49 @@ function rosterPeople(){
   try { return ((companyApi && companyApi.get().roster) || []).filter(p => p && p.name); }
   catch (e) { return []; }
 }
+let addingPersonKey = "";
+function reviewPeople(eng){
+  const out = [];
+  const add = (name, role) => {
+    const n = SystemsReview.named(name);
+    if (!n) return;
+    if (out.some(p => p.name.toLowerCase() === n.toLowerCase())) return;
+    out.push({ name: n, role: role || "" });
+  };
+  rosterPeople().forEach(p => add(p.name, p.role));
+  ((eng && eng.people) || []).forEach(n => add(n, ""));
+  if (!eng) return out;
+  add(eng.discover && eng.discover.clientOwner);
+  (eng.discover.software || []).forEach(s => add(s.owner));
+  (eng.discover.sot || []).forEach(r => add(r.who));
+  (eng.tasks || []).forEach(t => { add(t.owner); add(t.buildOwner); });
+  add(eng.launch && eng.launch.integrator);
+  add(eng.launch && eng.launch.maintOwner);
+  (eng.train.sessions || []).forEach(s => add(s.employee));
+  (eng.train.feedback || []).forEach(f => { add(f.who); add(f.owner); });
+  return out;
+}
 function personChoices(val){
   const opts = [["","Not set"]];
-  rosterPeople().forEach(p => opts.push([p.name, p.role ? (p.name + ", " + p.role) : p.name]));
-  if (val && !opts.some(o => String(o[0]) === String(val))) opts.push([val, val]);
+  reviewPeople(store[currentId]).forEach(p => opts.push([p.name, p.role ? (p.name + ", " + p.role) : p.name]));
+  const known = SystemsReview.named(val);
+  if (known && !opts.some(o => String(o[0]) === known)) opts.push([known, known]);
+  opts.push(["__add__", "Add a person"]);
   return opts;
 }
 function personPick(key, val, aria){
-  return select(key, val, personChoices(val), null, "person-select").replace('aria-label="'+esc(key)+'"', 'aria-label="'+esc(aria)+'"');
+  const sel = select(key, addingPersonKey === key ? "" : (val || ""), personChoices(val), null, "person-select", aria);
+  if (addingPersonKey !== key) return `<div class="person-slot">${sel}</div>`;
+  return `<div class="person-slot">${sel}<input type="text" data-person-for="${esc(key)}" placeholder="Type a name, then press Enter" aria-label="Name to add"></div>`;
+}
+function peopleHint(){
+  return `<p class="help">Names come from the company roster and from people you add in this review. Choose Add a person if someone is missing.</p>`;
+}
+function clientOwnerName(eng){
+  return SystemsReview.named(eng.discover && eng.discover.clientOwner)
+    || SystemsReview.named(eng.launch && eng.launch.maintOwner)
+    || SystemsReview.named(eng.launch && eng.launch.integrator)
+    || "";
 }
 function rosterList(){
   const people = rosterPeople();
@@ -451,19 +509,35 @@ function rosterList(){
 function checklist(prefix, items, state){
   return items.map((it,i)=>`<label class="check"><input type="checkbox" data-kc="${prefix}.${i}" ${state&&state[i]?'checked':''}><span>${esc(it)}</span></label>`).join("");
 }
+function gateBlock(eng, n){
+  if (n >= 4 && n <= 8 && stepsLocked(eng)) return "Sign-off is locked until Step 3 is signed off with a name and a date. Nothing is built before that.";
+  if (n === 7 && openFeedback(eng).length) return "Sign-off is blocked while an issue is still open. Mark each one Fixed or Won't fix.";
+  return "";
+}
 function gateBox(n){
   const eng = store[currentId]; const g = eng.gates[n]||{};
+  const block = gateBlock(eng, n);
+  const ready = SystemsReview.named(g.by) && /^\d{4}-\d{2}-\d{2}$/.test(g.date || "");
   let extra = "";
   if(n===7){ const o=openFeedback(eng).length; extra = `<p class="muted" style="font-size:13px;margin-top:4px">${o} open issue${o===1?'':'s'} in the feedback log.</p>`; }
+  if(n>=4 && n<=8 && stepsLocked(eng)) extra += `<p class="muted" style="font-size:13px;margin-top:4px">Step 3 is not signed off, so this sign-off stays locked.</p>`;
+  const err = (g.done && !SystemsReview.signOffComplete(g)) ? `<span class="field-error">Add the name and the date. A tick alone is not a sign-off.</span>` : "";
   return `<div class="gate">
     <div class="eyebrow">Sign-off</div>
     <p style="margin-top:4px">${esc(GATES[n])}</p>${extra}
+    ${block ? `<p class="lock-banner" style="margin-top:10px">${esc(block)}</p>` : ""}
     <div class="row">
-      <label class="check" style="border:none;padding:0"><input type="checkbox" data-kc="gates.${n}.done" data-rerender="1" ${g.done?'checked':''}><span>Signed off</span></label>
-      <input type="text" data-k="gates.${n}.by" value="${esc(g.by||'')}" placeholder="By whom" aria-label="Signed off by" style="max-width:220px">
-      <input type="date" data-k="gates.${n}.date" value="${esc(g.date||'')}" aria-label="Sign-off date" style="max-width:180px">
+      <label class="check" style="border:none;padding:0;width:auto"><input type="checkbox" data-kc="gates.${n}.done" data-rerender="1" ${g.done?'checked':''} ${block?'disabled':''}><span>Signed off</span></label>
+      <input type="text" data-k="gates.${n}.by" value="${esc(g.by||'')}" placeholder="Name" aria-label="Signed off by" style="max-width:220px" ${block?'disabled':''}>
+      <input type="date" data-k="gates.${n}.date" value="${esc(g.date||'')}" aria-label="Sign-off date" style="max-width:180px" ${block?'disabled':''}>
     </div>
+    ${!block && !ready ? `<p class="help" style="margin-top:8px">Add who signed and the date before the sign-off counts.</p>` : ""}
+    ${err}
   </div>`;
+}
+function lockBanner(eng){
+  if (!stepsLocked(eng)) return "";
+  return `<div class="lock-banner" role="status"><b>Nothing is built until Step 3 is signed off.</b> You can draft this step. Sign-off stays locked until the roadmap is approved with a name and a date.</div>`;
 }
 function stepHead(n, title, intro){
   return `<div class="hero"><div><div class="eyebrow">Step ${n} of 8</div><h1 style="margin-top:4px">${esc(title)}</h1><p class="muted" style="margin-top:6px;max-width:680px">${esc(intro)}</p></div></div>` + guideCard(n);
@@ -489,16 +563,16 @@ function view1(eng){
     <div class="soft-name"><span class="lbl">Software</span>${nameField(`discover.software.${i}.name`, s.name, "Software name")}</div>
     <div class="soft-grid">
       <label class="f"><span class="lbl">Process it covers</span><input type="text" data-k="discover.software.${i}.process" value="${esc(s.process)}" aria-label="Process it covers"></label>
-      <label class="f"><span class="lbl">Users</span><input type="text" list="rosterNames" data-k="discover.software.${i}.users" value="${esc(s.users)}" aria-label="Who uses it"></label>
-      <label class="f"><span class="lbl">Working?</span>${select(`discover.software.${i}.works`, s.works||"", [["","Choose"],["yes","Yes"],["partly","Partly"],["no","No"]])}</label>
+      <div class="users-cell"><span class="lbl">Users</span><input type="number" min="0" step="1" inputmode="numeric" data-num="1" data-k="discover.software.${i}.userCount" value="${esc(s.userCount === 0 || s.userCount ? s.userCount : "")}" aria-label="Number of people who use ${esc(s.name || "this tool")}"><input type="text" data-k="discover.software.${i}.userNote" value="${esc(s.userNote||"")}" placeholder="Optional note" aria-label="Note about who uses ${esc(s.name || "this tool")}"></div>
+      <label class="f"><span class="lbl">Working?</span>${select(`discover.software.${i}.works`, s.works||"", [["","Choose"],["yes","Yes"],["partly","Partly"],["no","No"]], null, "", "Working?")}</label>
       <label class="f"><span class="lbl">Owner</span>${personPick(`discover.software.${i}.owner`, s.owner, "Owner")}</label>
-      <label class="f"><span class="lbl">Monthly cost</span><input type="text" data-k="discover.software.${i}.cost" value="${esc(s.cost)}" aria-label="Monthly cost" placeholder="$"></label>
+      <label class="f"><span class="lbl">Monthly cost</span><input type="text" data-cost="1" data-k="discover.software.${i}.cost" value="${esc(s.cost)}" aria-label="Monthly cost" placeholder="90"></label>
       <label class="f"><span class="lbl">Issues</span><input type="text" data-k="discover.software.${i}.issues" value="${esc(s.issues)}" aria-label="Issues"></label>
       <button class="iconbtn soft-remove" type="button" data-del="discover.software.${i}" aria-label="Remove ${esc(s.name||'row')}">✕</button>
     </div></div>`).join("");
   const wants = d.wants.map((w,i)=>`<tr>
     <td><input type="text" data-k="discover.wants.${i}.feature" value="${esc(w.feature)}" aria-label="Feature or need"></td>
-    <td>${select(`discover.wants.${i}.type`, w.type||"must", [["must","Non-negotiable"],["nice","Negotiable"]])}</td>
+    <td>${select(`discover.wants.${i}.type`, w.type||"must", [["must","Non-negotiable"],["nice","Negotiable"]], null, "", "Type of need")}</td>
     <td><input type="text" data-k="discover.wants.${i}.process" value="${esc(w.process)}" aria-label="Process or stage"></td>
     <td><button class="iconbtn" type="button" data-del="discover.wants.${i}" aria-label="Remove need">✕</button></td></tr>`).join("");
   return stepHead(1,"Discover","Get the current software, logins and how it’s really used. Build the wants and needs list with the client. Log every tool in the Software Directory too.")+
@@ -510,24 +584,37 @@ function view1(eng){
   <div class="card">
     <div class="section-head"><h2>Company context</h2></div>
     <div class="grid3">
-      ${field("People who will use the systems","discover.teamSize",d.teamSize,"text","e.g. 14")}
+      ${field("People who will use the systems","discover.teamSize",d.teamSize,"number","e.g. 14")}
       <label class="f">Field staff who need a mobile app?${select("discover.fieldStaff",d.fieldStaff,[["","Choose"],["yes","Yes"],["no","No"]])}</label>
       <label class="f">AI in use today${select("discover.aiNow",d.aiNow,[["","Choose"],["none","None"],["personal","Personal accounts"],["business","Business accounts"]])}</label>
     </div>
+    <div class="grid2" style="margin-top:12px">
+      <label class="f">Client owner${personPick("discover.clientOwner", d.clientOwner, "Client owner")}</label>
+    </div>
+    ${peopleHint()}
     <label class="f" style="margin-top:12px">Notes from discovery<textarea data-k="discover.notes">${esc(d.notes)}</textarea></label>
   </div>
   <div class="card">
     <div class="section-head"><div><h2>Current software</h2><p class="muted" style="font-size:14px">Tip: check dues and subscriptions to catch every tool.</p></div><button class="btn-secondary small" type="button" data-add="discover.software">Add software</button></div>
+    <p class="help">Users is a number. A note is optional, for example "office team". The recommendation uses the number, and it will not say Remove when the number cannot be read.</p>
     ${rosterList()}${d.software.length?`<div class="soft-list">${sw}</div>`:`<div class="empty">No software added yet.</div>`}
   </div>
   <div class="card">
-    <div class="section-head"><div><h2>Source of truth</h2><p class="muted" style="font-size:14px">For each kind of data: where it lives, who updates it, and whether it’s typed in more than once. One tool wins.</p></div><span class="chip ${d.sot.filter(r=>r.twice==="yes").length?'warn':'ok'}">${d.sot.filter(r=>r.twice==="yes").length} typed twice</span></div>
+    <div class="section-head"><div><h2>AI risks</h2><p class="help">Name the tool and what could go wrong. Example: ChatGPT, customer data pasted into a chat. These show in the gap list and the AI plan.</p></div><button class="btn-secondary small" type="button" data-add="discover.aiRisks">Add a risk</button></div>
+    ${(d.aiRisks||[]).length?`<div class="tablebox"><table style="min-width:520px"><thead><tr><th>Tool</th><th>Risk</th><th><span class="sr">Remove</span></th></tr></thead><tbody>${d.aiRisks.map((r,i)=>`<tr>
+      <td><input type="text" data-k="discover.aiRisks.${i}.tool" value="${esc(r.tool||"")}" aria-label="AI tool"></td>
+      <td><input type="text" data-k="discover.aiRisks.${i}.risk" value="${esc(r.risk||"")}" aria-label="What could go wrong"></td>
+      <td><button class="iconbtn" type="button" data-del="discover.aiRisks.${i}" aria-label="Remove risk">✕</button></td></tr>`).join("")}</tbody></table></div>`:`<div class="empty">No AI risks logged.</div>`}
+  </div>
+  <div class="card">
+    <div class="section-head"><div><h2>Source of truth</h2><p class="help">Source of truth means the one system that wins if the same data is typed in two places. Other tools can copy it. This one is the record.</p></div><span class="chip ${d.sot.filter(r=>r.twice==="yes").length?'warn':'ok'}">${d.sot.filter(r=>r.twice==="yes").length} typed twice</span></div>
     <div class="tablebox"><table style="min-width:860px"><thead><tr><th>Data</th><th>Where it lives now</th><th>Who updates it</th><th>Typed more than once?</th><th>Source of truth</th></tr></thead><tbody>${d.sot.map((r,i)=>`<tr>
       <td><b style="font-weight:600">${esc(r.type)}</b></td>
       <td class="name-col">${nameField(`discover.sot.${i}.lives`, r.lives, "Where "+r.type+" lives now")}</td>
       <td><input type="text" data-k="discover.sot.${i}.who" value="${esc(r.who)}" aria-label="Who updates ${esc(r.type)}"></td>
-      <td>${select(`discover.sot.${i}.twice`, r.twice||"", [["",""],["yes","Yes"],["no","No"]])}</td>
-      <td class="name-col">${select(`discover.sot.${i}.owner`, r.owner||"", [["","Choose"],...d.software.filter(s=>s.name).map(s=>[s.name,s.name]),["__none","No tool yet"]], null, "name-field").replace(/aria-label="[^"]*"/, 'aria-label="Source of truth for '+esc(r.type)+'"')}</td></tr>`).join("")}</tbody></table></div>
+      <td>${select(`discover.sot.${i}.twice`, r.twice||"", [["","Not set"],["yes","Yes"],["no","No"]], null, "", "Typed more than once for "+r.type)}</td>
+      <td class="name-col"><input type="text" list="sotTools" data-k="discover.sot.${i}.owner" value="${esc(SystemsReview.sotSourceLabel(r.owner))}" aria-label="Source of truth for ${esc(r.type)}" placeholder="Tool that wins"></td></tr>`).join("")}</tbody></table></div>
+    <datalist id="sotTools"><option value="No tool yet"></option>${d.software.filter(s=>s.name).map(s=>`<option value="${esc(s.name)}"></option>`).join("")}</datalist>
     <p class="muted" style="font-size:13px;margin-top:8px">Pick the tool tied to money, used by the most people, or with the best connections (including Claude). AI only reads from and writes to the source of truth.</p>
   </div>
   <div class="card">
@@ -536,29 +623,29 @@ function view1(eng){
   </div>`+gateBox(1);
 }
 
-function scoreSel(key,val,label){ return select(key,val,[["",""],"1","2","3","4","5"],null).replace('aria-label="'+esc(key)+'"','aria-label="'+esc(label)+'"'); }
+function scoreSel(key,val,label){ return select(key,val,[["","Not set"],["1","1"],["2","2"],["3","3"],["4","4"],["5","5"]], null, "", label); }
 function view2(eng){
   const tools = eng.discover.software.filter(s=>s.name);
   const toolBlocks = tools.length ? eng.discover.software.map((s,ti)=>{
     if(!s.name) return "";
     const id = s.id; const a=(eng.analysis.tools||{})[id]||{}; const h=toolHealth(eng,id);
     return `<details class="card" style="padding:16px" ${ti===0?'open':''}><summary style="cursor:pointer;display:flex;justify-content:space-between;gap:12px;align-items:center"><b style="font-weight:500">${esc(s.name)}</b><span class="chip ${h.pct==null?'':(h.pct>=70?'ok':'warn')}">${h.pct==null?'Not reviewed':h.pct+'% healthy'}</span></summary>
-      <div style="margin-top:10px">${ANALYSIS_Q.map((q,i)=>`<div class="check" style="justify-content:space-between;align-items:center"><span>${esc(q)}</span>${select(`analysis.tools.${id}.${i}`, a[i]||"", [["",""],["yes","Yes"],["no","No"]]).replace('aria-label="analysis.tools.'+id+'.'+i+'"','aria-label="'+esc(s.name+': '+q)+'" style="max-width:110px"')}</div>`).join("")}</div></details>`;
+      <div style="margin-top:10px">${ANALYSIS_Q.map((q,i)=>{ const ans=healthAnswer(eng,id,i); return `<div class="check health-row"><span>${esc(q)}</span><fieldset class="yn"><legend class="sr">${esc(s.name)}: ${esc(q)}</legend><label><input type="radio" name="health-${esc(id)}-${i}" data-health="${esc(id)}" data-qi="${i}" value="yes" ${ans==="yes"?"checked":""} autocomplete="off"> Yes</label><label><input type="radio" name="health-${esc(id)}-${i}" data-health="${esc(id)}" data-qi="${i}" value="no" ${ans==="no"?"checked":""} autocomplete="off"> No</label></fieldset></div>`; }).join("")}</div></details>`;
   }).join("") : `<div class="empty">Add software in Step 1 to review it here.</div>`;
   const rows = eng.tasks.map((t,i)=>{
     const rec=recommend(t), p=pathOf(t);
     return `<tr>
     <td class="name-col">${nameField(`tasks.${i}.task`, t.task, "Task")}</td>
     <td>${personPick(`tasks.${i}.owner`, t.owner, "Owner")}</td>
-    <td>${t.share ? esc(String(t.share)) + "%" : ""}</td>
+    <td><input type="number" min="0" max="100" step="1" inputmode="numeric" data-num="1" data-k="tasks.${i}.share" value="${esc(t.share === 0 || t.share ? t.share : "")}" aria-label="Share of time, percent"></td>
     <td>${scoreSel(`tasks.${i}.freq`,t.freq,"How often, 1 to 5")}</td>
     <td>${scoreSel(`tasks.${i}.time`,t.time,"Time each, 1 to 5")}</td>
-    <td>${scoreSel(`tasks.${i}.rules`,t.rules,"Rules-based, 1 to 5")}</td>
-    <td>${select(`tasks.${i}.trigger`,t.trigger||"",[["",""],["yes","Yes"],["no","No"]]).replace('aria-label','aria-describedby="h-trig" aria-label')}</td>
+    <td>${scoreSel(`tasks.${i}.rules`,t.rules,"Rules-based, 1 is judgment and 5 is the same steps every time")}</td>
+    <td>${select(`tasks.${i}.trigger`,t.trigger||"",[["","Not set"],["yes","Yes"],["no","No"]], null, "", "Trigger: does this task start on its own?")}</td>
     <td>${scoreSel(`tasks.${i}.risk`,t.risk,"Risk if wrong, 1 to 5")}</td>
     <td>${scoreSel(`tasks.${i}.sens`,t.sens,"Data sensitivity, 1 to 5")}</td>
-    <td>${select(`tasks.${i}.coverage`,t.coverage||"",[["",""],["covers","Covers it"],["partly","Partly"],["none","No tool"]])}</td>
-    <td>${select(`tasks.${i}.documented`,t.documented||"",[["",""],["yes","Yes"],["no","No"]])}</td>
+    <td>${select(`tasks.${i}.coverage`,t.coverage||"",[["","Not set"],["covers","Covers it"],["partly","Partly"],["none","No tool"]], null, "", "Does a current tool cover this task?")}</td>
+    <td>${select(`tasks.${i}.documented`,t.documented||"",[["","Not set"],["yes","Yes"],["no","No"]], null, "", "Is the process written down?")}</td>
     <td><span class="chip">${priority(t) ? priority(t) : "Not set"}</span></td>
     <td><span class="pathpill">${esc(PATHS[rec].label)}</span>${p!==rec?`<br><span class="muted" style="font-size:12px">Chosen: ${esc(PATHS[p].label)}</span>`:''}</td>
     <td><button class="iconbtn" type="button" data-del="tasks.${i}" aria-label="Remove task">✕</button></td></tr>`;}).join("");
@@ -566,7 +653,9 @@ function view2(eng){
   `<div class="card"><div class="section-head"><h2>Current software health</h2></div><div class="stack">${toolBlocks}</div></div>
   <div class="card">
     <div class="section-head"><div><h2>Tasks and scores</h2><p class="muted" style="font-size:14px">Score 1 (low) to 5 (high). Priority = how often × time each.</p></div><button class="btn-secondary small" type="button" data-add="tasks">Add a task</button></div>
-    ${eng.tasks.length?`<div class="tablebox"><table style="min-width:1180px"><thead><tr><th>Task</th><th>Owner</th><th>Share</th><th>How often</th><th>Time each</th><th>Rules-based</th><th id="h-trig">Trigger</th><th>Risk</th><th>Sensitive data</th><th>Current tool</th><th>SOP written</th><th>Priority</th><th>Recommended</th><th><span class="sr">Remove</span></th></tr></thead><tbody>${rows}</tbody></table></div>`:`<div class="empty">No tasks yet. Add the recurring tasks the client named in discovery.</div>`}
+    ${peopleHint()}
+    <p class="help">Share is the percent of that person's time on the task. Rules-based means the work follows the same steps every time: 1 is judgment, 5 is the same steps every time. Trigger means the task starts on its own, from an email, a form, or a date. Choose No if a person has to remember to start it.</p>
+    ${eng.tasks.length?`<div class="tablebox"><table class="task-table"><thead><tr><th>Task</th><th>Owner</th><th>Share</th><th>How often</th><th>Time each</th><th>Rules-based</th><th>Trigger</th><th>Risk</th><th>Sensitive data</th><th>Current tool</th><th>Process written</th><th>Priority</th><th>Recommended</th><th><span class="sr">Remove</span></th></tr></thead><tbody>${rows}</tbody></table></div>`:`<div class="empty">No tasks yet. Add the recurring tasks the client named in discovery.</div>`}
   </div>`+gateBox(2);
 }
 
@@ -577,14 +666,15 @@ function view3(eng){
   const rows = rm.map((t,r)=>{ const i=idx(t); return `<tr>
     <td>${r+1}</td>
     <td>${esc(t.task)}<br><span class="muted" style="font-size:12px">Recommended: ${esc(PATHS[recommend(t)].label)}</span></td>
-    <td>${select(`tasks.${i}.path`, t.path||"", [["","Use recommended"],...Object.keys(PATHS).filter(k=>k!=="retire").map(k=>[k,PATHS[k].label])], null, "path-select")}</td>
-    <td>${personPick(`tasks.${i}.buildOwner`, t.buildOwner, "Roadmap owner")}</td>
-    <td>${select(`tasks.${i}.effort`, t.effort||"", [["",""],"Low","Medium","High"])}</td>
-    <td><input type="text" data-k="tasks.${i}.cost" value="${esc(t.cost)}" aria-label="Ongoing cost per month" placeholder="$ / month" style="min-width:110px"></td>
+    <td>${select(`tasks.${i}.path`, t.path||"", [["","Use recommended"],...Object.keys(PATHS).filter(k=>k!=="retire").map(k=>[k,PATHS[k].label])], null, "path-select", "Path for "+(t.task||"this task"))}</td>
+    <td>${personPick(`tasks.${i}.buildOwner`, t.buildOwner || t.owner || "", "Roadmap owner")}</td>
+    <td>${select(`tasks.${i}.effort`, t.effort||"", [["","Not set"],"Low","Medium","High"], null, "", "Effort")}</td>
+    <td><input type="text" data-cost="1" data-k="tasks.${i}.cost" value="${esc(t.cost)}" aria-label="Ongoing cost per month" placeholder="90"></td>
     <td><input type="date" data-k="tasks.${i}.target" value="${esc(t.target)}" aria-label="Target date"></td></tr>`;}).join("");
-  const toolRows = eng.discover.software.filter(s=>s.name).map(s=>{ const h=toolHealth(eng,s.id); const [rk,why]=recTool(eng,s); const cur=(eng.decide.toolDecisions||{})[s.id]||""; return `<tr><td class="name-col"><b>${esc(s.name)}</b>${sotOwnerOf(eng,s.name)?'<br><span class="chip ok" style="margin-top:4px">Source of truth</span>':''}</td><td>${h.pct==null?'Not set':h.pct+'%'}</td><td><span class="pathpill">${esc(TOOL_DEC[rk])}</span><br><span class="muted" style="font-size:12px">${esc(why)}</span></td><td>${select(`decide.toolDecisions.${s.id}`, cur, [["","Use recommended"],...Object.keys(TOOL_DEC).map(k=>[k,TOOL_DEC[k]])], null, "decision-select")}</td></tr>`; }).join("");
+  const toolRows = eng.discover.software.filter(s=>s.name).map(s=>{ const h=toolHealth(eng,s.id); const [rk,why]=recTool(eng,s); const cur=(eng.decide.toolDecisions||{})[s.id]||""; const users=SystemsReview.userCount(s); return `<tr><td class="name-col"><b>${esc(s.name)}</b>${(eng.discover.sot||[]).some(r=>r.owner===s.name)?'<br><span class="chip ok" style="margin-top:4px">Source of truth</span>':''}</td><td>${h.pct==null?'Not set':h.pct+'%'}${users==null?'':`<br><span class="muted" style="font-size:12px">${users} user${users===1?'':'s'}</span>`}</td><td><span class="pathpill">${esc(TOOL_DEC[rk])}</span><br><span class="muted" style="font-size:12px">${esc(why)}</span></td><td>${select(`decide.toolDecisions.${s.id}`, cur, [["","Use recommended"],...Object.keys(TOOL_DEC).map(k=>[k,TOOL_DEC[k]])], null, "decision-select", "Decision for "+s.name)}</td></tr>`; }).join("");
   return stepHead(3,"Decide","Pick one path per gap. Check in order: optimize, buy, adopt AI, automate, build. Build only when the ones before it don’t fit.")+
   `<div class="card"><div class="section-head"><div><h2>Current software decisions</h2><p class="muted" style="font-size:14px">Optimize and clean up what they have before adding anything new.</p></div></div>
+    ${peopleHint()}
     ${toolRows?`<div class="tablebox"><table style="min-width:480px"><thead><tr><th>Software</th><th>Health</th><th>Recommended</th><th>Decision</th></tr></thead><tbody>${toolRows}</tbody></table></div>`:`<div class="empty">No software listed in Step 1.</div>`}
   </div>
   <div class="card"><div class="section-head"><div><h2>Roadmap</h2><p class="muted" style="font-size:14px">Ranked by priority. Change a path if the recommendation doesn’t fit.</p></div></div>
@@ -595,7 +685,8 @@ function view3(eng){
 
 function view4(eng){
   const p=eng.plan;
-  return stepHead(4,"Plan the build","Map each need to a tool and each stage of the process. Write the setup outline, then create the setup tasks in the Hub.")+
+  return stepHead(4,"Plan the build","Map each need to a tool and each stage of the process. Write the setup outline, then add the setup tasks to the task list.")+
+  lockBanner(eng)+
   `<div class="card"><div class="grid2">
     ${field("Software Map link (Lucid)","plan.mapLink",p.mapLink,"url","https://")}
     ${field("Setup Outline link (Notion)","plan.outlineLink",p.outlineLink,"url","https://")}
@@ -615,25 +706,31 @@ function view5(eng){
       <div class="progress" aria-hidden="true"><i style="width:${Math.round(d/n*100)}%"></i></div>
       <div style="margin-top:8px">${checklist(`build.checks.${k}`,PATH_CHECKS[k],st)}</div></div>`;
   }).join("") : `<div class="card"><div class="empty">Choose paths in Step 3 to see their checklists here.</div></div>`;
-  return stepHead(5,"Set up or build","Work each path’s checklist. Full detail lives in the SOP and the AI Services training.")+blocks+gateBox(5);
+  return stepHead(5,"Set up or build","Work each path’s checklist. The full steps are in the internal process guide.")+lockBanner(eng)+blocks+gateBox(5);
 }
 
 function view6(eng){
   const l=eng.launch; const areas=["Team and accountability","Processes","Software","AI and automations","Financial","Goals"];
   const tl = l.timeline.map((r,i)=>`<tr><td><input type="date" data-k="launch.timeline.${i}.date" value="${esc(r.date)}" aria-label="Date"></td><td><input type="text" data-k="launch.timeline.${i}.what" value="${esc(r.what)}" aria-label="What happens"></td><td><input type="text" data-k="launch.timeline.${i}.who" value="${esc(r.who)}" aria-label="Who"></td><td><input type="checkbox" data-kc="launch.timeline.${i}.done" ${r.done?'checked':''} aria-label="Done"></td><td><button class="iconbtn" type="button" data-del="launch.timeline.${i}" aria-label="Remove row">✕</button></td></tr>`).join("");
-  return stepHead(6,"Launch","Systems prep for the rollout. The full rollout follows the Launch Process SOP.")+
+  const launchNote = (l.date && l.timeline.some(r => /launch meeting/i.test(r.what||"") && r.date && r.date !== l.date))
+    ? `<p class="field-error">The launch meeting date does not match the launch date (${esc(showDate(l.date))}).</p>` : "";
+  return stepHead(6,"Launch","Systems prep for the rollout. The full rollout follows the launch process.")+
+  lockBanner(eng)+
   `<div class="card"><div class="grid3">
     ${field("Launch date","launch.date",l.date,"date")}
     <label class="f">Soft launch first?${select("launch.soft",l.soft,[["","Choose"],["yes","Yes"],["no","No"]])}</label>
     ${field("Soft launch group","launch.softGroup",l.softGroup,"text","Which team or department")}
-    <label class="f">Integrator inside the client${personPick("launch.integrator", l.integrator, "Integrator")}</label>
+    <label class="f">Person inside the client who will run this${personPick("launch.integrator", l.integrator, "Person inside the client who will run this")}</label>
     <label class="f">Maintenance owner after launch${personPick("launch.maintOwner", l.maintOwner, "Maintenance owner")}</label>
   </div>
+  ${peopleHint()}
   <div class="section-head"><h2>What’s launching</h2></div>
   <div class="grid3">${areas.map((a,i)=>`<label class="check" style="border:none"><input type="checkbox" data-kc="launch.launching.${i}" ${l.launching[i]?'checked':''}><span>${esc(a)}</span></label>`).join("")}</div>
   </div>
   <div class="card"><div class="section-head"><h2>Ready check</h2><span class="chip">${READY_CHECK.filter((_,i)=>l.ready[i]).length} of ${READY_CHECK.length}</span></div>${checklist("launch.ready",READY_CHECK,l.ready)}</div>
   <div class="card"><div class="section-head"><h2>Timeline</h2><div class="row"><button class="btn-secondary small" type="button" data-act="seedTimeline">Add standard dates</button><button class="btn-secondary small" type="button" data-add="launch.timeline">Add a row</button></div></div>
+    <p class="help">Add standard dates counts from the launch date. The launch meeting lands on that date. Nothing is marked done for you.</p>
+    ${launchNote}
     ${l.timeline.length?`<div class="tablebox"><table style="min-width:600px"><thead><tr><th>Date</th><th>What happens</th><th>Who</th><th>Done</th><th><span class="sr">Remove</span></th></tr></thead><tbody>${tl}</tbody></table></div>`:`<div class="empty">No timeline yet.</div>`}
   </div>`+gateBox(6);
 }
@@ -641,8 +738,10 @@ function view6(eng){
 function view7(eng){
   const t=eng.train;
   const ss = t.sessions.map((s,i)=>`<tr><td><input type="date" data-k="train.sessions.${i}.date" value="${esc(s.date)}" aria-label="Date"></td><td>${personPick(`train.sessions.${i}.employee`, s.employee, "Employee")}</td><td><input type="text" data-k="train.sessions.${i}.topic" value="${esc(s.topic)}" aria-label="Topic"></td><td><input type="text" data-k="train.sessions.${i}.summary" value="${esc(s.summary)}" aria-label="Summary and follow-ups"></td><td><input type="checkbox" data-kc="train.sessions.${i}.recorded" ${s.recorded?'checked':''} aria-label="Recording sent"></td><td><button class="iconbtn" type="button" data-del="train.sessions.${i}" aria-label="Remove session">✕</button></td></tr>`).join("");
-  const fb = t.feedback.map((f,i)=>`<tr><td><input type="date" data-k="train.feedback.${i}.date" value="${esc(f.date)}" aria-label="Date"></td><td>${personPick(`train.feedback.${i}.who`, f.who, "Who")}</td><td class="name-col">${nameField(`train.feedback.${i}.item`, f.item, "Tool, skill or process")}</td><td><input type="text" data-k="train.feedback.${i}.what" value="${esc(f.what)}" aria-label="What happened"></td><td>${personPick(`train.feedback.${i}.owner`, f.owner, "Feedback owner")}</td><td>${select(`train.feedback.${i}.status`,f.status||"Open",["Open","Fixed","Won’t fix"])}</td><td><button class="iconbtn" type="button" data-del="train.feedback.${i}" aria-label="Remove feedback">✕</button></td></tr>`).join("");
+  const fb = t.feedback.map((f,i)=>`<tr><td><input type="date" data-k="train.feedback.${i}.date" value="${esc(f.date)}" aria-label="Date"></td><td>${personPick(`train.feedback.${i}.who`, f.who, "Who")}</td><td class="name-col">${nameField(`train.feedback.${i}.item`, f.item, "Tool, skill or process")}</td><td><input type="text" data-k="train.feedback.${i}.what" value="${esc(f.what)}" aria-label="What happened"></td><td>${personPick(`train.feedback.${i}.owner`, f.owner, "Feedback owner")}</td><td>${select(`train.feedback.${i}.status`,f.status||"Open",["Open","Fixed","Won’t fix"], null, "", "Status")}</td><td><button class="iconbtn" type="button" data-del="train.feedback.${i}" aria-label="Remove feedback">✕</button></td></tr>`).join("");
   return stepHead(7,"Train and support","Log each training session and every issue. Feedback owners send the log every Friday; fixes go out in one weekly batch.")+
+  lockBanner(eng)+
+  peopleHint()+
   `<div class="card"><div class="section-head"><h2>Training sessions</h2><button class="btn-secondary small" type="button" data-add="train.sessions">Add a session</button></div>
     <p class="muted" style="font-size:14px;margin-bottom:10px">Record each session. No real work during training. Each employee comes back with two corrections or comments.</p>
     ${t.sessions.length?`<div class="tablebox"><table style="min-width:760px"><thead><tr><th>Date</th><th>Employee</th><th>Topic</th><th>Summary and follow-ups</th><th>Recording sent</th><th><span class="sr">Remove</span></th></tr></thead><tbody>${ss}</tbody></table></div>`:`<div class="empty">No sessions logged.</div>`}
@@ -654,50 +753,58 @@ function view7(eng){
 
 function view8(eng){
   const r=eng.review;
-  const ch = r.changes.map((c,i)=>`<tr><td><input type="date" data-k="review.changes.${i}.date" value="${esc(c.date)}" aria-label="Date"></td><td><input type="text" data-k="review.changes.${i}.what" value="${esc(c.what)}" aria-label="Change"></td><td><input type="checkbox" data-kc="review.changes.${i}.trained" ${c.trained?'checked':''} aria-label="Team trained"></td><td><input type="checkbox" data-kc="review.changes.${i}.story" ${c.story?'checked':''} aria-label="Software Story updated"></td><td><input type="checkbox" data-kc="review.changes.${i}.sop" ${c.sop?'checked':''} aria-label="SOPs and swimlanes updated"></td><td><input type="checkbox" data-kc="review.changes.${i}.checked" ${c.checked?'checked':''} aria-label="Checked it works"></td><td><button class="iconbtn" type="button" data-del="review.changes.${i}" aria-label="Remove change">✕</button></td></tr>`).join("");
-  return stepHead(8,"Review and maintain","Hold the final review 2 to 3 weeks after launch. Every change after that follows the 5 revision steps.")+
+  const ch = r.changes.map((c,i)=>`<tr><td><input type="date" data-k="review.changes.${i}.date" value="${esc(c.date)}" aria-label="Date"></td><td><input type="text" data-k="review.changes.${i}.what" value="${esc(c.what)}" aria-label="Change"></td><td><input type="checkbox" data-kc="review.changes.${i}.trained" ${c.trained?'checked':''} aria-label="Team trained"></td><td><input type="checkbox" data-kc="review.changes.${i}.story" ${c.story?'checked':''} aria-label="Software Story updated"></td><td><input type="checkbox" data-kc="review.changes.${i}.sop" ${c.sop?'checked':''} aria-label="Process docs and maps updated"></td><td><input type="checkbox" data-kc="review.changes.${i}.checked" ${c.checked?'checked':''} aria-label="Checked it works"></td><td><button class="iconbtn" type="button" data-del="review.changes.${i}" aria-label="Remove change">✕</button></td></tr>`).join("");
+  return stepHead(8,"Review and maintain","Hold the final review 2 to 3 weeks after launch. Every change after that is trained, written down, and checked.")+
+  lockBanner(eng)+
   `<div class="card"><div class="grid3">
     ${field("Final review date","review.trialDate",r.trialDate,"date")}
     <label class="f">Maintenance cadence${select("review.cadence",r.cadence,["Weekly","Every 2 weeks","Monthly"])}</label>
     ${field("Next review","review.nextReview",r.nextReview,"date")}
   </div>
   <label class="f" style="margin-top:12px">Final review notes: what’s working, what’s not<textarea data-k="review.trialNotes">${esc(r.trialNotes)}</textarea></label></div>
-  <div class="card"><div class="section-head"><div><h2>Changes after launch</h2><p class="muted" style="font-size:14px">Make the change, train the team, update the Software Story, update SOPs and swimlanes, check it works.</p></div><button class="btn-secondary small" type="button" data-add="review.changes">Log a change</button></div>
-    ${r.changes.length?`<div class="tablebox"><table style="min-width:760px"><thead><tr><th>Date</th><th>Change</th><th>Team trained</th><th>Story updated</th><th>SOPs updated</th><th>Works</th><th><span class="sr">Remove</span></th></tr></thead><tbody>${ch}</tbody></table></div>`:`<div class="empty">No changes logged.</div>`}
+  <div class="card"><div class="section-head"><div><h2>Changes after launch</h2><p class="muted" style="font-size:14px">Make the change, train the team, update the software story, update the process docs and the process map, then check it works.</p></div><button class="btn-secondary small" type="button" data-add="review.changes">Log a change</button></div>
+    ${r.changes.length?`<div class="tablebox"><table style="min-width:760px"><thead><tr><th>Date</th><th>Change</th><th>Team trained</th><th>Story updated</th><th>Process docs updated</th><th>Works</th><th><span class="sr">Remove</span></th></tr></thead><tbody>${ch}</tbody></table></div>`:`<div class="empty">No changes logged.</div>`}
   </div>`+gateBox(8);
 }
 
 /* ---- outputs ---- */
 function reportBody(eng, forFile){
   const d=eng.discover; const rm=roadmap(eng);
+  const risks = SystemsReview.collectAiRisks(d);
   const gaps = [
     ...d.software.filter(s=>s.name && s.works && s.works!=="yes").map(s=>({what:s.name, why:(s.works==="no"?"Not working":"Partly working")+(s.issues?": "+s.issues:"")})),
+    ...d.software.filter(s=>s.name && s.works==="yes" && (s.issues||"").trim() && !SystemsReview.isAiTool(s.name)).map(s=>({what:s.name, why:s.issues})),
+    ...risks.map(r=>({what:r.tool || "AI risk", why:r.risk || "Risk logged"})),
     ...eng.tasks.filter(t=>t.task && (t.coverage==="partly"||t.coverage==="none")).map(t=>({what:t.task, why:t.coverage==="none"?"No tool covers it":"Tool only partly covers it"})),
-    ...eng.tasks.filter(t=>t.task && t.documented==="no").map(t=>({what:t.task, why:"No SOP written"}))
+    ...eng.tasks.filter(t=>t.task && t.documented==="no").map(t=>({what:t.task, why:"No process written"}))
   ];
   const tbl = (head, rows) => rows.length ? `<div class="tablebox"><table style="min-width:520px"><thead><tr>${head.map(h=>`<th>${esc(h)}</th>`).join("")}</tr></thead><tbody>${rows.join("")}</tbody></table></div>` : `<p class="muted">Nothing entered yet.</p>`;
-  const gatesRows = [1,2,3,4,5,6,7,8].map(n=>{ const g=eng.gates[n]||{}; return `<tr><td>${n}. ${esc(STEPS[n-1].name)}</td><td>${esc(GATES[n])}</td><td>${g.done?'Signed off':'Open'}</td><td>${esc(g.by||'')}</td><td>${esc(g.date||'')}</td></tr>`; });
+  const gatesRows = [1,2,3,4,5,6,7,8].map(n=>{ const g=eng.gates[n]||{}; const ok=SystemsReview.signOffComplete(g); return `<tr><td>${n}. ${esc(STEPS[n-1].name)}</td><td>${esc(GATES[n])}</td><td>${ok?'Signed off':'Open'}</td><td>${esc(g.by||'')}</td><td>${esc(showDate(g.date))}</td></tr>`; });
   const used = pathsInUse(eng);
   const l=eng.launch;
+  const owner = clientOwnerName(eng);
+  const sessions = (eng.train.sessions||[]).filter(s=>s.date||s.employee||s.topic||s.summary);
   return `
   ${eng.aiSummary?`<h2>Summary</h2><div>${esc(eng.aiSummary).split(/\n+/).map(p=>`<p style="margin-bottom:8px">${p}</p>`).join("")}</div>`:''}
   <h2>Current software</h2>
-  ${tbl(["Software","Process","Working?","Health","Decision","Issues"], d.software.filter(s=>s.name).map(s=>{const h=toolHealth(eng,s.id);const dec=(eng.decide.toolDecisions||{})[s.id]||"";return `<tr><td class="name-cell">${esc(s.name)}</td><td>${esc(s.process)}</td><td>${esc(s.works||'')}</td><td>${h.pct==null?'Not set':h.pct+'%'}</td><td>${esc(TOOL_DEC[dec||recTool(eng,s)[0]]||'')}</td><td>${esc(s.issues)}</td></tr>`;}))}
+  ${tbl(["Software","Process","Users","Monthly cost","Working?","Health","Decision","Issues"], d.software.filter(s=>s.name).map(s=>{const h=toolHealth(eng,s.id);const dec=(eng.decide.toolDecisions||{})[s.id]||"";const users=SystemsReview.userCount(s);return `<tr><td class="name-cell">${esc(s.name)}</td><td>${esc(s.process)}</td><td>${users==null?(esc(s.userNote||s.users||"Not set")):esc(String(users)+(s.userNote?" ("+s.userNote+")":""))}</td><td>${s.cost?esc(showCost(s.cost)):"Not set"}</td><td>${esc(s.works||'')}</td><td>${h.pct==null?'Not set':h.pct+'%'}</td><td>${esc(TOOL_DEC[dec||recTool(eng,s)[0]]||'')}</td><td>${esc(s.issues)}</td></tr>`;}))}
   <h2>Source of truth</h2>
-  ${tbl(["Data","Lives now","Updated by","Typed twice?","Source of truth"], (d.sot||[]).filter(r=>r.lives||r.owner).map(r=>`<tr><td>${esc(r.type)}</td><td>${esc(r.lives)}</td><td>${esc(r.who)}</td><td>${r.twice==="yes"?"Yes":(r.twice==="no"?"No":"")}</td><td>${esc(r.owner==="__none"?"No tool yet":r.owner)}</td></tr>`))}
+  ${tbl(["Data","Lives now","Updated by","Typed twice?","Source of truth"], SystemsReview.sotRows(d.sot).map(r=>`<tr><td>${esc(r.type)}</td><td>${esc(r.lives)}</td><td>${esc(r.who)}</td><td>${r.twice==="yes"?"Yes":(r.twice==="no"?"No":"")}</td><td>${esc(SystemsReview.sotSourceLabel(r.owner)||"Not set")}</td></tr>`))}
   <h2>Wants and needs</h2>
   ${tbl(["Need","Type","Process"], d.wants.filter(w=>w.feature).map(w=>`<tr><td>${esc(w.feature)}</td><td>${w.type==="nice"?"Negotiable":"Non-negotiable"}</td><td>${esc(w.process)}</td></tr>`))}
   <h2>Gap list</h2>
   ${tbl(["Gap","Why"], gaps.map(g=>`<tr><td>${esc(g.what)}</td><td>${esc(g.why)}</td></tr>`))}
   <h2>Roadmap</h2>
-  ${tbl(["#","Task","Path","Owner","Effort","Ongoing cost","Target"], rm.map((t,i)=>`<tr><td>${i+1}</td><td>${esc(t.task)}</td><td>${esc(PATHS[pathOf(t)].label)}</td><td>${esc(t.buildOwner)}</td><td>${esc(t.effort)}</td><td>${esc(t.cost)}</td><td>${esc(t.target)}</td></tr>`))}
+  ${tbl(["#","Task","Path","Owner","Effort","Ongoing cost","Target"], rm.map((t,i)=>`<tr><td>${i+1}</td><td>${esc(t.task)}</td><td>${esc(PATHS[pathOf(t)].label)}</td><td>${esc(SystemsReview.named(t.buildOwner)||SystemsReview.named(t.owner)||"Not set")}</td><td>${esc(t.effort)}</td><td>${t.cost?esc(showCost(t.cost)):"Not set"}</td><td>${esc(showDate(t.target))}</td></tr>`))}
   <h2>Build progress by path</h2>
   ${tbl(["Path","Done","Open items"], used.map(k=>{const st=(eng.build.checks||{})[k]||{};const open=PATH_CHECKS[k].filter((_,i)=>!st[i]);return `<tr><td>${esc(PATHS[k].label)}</td><td>${PATH_CHECKS[k].length-open.length} of ${PATH_CHECKS[k].length}</td><td>${open.map(esc).join("; ")||'All done'}</td></tr>`;}))}
   <h2>Launch plan</h2>
-  <p>Launch date: <b style="font-weight:500">${esc(l.date||'[not set]')}</b> · Soft launch: ${esc(l.soft==="yes"?("Yes, "+(l.softGroup||"[group]")):(l.soft==="no"?"No":"[not set]"))} · Integrator: ${esc(l.integrator||'[not set]')} · Maintenance owner: ${esc(l.maintOwner||'[not set]')}</p>
-  ${tbl(["Date","What happens","Who","Done"], l.timeline.map(r=>`<tr><td>${esc(r.date)}</td><td>${esc(r.what)}</td><td>${esc(r.who)}</td><td>${r.done?'Yes':''}</td></tr>`))}
+  <p>Launch date: <b style="font-weight:500">${esc(showDate(l.date))}</b> · Soft launch: ${esc(l.soft==="yes"?("Yes"+(l.softGroup?", "+l.softGroup:"")):(l.soft==="no"?"No":"Not set"))} · Client owner: ${esc(owner||"Not set")} · Person running it: ${esc(SystemsReview.named(l.integrator)||"Not set")} · Maintenance owner: ${esc(SystemsReview.named(l.maintOwner)||"Not set")}</p>
+  ${tbl(["Date","What happens","Who","Done"], l.timeline.map(r=>`<tr><td>${esc(showDate(r.date))}</td><td>${esc(r.what)}</td><td>${esc(r.who)}</td><td>${r.done?'Yes':''}</td></tr>`))}
+  <h2>Training sessions</h2>
+  ${tbl(["Date","Employee","Topic","Summary and follow-ups","Recording sent"], sessions.map(s=>`<tr><td>${esc(showDate(s.date))}</td><td>${esc(SystemsReview.named(s.employee)||"Not set")}</td><td>${esc(s.topic)}</td><td>${esc(s.summary)}</td><td>${s.recorded?"Yes":""}</td></tr>`))}
   <h2>Feedback log</h2>
-  ${tbl(["Date","Who","Item","What happened","Owner","Status"], eng.train.feedback.map(f=>`<tr><td>${esc(f.date)}</td><td>${esc(f.who)}</td><td>${esc(f.item)}</td><td>${esc(f.what)}</td><td>${esc(f.owner)}</td><td>${esc(f.status||'Open')}</td></tr>`))}
+  ${tbl(["Date","Who","Item","What happened","Owner","Status"], eng.train.feedback.map(f=>`<tr><td>${esc(showDate(f.date))}</td><td>${esc(f.who)}</td><td>${esc(f.item)}</td><td>${esc(f.what)}</td><td>${esc(f.owner)}</td><td>${esc(f.status||'Open')}</td></tr>`))}
   <h2>Sign-offs</h2>
   ${tbl(["Step","Gate","Status","By","Date"], gatesRows)}`;
 }
@@ -714,7 +821,16 @@ const DOCS = [
   {id:"handoff", group:"Handoff", name:"Handoff doc"}
 ];
 let currentDoc = "report", trainingFor = "";
-const B = v => (v && String(v).trim()) ? esc(v) : "[ ]";
+const B = v => { const n = SystemsReview.named(v); return n ? esc(n) : "Not set"; };
+function whoLine(eng, extras){
+  const names = [];
+  const add = n => { const v = SystemsReview.named(n); if (v && !names.some(x => x.toLowerCase()===v.toLowerCase())) names.push(v); };
+  add(clientOwnerName(eng));
+  add(eng.launch && eng.launch.integrator);
+  (extras||[]).forEach(add);
+  add(eng.consultant);
+  return names.length ? esc(names.join(", ")) : "Client owner and the reviewer";
+}
 function tblH(head, rows, empty){ return rows.length ? `<div class="tablebox"><table style="min-width:520px"><thead><tr>${head.map(h=>`<th>${esc(h)}</th>`).join("")}</tr></thead><tbody>${rows.join("")}</tbody></table></div>` : `<p class="muted">${esc(empty||"Nothing entered yet.")}</p>`; }
 function agenda(rows){ return tblH(["Time","Topic","What to cover"], rows.map(r=>`<tr><td style="white-space:nowrap">${r[0]}</td><td><b style="font-weight:500">${r[1]}</b></td><td>${r[2]}</td></tr>`)); }
 function meta(items){ return `<div class="tablebox" style="margin-bottom:16px"><table style="min-width:420px"><tbody>${items.map(([k,v])=>`<tr><th style="width:200px">${esc(k)}</th><td>${v}</td></tr>`).join("")}</tbody></table></div>`; }
@@ -726,26 +842,26 @@ function trainees(eng){ return [...new Set([...eng.train.sessions.map(s=>s.emplo
 
 function docKickoff(eng){
   const d=eng.discover;
-  return meta([["Meeting","Systems &amp; AI Review kickoff"],["Length","60 minutes"],["Attendees","[Owner], [Integrator], [Department leads], Structure lead"],["Ask them to bring","Logins for every tool, the list of software subscriptions, the team list"]])+
+  return meta([["Meeting","Systems &amp; AI Review kickoff"],["Length","60 minutes"],["Attendees",whoLine(eng)],["Ask them to bring","Logins for every tool, the list of software subscriptions, the team list"]])+
   agenda([
     ["0 to 5","Welcome and goals","Why we’re reviewing systems and AI, what they get at the end: a gap list, a roadmap, and a launch plan."],
     ["5 to 20","Current software", swNames(eng).length?`Walk through each tool and how it’s really used: ${listOr(swNames(eng))}.`:"Walk through every tool they use and how it’s really used. Check dues and subscriptions."],
     ["20 to 40","Workflows with the most friction","Pick 3 to 5 workflows. For each, the 5 Questions: What do we do? Who does it? How do we do it? How do we measure it? What do we do when it breaks?"],
     ["40 to 50","Wants and needs","Non-negotiable vs. negotiable features. How many users, field staff, mobile needs."],
     ["50 to 55","AI today", d.aiNow?`Current AI use: ${esc({none:"none",personal:"personal accounts",business:"business accounts"}[d.aiNow]||d.aiNow)}. Which recurring tasks eat the most time?`:"What AI tools are used today, and on which accounts? Which recurring tasks eat the most time?"],
-    ["55 to 60","Next steps","Logins shared, task list with time per task, findings review date: [date]."]
+    ["55 to 60","Next steps","Logins shared, task list with time per task, and a date for the findings review."]
   ]);
 }
 function docFindings(eng){
   const tools = eng.discover.software.filter(s=>s.name);
   const top = eng.tasks.filter(t=>t.task).slice().sort((a,b)=>priority(b)-priority(a)).slice(0,8);
-  return meta([["Meeting","Findings review"],["Length","45 minutes"],["Attendees","[Owner], [Integrator], Structure lead"]])+
+  return meta([["Meeting","Findings review"],["Length","45 minutes"],["Attendees",whoLine(eng)]])+
   agenda([
     ["0 to 5","Recap","What we heard in discovery and the wants and needs list."],
     ["5 to 15","Software health", tools.length? tools.map(s=>{const h=toolHealth(eng,s.id);return `${esc(s.name)}: ${h.pct==null?"not reviewed":h.pct+"%"}`;}).join(" · ") : "Health of each current tool against the 13 questions."],
     ["15 to 30","Top tasks and recommended paths", top.length? top.map(t=>`${esc(t.task)} (${esc(PATHS[recommend(t)].label)})`).join("; ") : "Highest priority tasks and the recommended path for each."],
     ["30 to 40","Ideas together","Where they agree, where they’d change the path, what’s missing."],
-    ["40 to 45","Next steps","Roadmap approval meeting: [date]. Who approves costs: [name]."]
+    ["40 to 45","Next steps","Set the roadmap approval meeting. Costs are approved by "+(clientOwnerName(eng)?esc(clientOwnerName(eng)):"the client owner")+"."]
   ]);
 }
 function docLaunch(eng){
@@ -753,57 +869,70 @@ function docLaunch(eng){
   const items = roadmap(eng).slice(0,6);
   const owners = [...new Set(roadmap(eng).map(t=>t.buildOwner||t.owner).filter(Boolean))];
   const train = l.timeline.filter(r=>/train/i.test(r.what)).map(r=>r.date).filter(Boolean);
-  return meta([["Meeting","Team launch meeting"],["Date",B(l.date)],["Length","60 minutes"],["Integrator",B(l.integrator)],["Attendees","Full team, [Owner], Structure lead, systems lead (taking notes)"]])+
+  return meta([["Meeting","Team launch meeting"],["Date",esc(showDate(l.date))],["Length","60 minutes"],["Person running it",B(l.integrator)],["Attendees","Full team, "+whoLine(eng)]])+
   agenda([
     ["0 to 5","Welcome","Icebreaker and who we are."],
     ["5 to 15","Why and what’s changing", areas.length?`Launching today: ${listOr(areas)}.`:"What’s launching today and why."],
     ["15 to 25","Key changes and their value", items.length? items.map(t=>`${esc(t.task)} (${esc(PATHS[pathOf(t)].label)})`).join("; ") : "Each change and what it saves the team."],
     ["25 to 30","How it ties to company goals","The link for every department."],
-    ["30 to 35","Roles","Who owns what: "+listOr(owners,"[owners]")+"."],
-    ["35 to 40","Meeting rhythm","Weekly team meeting: scorecard, 90-day priorities, issues list. Facilitator, scorecard tracker, issues owner."],
+    ["30 to 35","Roles","Who owns what: "+(owners.map(n=>SystemsReview.named(n)).filter(Boolean).length ? esc([...new Set(owners.map(n=>SystemsReview.named(n)).filter(Boolean))].join(", ")) : "Not set")+"."],
+    ["35 to 40","Meeting rhythm","Weekly team meeting: scorecard, 90-day priorities, issues list. Name who leads, who tracks the scorecard, and who owns the issues."],
     ["40 to 45","Change and support","It will feel different. How to report an issue, response time, daily check-ins for 2 to 3 weeks."],
     ["45 to 55","Log in together","Everyone logged in and set up. Login instructions handed out."],
-    ["55 to 60","Next steps", train.length?`Training starts ${esc(train[0])}. Schedule shared.`:"Training schedule shared. First sessions: [date]."]
+    ["55 to 60","Next steps", train.length?`Training starts ${esc(showDate(train[0]))}. Schedule shared.`:"Training schedule shared."]
   ]);
+}
+function sessionFor(eng, who){
+  const list = (eng.train.sessions||[]).filter(s => s && (s.date || s.employee || s.topic || s.summary));
+  if (who) {
+    const matches = list.filter(s => (s.employee||"").trim().toLowerCase()===who.toLowerCase());
+    if (matches.length) return matches[matches.length-1];
+  }
+  return list[list.length-1] || null;
 }
 function docTraining(eng){
   const people = trainees(eng); const who = trainingFor || people[0] || "";
-  const theirTasks = eng.tasks.filter(t=>t.task && who && (t.owner||"").trim().toLowerCase()===who.toLowerCase());
-  const pick = people.length ? `<label class="f no-print" style="max-width:320px;margin-bottom:12px">Employee<select id="trainSel">${people.map(p=>`<option ${p===who?"selected":""}>${esc(p)}</option>`).join("")}</select></label>` : "";
-  return pick + meta([["Meeting","Training session"],["Employee",B(who)],["Date","[date]"],["Length","60 minutes"],["Before","Agenda prepared 1 to 2 days ahead. Confirm with the employee the day before. Tell them it’s recorded."]])+
+  const session = sessionFor(eng, who);
+  const employee = who || (session && session.employee) || "";
+  const theirTasks = eng.tasks.filter(t=>t.task && employee && (t.owner||"").trim().toLowerCase()===employee.toLowerCase());
+  const topic = session && session.topic ? session.topic : (theirTasks[0] && theirTasks[0].task) || "";
+  const pick = people.length ? `<label class="f no-print" style="max-width:320px;margin-bottom:12px">Employee<select id="trainSel" aria-label="Employee for this agenda">${people.map(p=>`<option ${p===who?"selected":""}>${esc(p)}</option>`).join("")}</select></label>` : "";
+  return pick + meta([["Meeting","Training session"],["Employee",B(employee)],["Date",esc(showDate(session && session.date))],["Topic",topic?esc(topic):"Not set"],["Length","60 minutes"],["Before","Agenda prepared 1 to 2 days ahead. Confirm with the employee the day before. Tell them it is recorded."]])+
   agenda([
-    ["0 to 5","Goals","What this session covers and what they’ll be able to do after."],
-    ["5 to 25","Their process in the tool", theirTasks.length?`Walk through: ${theirTasks.map(t=>esc(t.task)).join("; ")}.`:"Walk through their process, step by step, in the tool."],
+    ["0 to 5","Goals", topic ? `Cover ${esc(topic)}, and what they will be able to do after.` : "What this session covers and what they will be able to do after."],
+    ["5 to 25","Their process in the tool", theirTasks.length?`Walk through: ${theirTasks.map(t=>esc(t.task)).join("; ")}.`:(topic?`Walk through ${esc(topic)}.`:"Walk through their process, step by step, in the tool.")],
     ["25 to 40","Hands on","They drive, using their real work. We watch, not drive. No setup changes during training."],
     ["40 to 50","Questions and issues","Log every issue in the feedback log as it comes up."],
     ["50 to 55","Homework","Review their process and come back with 2 corrections or comments."],
-    ["55 to 60","Wrap up","Next session: [date]. Recording and key takeaways sent after."]
-  ])+`<p class="muted" style="margin-top:12px">After: summary in Notion, follow-up tasks in the Hub, recording sent.</p>`;
+    ["55 to 60","Wrap up",(session && session.summary ? esc(session.summary)+" " : "")+"Send the recording and the follow-ups after the session."]
+  ]);
 }
 function docFinal(eng){
   const r=eng.review, open=openFeedback(eng);
-  return meta([["Meeting","Final review"],["Date",B(r.trialDate)],["Length","45 minutes"],["Attendees","[Owner], [Integrator], Structure lead"]])+
+  return meta([["Meeting","Final review"],["Date",esc(showDate(r.trialDate))],["Length","45 minutes"],["Attendees",whoLine(eng)]])+
   agenda([
-    ["0 to 10","What’s working","Wins from the team. Hours saved per role: [ ]."],
+    ["0 to 10","What’s working","Wins from the team, and the hours saved in each role."],
     ["10 to 20","What’s not", open.length?`${open.length} open issue${open.length===1?"":"s"}: ${open.slice(0,5).map(f=>esc(f.item||f.what)).join("; ")}.`:"Open issues: none logged."],
     ["20 to 30","Changes made", r.changes.length?r.changes.map(c=>esc(c.what)).filter(Boolean).join("; "):"Changes made since launch."],
-    ["30 to 40","Maintenance","Cadence: "+esc(r.cadence||"[ ]")+". Owner: "+B(eng.launch.maintOwner)+". Next review: "+B(r.nextReview)+"."],
+    ["30 to 40","Maintenance","Cadence: "+esc(r.cadence||"Not set")+". Owner: "+B(eng.launch.maintOwner)+". Next review: "+esc(showDate(r.nextReview))+"."],
     ["40 to 45","Sign-off","Client confirms the move to maintenance."]
   ]);
 }
 function docAIPlan(eng){
   const ai = tasksBy(eng,"ai"), auto = tasksBy(eng,"automate");
-  const users = [...new Set(ai.map(t=>t.owner).filter(Boolean))];
+  const users = [...new Set(ai.map(t=>SystemsReview.named(t.owner)).filter(Boolean))];
+  const risks = SystemsReview.collectAiRisks(eng.discover);
   const st=(eng.build.checks||{}).ai||{};
   const steps = PATH_CHECKS.ai.map((c,i)=>`<tr><td>${i+1}</td><td>${esc(c)}</td><td>${st[i]?"Done":"Open"}</td></tr>`);
   const specs = ai.map(t=>{
     const sens = Number(t.sens)||0;
     return `<div class="card" style="padding:16px;margin-top:12px"><div class="eyebrow">Skill spec</div><h3 style="margin:4px 0 8px">${esc(t.task)}</h3>
-    ${meta([["Name",esc(slug(t.task))],["Use when",`Someone asks to ${esc(t.task.charAt(0).toLowerCase()+t.task.slice(1))}`],["Who uses it",B(t.owner)],["Steps","1. Pull [data] from [tool]<br>2. [Filter or check by rule]<br>3. Format as [table, bullets or email draft]"],["Output","[What the final answer looks like, with an example]"],["Do not",(sens>=4?"Paste [sensitive fields]. Send or change anything without approval. ":"Send or change records without approval. ")+"Guess when data is missing."],["Ends with","“Check before using” and a feedback line for the log"],["Source SOP","[link]"],["Test","Run on 5 past jobs; correct at least 9 out of 10 times"]])}</div>`;
+    ${meta([["Name",esc(slug(t.task))],["Use when",`Someone asks to ${esc(t.task.charAt(0).toLowerCase()+t.task.slice(1))}`],["Who uses it",B(t.owner)],["Steps","1. Pull the data from the source of truth<br>2. Filter or check by the written rule<br>3. Format the answer as a table, bullets, or an email draft"],["Output","Show what the final answer looks like, with one example"],["Do not",(sens>=4?"Paste sensitive fields. ":"")+"Send or change anything without approval. Do not guess when data is missing."],["Ends with","“Check before using” and a line for the feedback log"],["Test","Run on 5 past jobs. It should be right at least 9 out of 10 times."]])}</div>`;
   }).join("");
-  return meta([["Client",esc(eng.name)],["Tasks moving to AI",String(ai.length)],["Tasks to automate",String(auto.length)],["Pilot users",listOr(users,"[2 to 3 people]")],["Plan","Claude [Team / Enterprise], [number] seats"],["Pilot","2 weeks, then roll out by function"]])+
-  `<h2>Tasks moving to AI</h2>`+tblH(["#","Task","Owner","Priority","Sensitive data","Target"], ai.map((t,i)=>`<tr><td>${i+1}</td><td>${esc(t.task)}</td><td>${esc(t.owner)}</td><td>${priority(t) ? priority(t) : "Not set"}</td><td>${t.sens ? esc(t.sens) : "Not set"}</td><td>${esc(t.target)}</td></tr>`), "No tasks on the AI path yet.")+
-  (auto.length?`<h2>Tasks to automate</h2>`+tblH(["Task","Owner","Trigger"], auto.map(t=>`<tr><td>${esc(t.task)}</td><td>${esc(t.owner)}</td><td>${t.trigger==="yes"?"Yes":"[ ]"}</td></tr>`)):"")+
+  return meta([["Client",esc(eng.name)],["Client owner",B(clientOwnerName(eng))],["Tasks moving to AI",String(ai.length)],["Tasks to automate",String(auto.length)],["Pilot users",users.length?esc(users.join(", ")):"Not set"],["Pilot","2 weeks, then roll out by function"]])+
+  `<h2>Risks to fix first</h2>`+tblH(["Tool","Risk"], risks.map(r=>`<tr><td>${esc(r.tool)}</td><td>${esc(r.risk)}</td></tr>`), "No AI risks logged.")+
+  `<h2>Tasks moving to AI</h2>`+tblH(["#","Task","Owner","Priority","Sensitive data","Target"], ai.map((t,i)=>`<tr><td>${i+1}</td><td>${esc(t.task)}</td><td>${esc(SystemsReview.named(t.owner)||"Not set")}</td><td>${priority(t) ? priority(t) : "Not set"}</td><td>${t.sens ? esc(t.sens) : "Not set"}</td><td>${esc(showDate(t.target))}</td></tr>`), "No tasks on the AI path yet.")+
+  (auto.length?`<h2>Tasks to automate</h2>`+tblH(["Task","Owner","Trigger"], auto.map(t=>`<tr><td>${esc(t.task)}</td><td>${esc(SystemsReview.named(t.owner)||"Not set")}</td><td>${t.trigger==="yes"?"Yes, it starts on its own":"No, a person starts it"}</td></tr>`)):"")+
   `<h2>Rollout steps</h2>`+tblH(["#","Step","Status"], steps)+
   `<h2>Rules for the team</h2><ul><li>Business accounts only, never personal ones.</li><li>Never paste passwords, bank or card numbers, SSNs or payroll details.</li><li>One client per chat, in the right Project.</li><li>A person checks every output before it’s used. Anything with money needs approval.</li><li>Send feedback to the log every Friday.</li></ul>`+
   (specs?`<h2>Skill specs</h2>${specs}`:"");
@@ -812,16 +941,19 @@ function docBuild(eng){
   const b = tasksBy(eng,"build"); const must = eng.discover.wants.filter(w=>w.feature && w.type!=="nice").map(w=>w.feature);
   if(!b.length) return `<p class="muted">No tasks are on the Build custom path. Set a path to Build custom in Step 3 to create a spec.</p>`;
   return b.map(t=>`<div class="card" style="padding:16px;margin-top:12px"><div class="eyebrow">Software spec</div><h3 style="margin:4px 0 8px">${esc(t.task)}</h3>
-  ${meta([["Problem it solves",esc(t.task)+". [Why the current tools don’t cover it]"],["Who uses it",B(t.owner)],["What it does","[3 to 5 main jobs]"],["Must-haves",listOr(must,"[from the wants and needs list]")],["Screens","[list]"],["Data it stores","[list; flag anything sensitive]"],["Integrations",swNames(eng).length?swNames(eng).map(n=>esc(n)+": [API, webhook or Make; read or write]").join("<br>"):"[tool, method, read or write]"],["AI steps","[what the AI does, which model or service, who reviews it]"],["Approvals","[what needs a person before it happens]"],["Stack","Hosting [ ] because [ ]<br>Database [ ] because [ ]<br>AI [ ] because [ ]"],["Accounts owned by",esc(eng.name)],["Out of scope","[ ]"],["Owner on our side",B(t.buildOwner)],["Target",B(t.target)]])}
-  <h3 style="margin:12px 0 8px">Ongoing costs</h3>${tblH(["Cost","Who pays","Estimate"],[["Build","Client, to us","[$]"],["Hosting","Client, to the host","[$ / month]"],["Database","Client, to the provider","[$ / month]"],["AI usage","Client, to the provider",(t.cost?esc(t.cost):"[$ / month]")+", spending limit set"],["Support and changes","Client, to us","[$ / month or hours]"]].map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`))}
-  <p class="muted" style="margin-top:8px">Signed: [client name, date]</p></div>`).join("");
+  ${meta([["Problem it solves",esc(t.task)],["Who uses it",B(t.owner)],["What it does","List the 3 to 5 main jobs"],["Must-haves",listOr(must,"From the wants and needs list")],["Screens","List the screens"],["Data it stores","List the data, and flag anything sensitive"],["Connections",swNames(eng).length?swNames(eng).map(n=>esc(n)+": read or write").join("<br>"):"Name each tool and whether this reads or writes"],["Approvals","Name what needs a person before it happens"],["Accounts owned by",esc(eng.name)],["Owner",B(t.buildOwner || t.owner || clientOwnerName(eng))],["Target",esc(showDate(t.target))]])}
+  <h3 style="margin:12px 0 8px">Ongoing costs</h3>${tblH(["Cost","Who pays","Estimate"],[["Build","Client","To be priced"],["Hosting","Client", t.cost?esc(showCost(t.cost)):"To be priced"],["Support and changes","Client","Monthly or by the hour"]].map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`))}
+  <p class="muted" style="margin-top:8px">Signed by ${B(clientOwnerName(eng))}.</p></div>`).join("");
 }
 function docHandoff(eng){
   const l=eng.launch, r=eng.review;
-  const conn = eng.discover.software.filter(s=>s.name).map(s=>`${esc(s.name)} ([read or write])`);
-  return meta([["Client",esc(eng.name)],["Client AI and systems owner",B(l.integrator)],["Maintenance owner",B(l.maintOwner)],["Plan and seats","[Team / Enterprise], [number] users"],["Connected tools",conn.length?conn.join("<br>"):"[ ]"],["Projects built","[list]"],["Skills built",listOr(tasksBy(eng,"ai").map(t=>t.task),"[list]")],["Automations",listOr(tasksBy(eng,"automate").map(t=>t.task),"None")],["Custom software",listOr(tasksBy(eng,"build").map(t=>t.task),"None")],["Permission map","[link]"],["Approval rules","Anything with money, sending to customers or deleting needs a person’s approval."],["Known limits","[what it can’t do yet]"],["Maintenance",esc(r.cadence||"[ ]")+" · next review "+B(r.nextReview)]])+
-  `<h2>Who to call</h2>`+tblH(["Issue","Who handles it"],[["Wrong answers, a skill not working","Structure implementer"],["Process or role unclear","Your structure lead"],["Login, billing or account access",B(l.integrator)],["Connector bug or tool outage","The tool’s vendor"],["Data wrong in the source system","[client system owner]"]].map(x=>`<tr><td>${x[0]}</td><td>${x[1]}</td></tr>`))+
-  `<h2>Monthly maintenance</h2><ul><li>Retire skills nobody uses.</li><li>Update skills when SOPs change.</li><li>Check the user list against current staff.</li><li>Review costs, errors and backups.</li><li>Log anything that broke and how it was fixed.</li></ul>`;
+  const owner = clientOwnerName(eng);
+  const runner = SystemsReview.named(l.integrator) || owner;
+  const conn = eng.discover.software.filter(s=>s.name).map(s=>esc(s.name));
+  const call = name => name ? esc(name) : "Client owner";
+  return meta([["Client",esc(eng.name)],["Client owner",B(owner)],["Person running the systems",B(runner)],["Maintenance owner",B(l.maintOwner || owner)],["Connected tools",conn.length?conn.join("<br>"):"None listed"],["Skills built",listOr(tasksBy(eng,"ai").map(t=>t.task),"None")],["Automations",listOr(tasksBy(eng,"automate").map(t=>t.task),"None")],["Custom software",listOr(tasksBy(eng,"build").map(t=>t.task),"None")],["Approval rules","Anything with money, sending to customers, or deleting needs a person’s approval."],["Maintenance",esc(r.cadence||"Not set")+" · next review "+esc(showDate(r.nextReview))]])+
+  `<h2>Who to call</h2>`+tblH(["Issue","Who handles it"],[["Wrong answers, or a skill not working",call(owner)],["Process or role unclear",call(owner)],["Login, billing, or account access",call(runner)],["A connected tool is down","That tool’s vendor"],["Data is wrong in the source system",call(owner)]].map(x=>`<tr><td>${x[0]}</td><td>${x[1]}</td></tr>`))+
+  `<h2>Monthly maintenance</h2><ul><li>Retire skills nobody uses.</li><li>Update skills when the written process changes.</li><li>Check the user list against current staff.</li><li>Review costs, errors, and backups.</li><li>Log anything that broke and how it was fixed.</li></ul>`;
 }
 function docBody(eng, id){
   return ({report:()=>reportBody(eng),kickoff:()=>docKickoff(eng),findings:()=>docFindings(eng),launchmtg:()=>docLaunch(eng),training:()=>docTraining(eng),finalreview:()=>docFinal(eng),aiplan:()=>docAIPlan(eng),buildspec:()=>docBuild(eng),handoff:()=>docHandoff(eng)}[id]||(()=>""))();
@@ -830,7 +962,7 @@ function view9(eng){
   const d = DOCS.find(x=>x.id===currentDoc)||DOCS[0];
   const groups = [...new Set(DOCS.map(x=>x.group))];
   const picker = `<nav class="no-print" aria-label="Documents" style="display:flex;flex-direction:column;gap:12px;margin-bottom:16px">${groups.map(g=>`<div><div class="eyebrow" style="margin-bottom:6px">${esc(g)}</div><div class="row" style="gap:8px">${DOCS.filter(x=>x.group===g).map(x=>`<button type="button" class="nav-btn ${x.id===d.id?"active":""}" data-doc="${x.id}" ${x.id===d.id?'aria-current="page"':''}>${esc(x.name)}</button>`).join("")}</div></div>`).join("")}</nav>`;
-  return `<div class="hero"><div><div class="eyebrow red">Generated outputs</div><h1 style="margin-top:4px">${esc(eng.name)}: ${esc(d.name)}</h1><p class="muted" style="margin-top:6px">Built from what’s entered in Steps 1 to 8. [Brackets] are for the team to fill in.</p></div>
+  return `<div class="hero"><div><div class="eyebrow red">Generated outputs</div><h1 style="margin-top:4px">${esc(eng.name)}: ${esc(d.name)}</h1><p class="muted" style="margin-top:6px">Built from what is entered in Steps 1 to 8. Empty spots say Not set until a name or a date is filled in.</p></div>
     <div class="btn-row no-print" style="margin:0"><button class="btn-secondary" type="button" data-act="print">Print</button><button class="btn-primary" type="button" data-act="download">Download this document</button></div></div>
     ${picker}
     <div class="card report">${docBody(eng, d.id)}</div>
@@ -851,7 +983,7 @@ const STEP_GUIDE = {
      how:["Start with the current software: confirm keep, optimize, consolidate, remove or replace for each tool.","Check each recommended path for the tasks. Change it if it doesn’t fit, and note why.","Fill in owner, effort, ongoing cost and target date for each roadmap item.","Your structure lead approves first, then the client, in writing."],
      decide:["Order: one source of truth first, then optimize what they have, then add. AI goes on top of the source of truth, never a side spreadsheet.","Keep: 70% healthy or better, has an owner, people use it.","Optimize: covers the need, but the setup or how it’s used is the problem.","Consolidate: holds the same data as the source of truth. Move the data, retire the tool.","Remove: no process uses it, only 1 person uses it, or it costs money with no owner.","Replace: missing a non-negotiable feature that setup can’t fix.","For tasks, check in this order: optimize, buy, adopt AI, automate, build. Build only when nothing before it fits.","No SOP? Document it first. Never automate a process that isn’t written down.","Mostly judgment, or high risk with no way to check it: keep it with a person.","Rules-based and starts on its own (email, form, date): automate.","Rules-based and a person starts it: adopt AI (a skill).","No tool covers it: check the market first. Build custom only if the volume is high and the client agrees to ongoing costs."],},
   4:{when:"Once the roadmap is approved.",
-     how:["Duplicate the Software Mapping in Lucid and build the Software Mindmap: tools, stages, custom fields, short and long-term goals.","Review the mindmap against the process and SOPs with the process owner.","Write the Setup Outline in Notion: setup per stage, with a timeline.","Give Claude the process outline and the map to draft the setup steps, then review them.","Create the setup tasks in the Hub."],
+     how:["Draw the software map (Lucid, or any map tool): tools, stages, custom fields, short and long-term goals.","Check the map against the written process with the process owner.","Write the setup outline, stage by stage, with a timeline.","Give Claude the process outline and the map to draft the setup steps, then review them.","Add the setup tasks to the task list (the Hub)."],
      decide:["If the map and the SOP disagree, the SOP wins. Fix the map or update the SOP with the process owner first."],},
   5:{when:"After the plan is signed off. Work each path that’s on the roadmap.",
      how:["Consolidate or remove: confirm the source of truth, move and check the data, repoint connections, tell the team, cancel the subscription.","Optimize: review, cleanup strategy, improvement strategy, make the changes.","Buy: research, filter, trial, vendor questions, comparison chart, client picks, set up.","Adopt AI: follow the 8-step client setup map in Part 1.","Automate: follow the automation process in Part 3.","Build custom: follow the build process in Part 2."],
@@ -860,10 +992,10 @@ const STEP_GUIDE = {
      how:["Prepare training materials: overview video, walkthroughs, user guides.","Set the training schedule from the template.","Plan training in parts: 1 or 2 uses first, then the rest.","Set up the feedback process: where issues go, response time, who checks.","Final check of setup and user access.","Run the full rollout with the Launch Process SOP."],
      decide:["Soft launch first when the change is big or the team is large. Fix issues before the full rollout.","No integrator named inside the client means no launch."],},
   7:{when:"From launch day for about one month.",
-     how:["Prep each agenda 1 to 2 days ahead. Confirm the day before.","Record every session and tell the employee.","No real work or setup changes during training.","Log every issue as it comes up.","After: summary in Notion, follow-up tasks in the Hub, recording sent.","Daily check-ins for the first 2 to 3 weeks, then weekly per employee."],
+     how:["Prep each agenda 1 to 2 days ahead. Confirm the day before.","Record every session and tell the employee.","No real work or setup changes during training.","Log every issue as it comes up.","After the session, send the recording and the follow-ups.","Daily check-ins for the first 2 to 3 weeks, then weekly per employee."],
      decide:["An issue is closed only when it’s fixed and the person who raised it confirms."],},
   8:{when:"Final review 2 to 3 weeks after launch, then ongoing.",
-     how:["Hold the final review: what’s working, what’s not, open issues.","Move the client to maintenance once it’s working.","For every change: make it, train the team, update the Software Story, update SOPs and swimlanes, check it works."],
+     how:["Hold the final review: what’s working, what’s not, open issues.","Move the client to maintenance once it’s working.","For every change: make it, train the team, update the software story, update the process docs and the process map, then check it works."],
      decide:["Full maintenance clients: review weekly or every 2 weeks. Basic: monthly.","For AI and custom tools also: retire unused skills, check users, costs, errors and backups."],}
 };
 function guideCard(n){
@@ -872,18 +1004,18 @@ function guideCard(n){
     <div class="guide-grid">
       <div><h3>Instructions</h3><ol>${g.how.map(x=>`<li>${esc(x)}</li>`).join("")}</ol></div>
       <div><h3>Decisions</h3><ul>${g.decide.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>
-        <h3 style="margin-top:14px">SOP</h3><p class="hint">See the internal SOP in the Hub.</p></div>
+        <h3 style="margin-top:14px">Full steps</h3><p class="hint">The full written steps are in the internal process guide.</p></div>
     </div></details>`;
 }
 function viewPlaybook(){
-  const rows = [["doc","No SOP written","Write the SOP with the Perfect Process Checklist first."],["human","Mostly judgment, or high risk with no check","Note it and move on."],["configure","The current tool partly covers it","Cleanup and improvement strategy."],["buy","A mainstream tool covers 80% or more","Research, trial, compare, client picks."],["ai","Rules-based, a person starts it","Skills, Projects, connectors (Part 1)."],["automate","Rules-based, starts on a trigger","Make or the tool’s own automations (Part 3)."],["build","Nothing fits, high volume, client funds upkeep","Spec, prototype, build, security check (Part 2)."]];
+  const rows = [["doc","No process written","Write the process with the process checklist first."],["human","Mostly judgment, or high risk with no check","Note it and move on."],["configure","The current tool partly covers it","Cleanup and improvement strategy."],["buy","A mainstream tool covers 80% or more","Research, trial, compare, client picks."],["ai","Rules-based, a person starts it","A skill the person starts. Rules-based means the same steps every time."],["automate","Rules-based, starts on a trigger","A trigger is an email, a form, or a date that starts the work."],["build","Nothing fits, high volume, client funds upkeep","Spec, prototype, build, security check."]];
   return `<div class="hero"><div><div class="eyebrow">Playbook</div><h1>How we run a <em>Systems &amp; AI Review.</em></h1><p class="lede">The rules, the decisions and where the full SOP lives. Each step in the tool also shows its own instructions.</p></div></div>
   <div class="card"><h3>Golden rules</h3><ul class="plain">
     <li>Process first. Software and AI follow the process, never the other way around. No SOP, no build.</li>
     <li>One source of truth for each kind of data. Optimize what exists before adding anything.</li><li>AI only reads from and writes to the source of truth.</li>
     <li>A person approves anything that touches money, client records, or goes to a customer.</li>
-    <li>Every decision, setup and change is documented in the client’s Notion file and tracked in the Hub.</li>
-    <li>Run by the team member assigned to the client in the Hub. Your structure lead approves decisions.</li></ul></div>
+    <li>Every decision, setup, and change is written in the client file and tracked on the task list (the Hub).</li>
+    <li>The team member assigned to the client runs it. Your structure lead approves decisions.</li></ul></div>
   <div class="card"><h3>Recommended order</h3><ol class="plain" style="padding-left:20px">
     <li><b style="font-weight:600">One source of truth.</b> One tool owns each kind of data. Fix anything typed in twice.</li>
     <li><b style="font-weight:600">Optimize what they have.</b> Clean up the setup, then add AI on top of the source of truth.</li>
@@ -899,7 +1031,7 @@ function viewPlaybook(){
   <div class="card"><h3>Choosing a path</h3><p class="hint" style="margin-bottom:10px">Check in this order: optimize, buy, adopt AI, automate, build. The tool recommends a path from the scores; the team confirms it in Step 3.</p>
     <div class="tablebox"><table><thead><tr><th>Path</th><th>Use when</th><th>What happens</th></tr></thead><tbody>${rows.map(r=>`<tr><td><b style="font-weight:600">${esc(PATHS[r[0]].label)}</b></td><td>${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`).join("")}</tbody></table></div></div>
   <div class="card"><h3>Steps and sign-offs</h3><div class="tablebox"><table><thead><tr><th>Step</th><th>When</th><th>Sign-off</th></tr></thead><tbody>${[1,2,3,4,5,6,7,8].map(n=>`<tr><td>${n}. ${esc(STEPS[n-1].name)}</td><td>${esc(STEP_GUIDE[n].when)}</td><td>${esc(GATES[n])}</td></tr>`).join("")}</tbody></table></div></div>
-  <div class="card"><h3>Full SOPs and training</h3><p class="hint">See the internal SOP in the Hub.</p></div>`;
+  <div class="card"><h3>Full steps and training</h3><p class="hint">The full written steps are in the internal process guide.</p></div>`;
 }
 
 /* ---------- storage: this browser only, same as the other structure tools ---------- */
@@ -907,16 +1039,22 @@ const STORE_KEY = "structure.systemsReview.v1";
 const APP_ID = "structure-systems-ai-review";
 let DB = {reviews:[], activeId:null};
 let store = {}; let currentId = null; let currentStep = 0; // 0 = home
+let savedStep = null;
+let renamingId = "";
+let brandDetached = false;
+let draftBrand = null;
 let saveTimer = null;
 function setSavePill(text, kind){ const p=document.getElementById("savePill"); if(!p) return; p.textContent=text; p.className="save-pill"+(kind&&kind!=="saved"?" "+kind:""); }
 function loadDB(){
   try{ const raw=localStorage.getItem(STORE_KEY); if(!raw) return; const d=JSON.parse(raw);
     if(d && Array.isArray(d.reviews)){ d.reviews.forEach(r=>{ if(r && r.id) store[r.id]=normalize(r); }); currentId = d.activeId && store[d.activeId] ? d.activeId : null; }
+    if(d && typeof d.step==="number") savedStep = d.step;
+    if(d && d.doc) currentDoc = d.doc;
   }catch(e){}
 }
 function persistNow(){
   clearTimeout(saveTimer); saveTimer=null;
-  try{ localStorage.setItem(STORE_KEY, JSON.stringify({reviews:Object.values(store), activeId:currentId})); setSavePill("Saved in this browser","saved"); }
+  try{ localStorage.setItem(STORE_KEY, JSON.stringify({reviews:Object.values(store), activeId:currentId, step:currentStep, doc:currentDoc})); setSavePill("Saved in this browser","saved"); }
   catch(e){ setSavePill("Not saved: this browser is full or blocked","error"); }
 }
 function markDirty(){ const eng=store[currentId]; if(eng) eng.updatedAt=Date.now(); setSavePill("Saving…","saving"); clearTimeout(saveTimer); saveTimer=setTimeout(persistNow,500); }
@@ -928,19 +1066,35 @@ function normalize(r){
   out.discover.software = (out.discover.software||[]).map(x=>Object.assign({id:uid()},x));
   out.tasks = out.tasks.map(x=>Object.assign({id:uid()},x));
   if(!Array.isArray(out.discover.sot) || !out.discover.sot.length) out.discover.sot = DATA_TYPES.map(t=>({type:t,lives:"",who:"",twice:"",owner:""}));
+  if(!Array.isArray(out.discover.aiRisks)) out.discover.aiRisks = [];
+  if(!Array.isArray(out.people)) out.people = [];
+  if(!out.brand || typeof out.brand!=="object") out.brand = SystemsReview.blankBrand();
+  out.discover.software.forEach(syncUserFields);
+  if(out.analysis && out.analysis.tools){
+    Object.keys(out.analysis.tools).forEach(id=>{ out.analysis.tools[id] = SystemsReview.healthMap(out.analysis.tools[id]); });
+  }
   const td=out.decide.toolDecisions||{}; Object.keys(td).forEach(k=>{ if(td[k]==="configure") td[k]="optimize"; });
   return out;
+}
+function syncUserFields(row){
+  const parsed = SystemsReview.parseUsers(row);
+  if(row.userCount==null || row.userCount===""){
+    row.userCount = parsed.known ? parsed.count : "";
+  }
+  if(!row.userNote && parsed.note) row.userNote = parsed.note;
+  if(row.userCount!=="" && row.userCount!=null) row.users = String(row.userCount) + (row.userNote ? " " + row.userNote : "");
 }
 
 /* ---------- sample (fictional) ---------- */
 function sampleReview(){
   const e = blankEngagement("Harbor & Pine Remodeling");
-  e.id = "sample-harbor-pine"; e.sampleKey="harbor-pine"; e.reviewDate=today(); e.consultant="[Structure lead]";
+  e.id = "sample-harbor-pine"; e.sampleKey="harbor-pine"; e.reviewDate=today(); e.consultant="Alex Morgan";
+  e.people = ["Dana Okonkwo", "Riley Chen", "Office manager", "Ops manager", "Scheduler", "Sales lead", "Project manager"];
   const s1=uid(), s2=uid(), s3=uid(), s4=uid();
   e.discover = {teamSize:"18", fieldStaff:"yes", aiNow:"personal", notes:"Owner wants fewer missed follow-ups and faster job costing. Scheduling lives in a shared spreadsheet. Two people use ChatGPT on personal accounts for estimates.",
     software:[
       {id:s1,name:"QuickBooks Online",process:"Invoicing, bills, job costing",users:"Office manager, owner",owner:"Office manager",cost:"$90",works:"partly",issues:"Jobs not tagged by project, so job costing is guesswork"},
-      {id:s2,name:"Google Workspace",process:"Email, calendar, files",users:"Everyone",owner:"Ops manager",cost:"$250",works:"yes",issues:""},
+      {id:s2,name:"Google Workspace",process:"Email, calendar, files",users:"15",userCount:15,userNote:"",owner:"Ops manager",cost:"250",works:"yes",issues:""},
       {id:s3,name:"Scheduling spreadsheet",process:"Crew scheduling",users:"Scheduler",owner:"Scheduler",cost:"",works:"no",issues:"Double bookings; field crews can’t see changes"},
       {id:s4,name:"CompanyCam",process:"Job photos",users:"Field crews, PMs",owner:"",cost:"$79",works:"yes",issues:""},
       {id:uid(),name:"Trello",process:"",users:"Owner",owner:"",cost:"$10",works:"partly",issues:"Old job board nobody updates"}
@@ -951,12 +1105,14 @@ function sampleReview(){
       {feature:"Automatic follow-up on open estimates",type:"must",process:"Sales"},
       {feature:"Customer portal for photos and updates",type:"nice",process:"Operations/Field"}
     ]};
-  const yes = n => Object.fromEntries([...Array(13).keys()].map(i=>[i, i<n?"yes":"no"]));
-  e.analysis.tools = {[s1]:yes(8),[s2]:yes(12),[s3]:yes(3),[s4]:yes(11)};
+  const yes = n => { const map={}; for(let i=0;i<13;i++) map["q"+i] = i<n ? "yes" : "no"; return map; };
+  e.analysis.tools = {[s1]:yes(8),[s2]:yes(13),[s3]:yes(3),[s4]:yes(11)};
+  e.discover.clientOwner = "Dana Okonkwo";
+  e.discover.aiRisks = [{tool:"ChatGPT", risk:"customer data pasted"}];
   e.tasks = [
-    {id:uid(),task:"Follow up on open estimates",owner:"Sales lead",freq:"5",time:"3",rules:"5",trigger:"yes",risk:"2",sens:"2",coverage:"none",documented:"yes",path:"",buildOwner:"[implementer]",effort:"Low",cost:"[$ / month]",target:""},
-    {id:uid(),task:"Write the weekly job status report",owner:"Ops manager",freq:"4",time:"4",rules:"4",trigger:"no",risk:"2",sens:"2",coverage:"covers",documented:"yes",path:"",buildOwner:"[implementer]",effort:"Low",cost:"",target:""},
-    {id:uid(),task:"Schedule crews",owner:"Scheduler",freq:"5",time:"4",rules:"3",trigger:"no",risk:"3",sens:"2",coverage:"partly",documented:"yes",path:"buy",buildOwner:"[implementer]",effort:"Medium",cost:"[$ / month]",target:""},
+    {id:uid(),task:"Follow up on open estimates",owner:"Sales lead",freq:"5",time:"3",rules:"5",trigger:"yes",risk:"2",sens:"2",coverage:"none",documented:"yes",path:"",buildOwner:"Riley Chen",effort:"Low",cost:"40",target:"2027-04-01"},
+    {id:uid(),task:"Write the weekly job status report",owner:"Ops manager",freq:"4",time:"4",rules:"4",trigger:"no",risk:"2",sens:"2",coverage:"covers",documented:"yes",path:"",buildOwner:"Riley Chen",effort:"Low",cost:"",target:"2027-04-01"},
+    {id:uid(),task:"Schedule crews",owner:"Scheduler",freq:"5",time:"4",rules:"3",trigger:"no",risk:"3",sens:"2",coverage:"partly",documented:"yes",path:"buy",buildOwner:"Riley Chen",effort:"Medium",cost:"80",target:"2027-04-15"},
     {id:uid(),task:"Tag jobs by project in QuickBooks",owner:"Office manager",freq:"4",time:"2",rules:"5",trigger:"no",risk:"3",sens:"4",coverage:"partly",documented:"no",path:"",buildOwner:"",effort:"",cost:"",target:""},
     {id:uid(),task:"Draft change order emails",owner:"Project manager",freq:"3",time:"3",rules:"4",trigger:"no",risk:"3",sens:"2",coverage:"covers",documented:"yes",path:"",buildOwner:"",effort:"Low",cost:"",target:""},
     {id:uid(),task:"Price unusual jobs",owner:"Owner",freq:"2",time:"5",rules:"2",trigger:"no",risk:"5",sens:"3",coverage:"covers",documented:"yes",path:"",buildOwner:"",effort:"",cost:"",target:""}
@@ -968,8 +1124,12 @@ function sampleReview(){
   Object.assign(e.discover.sot[3],{lives:"Scheduling spreadsheet",who:"Scheduler",twice:"no",owner:"__none"});
   Object.assign(e.discover.sot[4],{lives:"QuickBooks",who:"Office manager",twice:"no",owner:"QuickBooks Online"});
   Object.assign(e.discover.sot[5],{lives:"CompanyCam, Google Drive",who:"Field crews",twice:"no",owner:"CompanyCam"});
-  e.launch.integrator="[Ops manager]"; e.launch.soft="yes"; e.launch.softGroup="Office team";
-  e.gates = {1:{done:true,by:"Owner",date:today()}};
+  e.launch.integrator="Riley Chen"; e.launch.maintOwner="Dana Okonkwo"; e.launch.soft="yes"; e.launch.softGroup="Office team";
+  e.launch.date="2027-03-15";
+  e.launch.timeline = SystemsReview.standardTimeline("2027-03-15");
+  e.train.sessions = [{date:"2027-03-16", employee:"Riley Chen", topic:"Crew schedule on the phone", summary:"Walked through Saturday crews. Send the recording.", recorded:true}];
+  e.train.feedback = [{date:"2027-03-16", who:"Riley Chen", item:"Crew schedule", what:"Saturday crews were hard to see", owner:"Riley Chen", status:"Open"}];
+  e.gates = {1:{done:true,by:"Dana Okonkwo",date:"2026-12-01"}};
   return e;
 }
 
@@ -985,12 +1145,41 @@ function downloadReviewFile(){
   saveBlob(slugFile(eng.name)+"-systems-ai-review.json", JSON.stringify({app:APP_ID, version:1, exportedAt:new Date().toISOString(), review:eng}, null, 2), "application/json");
 }
 function setFileMsg(text, bad){ const el=document.getElementById("fileMsg"); if(!el) return; el.textContent = text || ""; el.classList.toggle("bad", !!bad); }
+function brandOf(eng){
+  const brand = SystemsReview.blankBrand();
+  const src = (eng && eng.brand) || {};
+  Object.keys(brand).forEach(k => { brand[k] = src[k] || ""; });
+  return brand;
+}
+function showClientChrome(eng){
+  if(!companyApi) return;
+  const brand = brandOf(eng);
+  companyApi.patch(Object.assign({ name: eng ? (eng.name || "") : "" }, brand));
+  companyApi.clearNotice();
+  brandDetached = false;
+  draftBrand = null;
+}
+function rememberBrand(company){
+  const brand = SystemsReview.blankBrand();
+  Object.keys(brand).forEach(k => { brand[k] = (company && company[k]) || ""; });
+  const eng = store[currentId];
+  const typed = SystemsReview.text(company && company.name);
+  if(eng && typed === SystemsReview.text(eng.name)){
+    eng.brand = brand;
+    brandDetached = false;
+    draftBrand = null;
+    markDirty();
+    return;
+  }
+  draftBrand = brand;
+  brandDetached = true;
+}
 function syncCompanyName(name){
   if(!companyApi || !name) return;
   const state = companyApi.get();
   if((state.company.name || "") === name) return;
   state.company.name = name;
-  companyApi.set(state);
+  companyApi.patch({ name: name });
 }
 function mergeActivityTasks(eng, company){
   const have = new Set((eng.tasks||[]).map(t => (t.task||"").trim().toLowerCase()).filter(Boolean));
@@ -1054,13 +1243,14 @@ function adoptCompany(company, source){
   }
   currentId = eng.id;
   if(name) eng.name = name;
+  eng.brand = brandOf({ brand: company.company });
   const saved = company.tools && company.tools.systems;
   const emptySoftware = !(eng.discover.software||[]).some(row => row.name);
   if(saved && emptySoftware) hydrateSystems(eng, saved);
   const before = eng.tasks.length;
   mergeActivityTasks(eng, company);
   currentStep = eng.tasks.length > before ? 2 : (currentStep || 1);
-  syncCompanyName(name);
+  showClientChrome(eng);
   persistNow();
   render();
   if(source==="owner-pack") setFileMsg("Opened the owner pack. Step 2 uses the team assessment activities, with owners and percentages.");
@@ -1073,7 +1263,7 @@ function loadReviewRecord(raw){
   store[n.id] = n;
   currentId = n.id;
   currentStep = 1;
-  syncCompanyName(n.name);
+  showClientChrome(n);
   persistNow();
   render();
   window.scrollTo(0,0);
@@ -1144,18 +1334,21 @@ function renderHeader(){
   if(!eng){ nav.innerHTML=`<button type="button" class="nav-btn ${currentStep!==10?'active':''}" data-step="0">Home</button><button type="button" class="nav-btn ${currentStep===10?'active':''}" data-step="10">Playbook</button>`; return; }
   nav.innerHTML = `<button type="button" class="nav-btn ${currentStep===0?'active':''}" data-step="0">Home</button><button type="button" class="nav-btn ${currentStep===10?'active':''}" data-step="10">Playbook</button>` + STEPS.map(s=>{
     const done = s.id<=8 && stepDone(eng,s.id);
-    return `<button type="button" class="nav-btn ${s.id===currentStep?'active':''}" data-step="${s.id}" ${s.id===currentStep?'aria-current="step"':''}>${s.id<9?s.id+". ":""}${esc(s.name)}${done?' ✓':''}</button>`;
+    const locked = s.id>=4 && s.id<=8 && stepsLocked(eng);
+    return `<button type="button" class="nav-btn ${s.id===currentStep?'active':''}${locked?' locked':''}" data-step="${s.id}" ${s.id===currentStep?'aria-current="step"':''} ${locked?'title="Draft only until Step 3 is signed off"':''}>${s.id<9?s.id+". ":""}${esc(s.name)}${done?' ✓':''}${locked?' locked':''}</button>`;
   }).join("");
 }
 function viewHome(){
   const ids = Object.keys(store).sort((a,b)=>(store[b].updatedAt||0)-(store[a].updatedAt||0));
   const how = [
-    ["Discover","List their software, logins and wants and needs."],
-    ["Analyze and score","Check each tool against 13 questions. Score their recurring tasks."],
-    ["Decide","Pick a path per gap. The tool ranks the roadmap."],
-    ["Plan and build","Map it, then work each path’s checklist."],
-    ["Launch, train, review","Run the launch, log training and feedback, hold the final review."],
-    ["Outputs","Agendas, the AI plan, build specs, the handoff doc and the full report."]
+    ["Discover","List their software, who uses it, and the wants and needs."],
+    ["Analyze and score","Check each tool against 13 questions. Score the recurring tasks."],
+    ["Decide","Pick a path for each gap. The roadmap ranks the work."],
+    ["Plan the build","Map the setup and write the outline before anything is built."],
+    ["Set up or build","Work the checklist for each path you chose."],
+    ["Launch","Set the launch date, the ready check, and the timeline."],
+    ["Train and support","Log each training session and every issue."],
+    ["Review and maintain","Hold the final review and log changes after launch."]
   ];
   return `<div class="narrow">
     <div class="eyebrow">Client systems</div>
@@ -1164,8 +1357,8 @@ function viewHome(){
     <form class="btn-row" id="newEngForm">
       <button type="submit" class="btn-primary">Start a review</button>
     </form>
-    <p class="hint" style="margin-top:-8px">The company name is in the bar above. A company file or an owner pack fills it in.</p>
-    <div class="btn-row" style="margin-top:-8px">
+    <p class="hint">Type the company name in the bar above, then start. Start always creates a new review. It does not rename one you already have. Use Rename on a saved review to change its name.</p>
+    <div class="btn-row">
       <button type="button" class="btn-secondary" data-act="sample">Load a sample client</button>
       <button type="button" class="btn-secondary" data-act="openFile">Open a saved file</button>
     </div>
@@ -1173,8 +1366,10 @@ function viewHome(){
       <h3>Pick up where you left off</h3>
       <p class="hint">Each client stays on this browser. Open one to continue, or download a copy if you want it on another computer.</p>
       ${ids.length ? ids.map(id=>{ const e=store[id]; const done=[1,2,3,4,5,6,7,8].filter(n=>stepDone(e,n)).length;
-        return `<button type="button" class="saved-item ${id===currentId?'current':''}" data-open="${esc(id)}"><strong>${esc(e.name)}${e.sampleKey?' (sample)':''}</strong><span>${done} of 8 steps signed off · updated ${nyLabel(e.updatedAt||Date.now())}</span></button>`; }).join("")
+        if (renamingId===id) return `<form class="saved-row" data-rename-form="${esc(id)}"><input type="text" name="rename" value="${esc(e.name)}" aria-label="New name for ${esc(e.name)}" required><button class="btn-secondary" type="submit">Save name</button><button class="btn-secondary" type="button" data-act="cancelRename">Cancel</button></form>`;
+        return `<div class="saved-row"><button type="button" class="saved-item ${id===currentId?'current':''}" data-open="${esc(id)}"><strong>${esc(e.name)}${e.sampleKey?' (sample)':''}</strong><span>${done} of 8 steps signed off · updated ${nyLabel(e.updatedAt||Date.now())}</span></button><button type="button" class="btn-secondary" data-rename="${esc(id)}">Rename</button></div>`; }).join("")
         : `<p class="hint" style="margin-top:8px">No reviews in this browser yet.</p>`}
+      <p class="hint" style="margin-top:10px">Outputs, after the 8 steps, holds the report, the agendas, the AI plan, and the handoff doc.</p>
     </div>
     <div class="card">
       <h3>How a review usually goes</h3>
@@ -1198,8 +1393,9 @@ function rerenderKeepScroll(){ const y=window.scrollY; const ae=document.activeE
 /* ---------- events ---------- */
 function rowTemplate(path){
   const t = {
-    "discover.software":()=>({id:uid(),name:"",process:"",users:"",works:"",owner:"",cost:"",issues:""}),
+    "discover.software":()=>({id:uid(),name:"",process:"",users:"",userCount:"",userNote:"",works:"",owner:"",cost:"",issues:""}),
     "discover.wants":()=>({feature:"",type:"must",process:""}),
+    "discover.aiRisks":()=>({tool:"",risk:""}),
     "tasks":()=>({id:uid(),task:"",owner:"",freq:"",time:"",rules:"",trigger:"",risk:"",sens:"",coverage:"",documented:"",path:"",buildOwner:"",effort:"",cost:"",target:""}),
     "launch.timeline":()=>({date:"",what:"",who:"",done:false}),
     "train.sessions":()=>({date:today(),employee:"",topic:"",summary:"",recorded:false}),
@@ -1208,55 +1404,171 @@ function rowTemplate(path){
   }[path];
   return t ? t() : {};
 }
+function saveField(el){
+  const eng=store[currentId]; if(!eng || !el.dataset || !el.dataset.k) return;
+  if(el.dataset.num && ((el.validity && el.validity.badInput) || (el.value && !SystemsReview.isWholeNumber(el.value)))){
+    setFileMsg("Enter a whole number.", true);
+    el.setAttribute("aria-invalid","true");
+    return;
+  }
+  if(el.dataset.cost && SystemsReview.costError(el.value)){
+    setFileMsg(SystemsReview.costError(el.value), true);
+    el.setAttribute("aria-invalid","true");
+    return;
+  }
+  el.removeAttribute("aria-invalid");
+  if(el.dataset.num || el.dataset.cost) setFileMsg("");
+  let value = el.value;
+  if(/^discover\.sot\.\d+\.owner$/.test(el.dataset.k) && /^no tool yet$/i.test(value.trim())) value = "__none";
+  setPath(eng, el.dataset.k, value);
+  if(/^discover\.software\.\d+\.userCount$/.test(el.dataset.k) || /^discover\.software\.\d+\.userNote$/.test(el.dataset.k)){
+    const idx = Number(el.dataset.k.split(".")[2]);
+    if(eng.discover.software[idx]) syncUserFields(eng.discover.software[idx]);
+  }
+  if(el.dataset.k.indexOf("gates.")===0) persistNow();
+  else markDirty();
+  if(/^\s*\[[^\]]*\]\s*$/.test(el.value||"")) el.classList.add("placeholder-input");
+  else el.classList.remove("placeholder-input");
+  growNames(el.parentNode || document);
+}
+function commitPerson(input){
+  const key = input.getAttribute("data-person-for");
+  const name = (input.value||"").trim();
+  addingPersonKey = "";
+  const eng = store[currentId];
+  if(!eng || !key || !name){ rerenderKeepScroll(); return; }
+  eng.people = eng.people || [];
+  if(!eng.people.some(n => String(n).toLowerCase()===name.toLowerCase())) eng.people.push(name);
+  setPath(eng, key, name);
+  persistNow();
+  rerenderKeepScroll();
+}
 document.addEventListener("input", e=>{
   const el=e.target;
   if(el.closest && el.closest(".sc-company")){
     const eng=store[currentId];
-    const name=el.value.trim();
-    if(eng && eng.name!==name){ eng.name=name; markDirty(); const btn=document.getElementById("companyBtn"); if(btn) btn.textContent=name||"No client yet"; }
+    const typed=(el.value||"").trim();
+    if(!eng) return;
+    if(typed===(eng.name||"")){
+      if(brandDetached) showClientChrome(eng);
+      return;
+    }
+    if(!brandDetached){
+      brandDetached = true;
+      draftBrand = SystemsReview.blankBrand();
+      if(companyApi){ companyApi.patch(SystemsReview.blankBrand()); companyApi.clearNotice(); }
+    }
     return;
   }
-  const eng=store[currentId]; if(!eng) return;
-  if(el.dataset.k && ((el.tagName==="INPUT"&&el.type!=="checkbox") || el.tagName==="TEXTAREA")){
-    setPath(eng, el.dataset.k, el.value); markDirty();
-    if(el.dataset.k==="name") renderHeader();
-    if(/^\s*\[[^\]]*\]\s*$/.test(el.value||"")) el.classList.add("placeholder-input");
-    else el.classList.remove("placeholder-input");
-    growNames(el.parentNode || document);
-  }
+  if(el.dataset && el.dataset.personFor) return;
+  if(el.dataset && el.dataset.k && ((el.tagName==="INPUT" && el.type!=="checkbox" && el.type!=="radio") || el.tagName==="TEXTAREA")) saveField(el);
 });
 document.addEventListener("change", e=>{
   const el=e.target; const eng=store[currentId]; if(!eng) return;
+  if(el.dataset && el.dataset.health){
+    const id=el.dataset.health;
+    const i=Number(el.dataset.qi);
+    if(el.value!=="yes" && el.value!=="no") return;
+    if(!eng.analysis.tools) eng.analysis.tools={};
+    eng.analysis.tools[id]=SystemsReview.setHealthAnswer(eng.analysis.tools[id], i, el.value);
+    persistNow();
+    const details=el.closest("details");
+    const chip=details && details.querySelector("summary .chip");
+    if(chip){
+      const h=toolHealth(eng, id);
+      chip.textContent = h.pct==null ? "Not reviewed" : h.pct+"% healthy";
+      chip.className = "chip"+(h.pct==null?"":(h.pct>=70?" ok":" warn"));
+    }
+    return;
+  }
   if(el.id==="trainSel"){ trainingFor=el.value; rerenderKeepScroll(); return; }
-  if(el.dataset.kc){ setPath(eng, el.dataset.kc, el.checked); markDirty(); if(el.dataset.rerender || /^(build|launch\.ready|gates)/.test(el.dataset.kc)) rerenderKeepScroll(); return; }
-  if(el.tagName==="SELECT" && el.dataset.k){ setPath(eng, el.dataset.k, el.value); markDirty(); rerenderKeepScroll(); }
+  if(el.dataset && el.dataset.kc){
+    if(/^gates\.\d+\.done$/.test(el.dataset.kc)){
+      const n=Number(el.dataset.kc.split(".")[1]);
+      const block=gateBlock(eng, n);
+      if(block){ el.checked=false; setFileMsg(block, true); return; }
+      const g=eng.gates[n]||{};
+      if(el.checked && !(SystemsReview.named(g.by) && /^\d{4}-\d{2}-\d{2}$/.test(g.date||""))){
+        setPath(eng, el.dataset.kc, true);
+        persistNow();
+        setFileMsg("Add the name and the date. A tick alone is not a sign-off.", true);
+        rerenderKeepScroll();
+        return;
+      }
+    }
+    setPath(eng, el.dataset.kc, el.checked);
+    if(/^gates\./.test(el.dataset.kc)) persistNow(); else markDirty();
+    if(el.dataset.rerender || /^(build|launch\.ready|gates)/.test(el.dataset.kc)) rerenderKeepScroll();
+    return;
+  }
+  if(el.tagName==="SELECT" && el.dataset.k){
+    if(el.value==="__add__"){
+      addingPersonKey=el.dataset.k;
+      rerenderKeepScroll();
+      const input=[...main.querySelectorAll("[data-person-for]")].find(n=>n.getAttribute("data-person-for")===el.dataset.k);
+      if(input) input.focus();
+      return;
+    }
+    setPath(eng, el.dataset.k, el.value); markDirty(); rerenderKeepScroll();
+    return;
+  }
+  if(el.dataset && el.dataset.k && el.tagName==="INPUT" && el.type!=="checkbox" && el.type!=="radio") saveField(el);
+});
+document.addEventListener("keydown", e=>{
+  const el=e.target;
+  if(el && el.dataset && el.dataset.personFor && e.key==="Enter"){ e.preventDefault(); commitPerson(el); }
+});
+document.addEventListener("focusout", e=>{
+  const el=e.target;
+  if(el && el.dataset && el.dataset.personFor && (el.value||"").trim()) commitPerson(el);
 });
 document.addEventListener("submit", e=>{
-  if(e.target.id!=="newEngForm") return; e.preventDefault();
+  const form=e.target;
+  if(form && form.dataset && form.dataset.renameForm){
+    e.preventDefault();
+    const id=form.dataset.renameForm;
+    const name=String(new FormData(form).get("rename")||"").trim();
+    if(!name || !store[id]) return;
+    store[id].name=name;
+    renamingId="";
+    if(currentId===id) showClientChrome(store[id]);
+    persistNow(); render();
+    return;
+  }
+  if(form.id!=="newEngForm") return; e.preventDefault();
   const inp=document.querySelector(".sc-company input");
-  const name=(inp&&inp.value.trim()) || (companyApi&&companyApi.get().company.name) || "";
+  const name=(inp&&inp.value.trim()) || "";
   if(!name){ setFileMsg("Add the company name in the bar above, then start the review."); if(inp) inp.focus(); return; }
   setFileMsg("");
-  const id=uid(); const r=blankEngagement(name); r.id=id; r.reviewDate=today(); store[id]=r; currentId=id; currentStep=1;
-  syncCompanyName(name); persistNow(); render(); window.scrollTo(0,0);
+  const id=uid(); const r=blankEngagement(name); r.id=id; r.reviewDate=today();
+  r.brand = brandDetached ? (draftBrand || SystemsReview.blankBrand()) : SystemsReview.blankBrand();
+  store[id]=r; currentId=id; currentStep=1;
+  showClientChrome(r); persistNow(); render(); window.scrollTo(0,0);
 });
 document.addEventListener("click", e=>{
   const b = e.target.closest("button"); if(!b) return;
-  if(b.id==="companyBtn"){ if(store[currentId]){ currentStep=1; render(); window.scrollTo(0,0);} else { currentStep=0; render(); } return; }
-  if(b.dataset.open){ currentId=b.dataset.open; currentStep=1; persistNow(); render(); window.scrollTo(0,0); return; }
-  if(b.dataset.step!=null && b.dataset.step!==""){ currentStep=Number(b.dataset.step); render(); window.scrollTo(0,0); return; }
-  if(b.dataset.act==="sample"){ const s=sampleReview(); store[s.id]=s; currentId=s.id; currentStep=1; syncCompanyName(s.name); persistNow(); render(); window.scrollTo(0,0); setFileMsg(""); return; }
+  if(b.id==="companyBtn"){ if(store[currentId]){ currentStep=1; persistNow(); render(); window.scrollTo(0,0);} else { currentStep=0; render(); } return; }
+  if(b.dataset.rename){ renamingId=b.dataset.rename; render(); return; }
+  if(b.dataset.act==="cancelRename"){ renamingId=""; render(); return; }
+  if(b.dataset.open){ currentId=b.dataset.open; currentStep=1; showClientChrome(store[currentId]); persistNow(); render(); window.scrollTo(0,0); return; }
+  if(b.dataset.step!=null && b.dataset.step!==""){ currentStep=Number(b.dataset.step); persistNow(); render(); window.scrollTo(0,0); return; }
+  if(b.dataset.act==="sample"){ const s=sampleReview(); store[s.id]=s; currentId=s.id; currentStep=1; showClientChrome(s); persistNow(); render(); window.scrollTo(0,0); setFileMsg(""); return; }
   if(b.dataset.act==="openFile"){ document.getElementById("openFile").click(); return; }
   const eng = store[currentId]; if(!eng) return;
   if(b.dataset.add){ const arr=getPath(eng,b.dataset.add)||[]; arr.push(rowTemplate(b.dataset.add)); setPath(eng,b.dataset.add,arr); markDirty(); rerenderKeepScroll(); return; }
   if(b.dataset.del){ const parts=b.dataset.del.split("."); const i=Number(parts.pop()); const arr=getPath(eng,parts.join(".")); if(Array.isArray(arr)){ arr.splice(i,1); markDirty(); rerenderKeepScroll(); } return; }
-  if(b.dataset.doc){ currentDoc=b.dataset.doc; rerenderKeepScroll(); return; }
-  if(b.dataset.act==="seedTimeline"){ ["Ready check approved","Materials ready","Launch meeting","Training sessions start","Daily check-ins end","Final review"].forEach(w=>eng.launch.timeline.push({date:"",what:w,who:"",done:false})); markDirty(); rerenderKeepScroll(); return; }
+  if(b.dataset.doc){ currentDoc=b.dataset.doc; persistNow(); rerenderKeepScroll(); return; }
+  if(b.dataset.act==="seedTimeline"){
+    const result=SystemsReview.applyStandardTimeline(eng.launch.timeline, eng.launch.date);
+    if(result.error){ setFileMsg(result.error, true); return; }
+    eng.launch.timeline=result.rows; setFileMsg(""); markDirty(); rerenderKeepScroll(); return;
+  }
   if(b.dataset.act==="print"){ printDoc(eng); return; }
   if(b.dataset.act==="download"){ downloadDoc(eng); return; }
   if(b.dataset.act==="saveFile"){ downloadReviewFile(); return; }
-  if(b.dataset.act==="remove"){ if(confirm("Remove "+eng.name+" from this browser? Download a copy first if you need it.")){ delete store[currentId]; currentId=null; currentStep=0; persistNow(); render(); } return; }
+  if(b.dataset.act==="remove"){ if(confirm("Remove "+eng.name+" from this browser? Download a copy first if you need it.")){ delete store[currentId]; currentId=null; currentStep=0; showClientChrome(null); persistNow(); render(); } return; }
 });
+window.addEventListener("beforeunload", function(){ persistNow(); });
 
 /* ---------- outputs: paper, print, download ---------- */
 const LOGO = "data:image/png;base64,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";
@@ -1271,7 +1583,7 @@ function preparedForBlock(eng){
 }
 function paperHTML(eng, docId){
   const dd = DOCS.find(x=>x.id===docId)||DOCS[0];
-  return `<div class="paper"><img class="paper-logo" src="${LOGO}" alt="structure"><div class="paper-kicker" style="margin-top:14px">Systems &amp; AI Review</div><h2>${esc(eng.name)}: ${esc(dd.name)}</h2><p class="muted">Prepared ${esc(today())}${eng.consultant?" by "+esc(eng.consultant):""}</p>${preparedForBlock(eng)}<hr class="rule"><div class="paper-body">${docBody(eng, dd.id)}</div><div class="paper-foot"><span>structure · office@structurefirm.com · 845 251 9220</span><span>Growth needs structure. We build it.</span></div></div>`;
+  return `<div class="paper"><img class="paper-logo" src="${LOGO}" alt="structure"><div class="paper-kicker" style="margin-top:14px">Systems &amp; AI Review</div><h2>${esc(eng.name)}: ${esc(dd.name)}</h2><p class="muted">Prepared ${esc(showDate(today()))}${SystemsReview.named(eng.consultant)?" by "+esc(SystemsReview.named(eng.consultant)):""}</p>${preparedForBlock(eng)}<hr class="rule"><div class="paper-body">${docBody(eng, dd.id)}</div><div class="paper-foot"><span>structure · office@structurefirm.com · 845 251 9220</span><span>Growth needs structure. We build it.</span></div></div>`;
 }
 function printDoc(eng){
   const m=document.getElementById("printMount"); m.innerHTML = paperHTML(eng, currentDoc);
@@ -1290,16 +1602,23 @@ loadDB();
 companyApi = StructureCompany.mount({
   tool: "systems",
   title: "Systems & AI Review",
+  brandNote: "This letterhead is printed on the review for this client. The structure mark stays on this working screen.",
+  saveNote: " The systems summary is in this file. Download the full review from Outputs when you need every step.",
   choices: function(){ return []; },
+  onBrand: function(company){ rememberBrand(company); },
   onFile: function(company, source){ adoptCompany(company, source); },
+  rosterFromTool: function(){
+    const eng = store[currentId];
+    return eng ? reviewPeople(eng).map(p => ({ name: p.name, role: p.role || "" })) : [];
+  },
   toolData: function(company){
     const eng = store[currentId];
     if(!eng) return (company.tools && company.tools.systems) || {};
     return systemsSummary(eng);
   }
 });
-if(currentId && store[currentId] && store[currentId].name) syncCompanyName(store[currentId].name);
-if(currentId) currentStep=0;
+if(savedStep!=null) currentStep = savedStep;
+if(currentId && store[currentId]) showClientChrome(store[currentId]);
 render();
 setSavePill("Saved in this browser","saved");
 document.getElementById("openFile").addEventListener("change", e=>onOpenFile(e.target));
