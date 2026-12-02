@@ -184,12 +184,25 @@
   function costError(value) {
     var raw = text(value);
     if (!raw) return "";
-    if (formatCost(raw)) return "";
-    return "Enter a dollar amount, such as 90.";
+    if (!formatCost(raw)) return "Enter a dollar amount, such as 90.";
+    var amount = Number(String(formatCost(raw)).replace(/[^0-9.]/g, ""));
+    if (amount > 100000) return "Enter a monthly cost up to 100000.";
+    return "";
   }
 
   function isWholeNumber(value) {
     return /^\d+$/.test(text(value));
+  }
+
+  function wholeNumberError(value, min, max) {
+    var raw = text(value);
+    if (!raw) return "";
+    var low = Number(min);
+    var high = Number(max);
+    if (!isWholeNumber(raw) || Number(raw) < low || Number(raw) > high) {
+      return "Enter a whole number from " + low + " to " + high + ".";
+    }
+    return "";
   }
 
   function signOffComplete(gate) {
@@ -264,6 +277,7 @@
     formatCost: formatCost,
     costError: costError,
     isWholeNumber: isWholeNumber,
+    wholeNumberError: wholeNumberError,
     signOffComplete: signOffComplete,
     laterStepsLocked: laterStepsLocked,
     isAiTool: isAiTool,
