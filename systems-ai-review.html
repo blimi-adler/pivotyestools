@@ -1202,10 +1202,14 @@ function brandOf(eng){
   return brand;
 }
 function showClientChrome(eng){
-  if(!companyApi) return;
-  const brand = brandOf(eng);
-  companyApi.patch(Object.assign({ name: eng ? (eng.name || "") : "" }, brand));
-  companyApi.clearNotice();
+  const name = eng ? (eng.name || "") : "";
+  if(companyApi){
+    const brand = brandOf(eng);
+    companyApi.patch(Object.assign({ name: name }, brand));
+    companyApi.clearNotice();
+  }
+  const input = document.querySelector(".sc-company input");
+  if(input) input.value = name;
   brandDetached = false;
   draftBrand = null;
 }
@@ -1434,6 +1438,7 @@ function viewHome(){
   </div>`;
 }
 function render(){
+  if(currentStep!==0 && brandDetached && store[currentId]) showClientChrome(store[currentId]);
   renderHeader();
   const eng = store[currentId];
   if(currentStep===10){ main.innerHTML = viewPlaybook(); highlightPlaceholders(main); return; }
@@ -1479,12 +1484,18 @@ function numberFieldError(el){
   if(el.dataset.cost) return SystemsReview.costError(el.value);
   return "";
 }
-function saveField(el){
+function saveField(el, commit){
   const eng=store[currentId]; if(!eng || !el.dataset || !el.dataset.k) return;
   if(el.dataset.num || el.dataset.cost){
     const err = numberFieldError(el);
-    fieldMessage(el, err);
-    if(err) return;
+    if(err){
+      if(!commit){ fieldMessage(el, err); return; }
+      const previous = getPath(eng, el.dataset.k);
+      const kept = previous==null ? "" : String(previous);
+      el.value = kept;
+      fieldMessage(el, "Kept " + (kept==="" ? "blank" : kept) + ", the last valid value.");
+      return;
+    }
   }
   fieldMessage(el, "");
   let value = el.value;
@@ -1585,6 +1596,7 @@ document.addEventListener("change", e=>{
     setPath(eng, el.dataset.k, el.value); markDirty(); rerenderKeepScroll();
     return;
   }
+  if(el.dataset && (el.dataset.num || el.dataset.cost)) return;
   if(el.dataset && el.dataset.k && el.tagName==="INPUT" && el.type!=="checkbox" && el.type!=="radio") saveField(el);
 });
 document.addEventListener("keydown", e=>{
@@ -1594,7 +1606,7 @@ document.addEventListener("keydown", e=>{
 document.addEventListener("focusout", e=>{
   const el=e.target;
   if(el && el.dataset && el.dataset.personFor && (el.value||"").trim()){ commitPerson(el); return; }
-  if(el && el.dataset && el.dataset.k && (el.dataset.num || el.dataset.cost)) saveField(el);
+  if(el && el.dataset && el.dataset.k && (el.dataset.num || el.dataset.cost)) saveField(el, true);
 });
 document.addEventListener("submit", e=>{
   const form=e.target;
@@ -1659,7 +1671,11 @@ document.addEventListener("click", e=>{
     return;
   }
   if(b.dataset.open){ currentId=b.dataset.open; currentStep=1; showClientChrome(store[currentId]); persistNow(); render(); window.scrollTo(0,0); return; }
-  if(b.dataset.step!=null && b.dataset.step!==""){ currentStep=Number(b.dataset.step); persistNow(); render(); window.scrollTo(0,0); return; }
+  if(b.dataset.step!=null && b.dataset.step!==""){
+    currentStep=Number(b.dataset.step);
+    if(store[currentId] && (currentStep!==0 || !brandDetached)) showClientChrome(store[currentId]);
+    persistNow(); render(); window.scrollTo(0,0); return;
+  }
   if(b.dataset.act==="sample"){ const s=sampleReview(); store[s.id]=s; currentId=s.id; currentStep=1; showClientChrome(s); persistNow(); render(); window.scrollTo(0,0); setFileMsg(""); return; }
   if(b.dataset.act==="openFile"){ document.getElementById("openFile").click(); return; }
   const eng = store[currentId]; if(!eng) return;
