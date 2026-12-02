@@ -205,6 +205,17 @@
     return "";
   }
 
+  function reviewNameKey(name) {
+    return text(name)
+      .replace(/&amp;/gi, "&")
+      .replace(/\s*\(sample\)\s*$/i, "")
+      .replace(/&/g, " and ")
+      .replace(/[^a-z0-9]+/gi, " ")
+      .replace(/\s+/g, " ")
+      .trim()
+      .toLowerCase();
+  }
+
   function signOffComplete(gate) {
     return !!(gate && gate.done && text(gate.by) && /^\d{4}-\d{2}-\d{2}$/.test(text(gate.date)));
   }
@@ -278,6 +289,7 @@
     costError: costError,
     isWholeNumber: isWholeNumber,
     wholeNumberError: wholeNumberError,
+    reviewNameKey: reviewNameKey,
     signOffComplete: signOffComplete,
     laterStepsLocked: laterStepsLocked,
     isAiTool: isAiTool,
