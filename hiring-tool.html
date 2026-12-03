@@ -2762,8 +2762,81 @@ function scheduleSave() {
   clearTimeout(hireTimer);
   hireTimer = setTimeout(persistHire, 400);
 }
+function rememberOfferNames() {
+  if (!S.candidates || !S.candidates.length) return;
+  var idx = formLoadedFor != null ? formLoadedFor : S.activeCandidateIdx;
+  var c = S.candidates[idx];
+  if (!c) return;
+  var of = document.getElementById('offerFirst');
+  var ol = document.getElementById('offerLast');
+  if (of) c.offerFirst = of.value;
+  if (ol) c.offerLast = ol.value;
+}
+function markOfferNames() {
+  rememberOfferNames();
+  scheduleSave();
+}
+function currentHireJobOffer() {
+  var reports = document.getElementById('reportsTo');
+  var hours = document.getElementById('workHours');
+  return {
+    reportsTo: reports ? String(reports.value || '') : '',
+    workHours: hours ? String(hours.value || '') : '',
+    responsibilities: getListRows('respList')
+  };
+}
+function rememberCurrentOffer(payload) {
+  try {
+    var raw = localStorage.getItem('structure.company.v1');
+    if (!raw) return;
+    var company = JSON.parse(raw);
+    if (!company || typeof company !== 'object') return;
+    company.tools = company.tools || {};
+    var offer = company.tools.offer;
+    if (offer && typeof offer === 'object') {
+      offer.reportsTo = payload.reportsTo || '';
+      offer.workHours = payload.workHours || '';
+      offer.responsibilities = (payload.responsibilities || []).slice();
+      offer.jobTitle = payload.role || '';
+      offer.empFirst = payload.first || '';
+      offer.empLast = payload.last || '';
+      offer.dept = payload.department || '';
+      offer.roleDesc = payload.purpose || '';
+      offer.startDate = payload.startDate || '';
+      if (payload.companyName) offer.companyName = payload.companyName;
+      offer.payAmount = payload.payAmount || '';
+      offer.payFreq = payload.payPeriod || '';
+      if (payload.payType) offer.payType = payload.payType;
+      if (payload.empType) offer.empType = payload.empType;
+    }
+    var hire = company.tools.rightHire;
+    if (hire && typeof hire === 'object') {
+      hire.job = hire.job || {};
+      hire.job.reportsTo = payload.reportsTo || '';
+      hire.job.workHours = payload.workHours || '';
+      hire.job.respList = (payload.responsibilities || []).slice();
+      hire.job.jobTitle = payload.role || '';
+      hire.job.rolePurpose = payload.purpose || '';
+      hire.job.dept = payload.department || '';
+      hire.job.offerStart = payload.startDate || '';
+      hire.job.offerPayPeriod = payload.payPeriod || '';
+      if (hire.chosen && typeof hire.chosen === 'object') {
+        hire.chosen.reportsTo = payload.reportsTo || '';
+        hire.chosen.workHours = payload.workHours || '';
+        hire.chosen.responsibilities = (payload.responsibilities || []).slice();
+        hire.chosen.role = payload.role || '';
+        hire.chosen.name = payload.name || hire.chosen.name || '';
+        hire.chosen.purpose = payload.purpose || '';
+        hire.chosen.department = payload.department || '';
+        hire.chosen.startDate = payload.startDate || '';
+      }
+    }
+    localStorage.setItem('structure.company.v1', JSON.stringify(company));
+  } catch (e) {}
+}
 function persistHire() {
   if (hireLoading) return;
+  rememberOfferNames();
   try {
     localStorage.setItem('structure.rightHire.v1', JSON.stringify({
       _version: 1,
@@ -2860,12 +2933,17 @@ function printAllCandidates() {
 }
 function openOfferLetter() {
   saveCandidateData();
+  rememberOfferNames();
+  persistHire();
   var idx = formLoadedFor != null ? formLoadedFor : S.activeCandidateIdx;
   var cand = S.candidates[idx] || {};
   var names = splitHireName(cand.name);
-  var first = (document.getElementById('offerFirst') || {}).value || cand.offerFirst || names.first;
-  var last = (document.getElementById('offerLast') || {}).value || cand.offerLast || names.last;
+  var firstEl = document.getElementById('offerFirst');
+  var lastEl = document.getElementById('offerLast');
+  var first = firstEl ? firstEl.value : (cand.offerFirst != null ? cand.offerFirst : names.first);
+  var last = lastEl ? lastEl.value : (cand.offerLast != null ? cand.offerLast : names.last);
   var pay = readPayOffer();
+  var jobNow = currentHireJobOffer();
   var payload = {
     name: cand.name || '',
     first: first,
@@ -2877,14 +2955,15 @@ function openOfferLetter() {
     payPeriod: pay.period,
     payNote: pay.note,
     startDate: (document.getElementById('offerStart') || {}).value || '',
-    workHours: (document.getElementById('workHours') || {}).value || '',
     empType: (document.getElementById('empType') || {}).value || '',
     companyName: pageCompanyName(),
     department: (document.getElementById('dept') || {}).value || '',
-    reportsTo: (document.getElementById('reportsTo') || {}).value || '',
     purpose: (document.getElementById('rolePurpose') || {}).value || '',
-    responsibilities: getListRows('respList')
+    reportsTo: jobNow.reportsTo,
+    workHours: jobNow.workHours,
+    responsibilities: jobNow.responsibilities
   };
+  rememberCurrentOffer(payload);
   try { localStorage.setItem('structure.offerHandoff', JSON.stringify(payload)); } catch (e) {}
   window.location.href = 'offer-letter-generator.html';
 }
