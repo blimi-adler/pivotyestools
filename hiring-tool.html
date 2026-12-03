@@ -323,11 +323,17 @@
     #hirePrint {
       display: block !important; background: #fff !important; color: #292D30;
       font-family: 'DM Sans', Arial, sans-serif; font-size: 11pt; line-height: 1.45;
-      padding: 0.7in;
+      padding: 0;
     }
+    #hirePrint .print-page {
+      box-sizing: border-box;
+      padding: 0.7in;
+      box-decoration-break: clone;
+      -webkit-box-decoration-break: clone;
+    }
+    #hirePrint .print-page + .print-page { break-before: page; page-break-before: always; }
     #hirePrint .prose, #hirePrint td, #hirePrint li, #hirePrint p { overflow-wrap: anywhere; }
     #hirePrint .block, #hirePrint ul, #hirePrint table { break-inside: avoid; page-break-inside: avoid; }
-    #hirePrint article + article { break-before: page; page-break-before: always; }
     #hirePrint h1 { font-size: 22pt; font-weight: 500; margin: 0 0 4px; }
     #hirePrint h2 { font-size: 13pt; margin: 12px 0 6px; break-after: avoid; page-break-after: avoid; }
     #hirePrint table { width: 100%; border-collapse: collapse; margin: 0 0 8px; }
@@ -2479,6 +2485,8 @@ function getJobFields() {
   if (how) out.howToApply = how.value;
   var start = document.getElementById('offerStart');
   if (start) out.offerStart = start.value;
+  var period = document.getElementById('offerPayPeriod');
+  if (period) out.offerPayPeriod = period.value;
   out.companyName = pageCompanyName();
   var warn = document.getElementById('warnLeave');
   if (warn) out.warnLeave = warn.checked;
@@ -2626,6 +2634,8 @@ function applyHireJob(job) {
   if (how && job.howToApply != null) how.value = job.howToApply;
   var start = document.getElementById('offerStart');
   if (start && job.offerStart != null) start.value = job.offerStart;
+  var period = document.getElementById('offerPayPeriod');
+  if (period && job.offerPayPeriod != null) period.value = job.offerPayPeriod;
   if (job.companyName != null) setPageCompanyName(job.companyName);
   var warn = document.getElementById('warnLeave');
   if (warn && job.warnLeave != null) warn.checked = !!job.warnLeave;
@@ -2829,11 +2839,14 @@ function printMount(html, title) {
   window.print();
   setTimeout(function(){ document.title = orig; }, 1000);
 }
+function printPage(inner) {
+  return '<div class="print-page">' + inner + '</div>';
+}
 function printCandidate() {
   saveCandidateData();
   var cand = S.candidates[formLoadedFor != null ? formLoadedFor : S.activeCandidateIdx];
   if (!cand) return;
-  printMount(candidateReportHtml(cand, 'Candidate summary'), 'Candidate summary, ' + (cand.name || 'Candidate'));
+  printMount(printPage(candidateReportHtml(cand, 'Candidate summary')), 'Candidate summary, ' + (cand.name || 'Candidate'));
 }
 function printAllCandidates() {
   saveCandidateData();
@@ -2841,7 +2854,7 @@ function printAllCandidates() {
   if (!people.length) people = S.candidates.slice();
   if (!people.length) return;
   var html = people.map(function(cand, i){
-    return candidateReportHtml(cand, i === 0 ? 'All candidates' : 'Candidate summary');
+    return printPage(candidateReportHtml(cand, i === 0 ? 'All candidates' : 'Candidate summary'));
   }).join('');
   printMount(html, 'All candidates');
 }
@@ -2865,6 +2878,7 @@ function openOfferLetter() {
     payNote: pay.note,
     startDate: (document.getElementById('offerStart') || {}).value || '',
     workHours: (document.getElementById('workHours') || {}).value || '',
+    empType: (document.getElementById('empType') || {}).value || '',
     companyName: pageCompanyName(),
     department: (document.getElementById('dept') || {}).value || '',
     reportsTo: (document.getElementById('reportsTo') || {}).value || '',
