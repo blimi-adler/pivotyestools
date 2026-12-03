@@ -295,7 +295,30 @@
 <div id="printMount"></div>
 <input class="file-input" type="file" id="openFile" accept="application/json,.json" aria-label="Open a saved review file">
 <script src="systems-ai-review-logic.js"></script>
-<script src="structure-company.js"></script>
+<script src="structure-company.js?v=2026-12-03.5"></script>
+<script>
+(function () {
+  var need = "2026-12-03.5";
+  var lib = window.StructureCompany;
+  function older(have, want) {
+    var a = String(have || "").split(/[.-]/).map(function (n) { return parseInt(n, 10) || 0; });
+    var b = String(want || "").split(/[.-]/).map(function (n) { return parseInt(n, 10) || 0; });
+    var n = Math.max(a.length, b.length);
+    for (var i = 0; i < n; i++) {
+      var d = (a[i] || 0) - (b[i] || 0);
+      if (d) return d < 0;
+    }
+    return false;
+  }
+  if (!lib || typeof lib.datedFileName !== "function" || !lib.LIB || older(lib.LIB, need)) {
+    var note = document.createElement("p");
+    note.setAttribute("role", "alert");
+    note.textContent = "Please refresh the page (Ctrl+Shift+R) to finish updating.";
+    note.style.cssText = "margin:12px auto;max-width:720px;padding:12px 14px;background:#F3E4D4;color:#292D30;border-radius:12px;font:16px/1.4 DM Sans,Arial,sans-serif";
+    if (document.body) document.body.insertBefore(note, document.body.firstChild);
+  }
+})();
+</script>
 <script>
 (function(){
 "use strict";
@@ -663,7 +686,7 @@ function view2(eng){
   const rows = eng.tasks.map((t,i)=>{
     const rec=recommend(t), p=pathOf(t);
     return `<tr>
-    <td class="name-col">${nameField(`tasks.${i}.task`, t.task, "Task")}</td>
+    <td class="name-col">${nameField(`tasks.${i}.task`, t.task, "Task")}${t.offMap?`<div class="off-map"><span class="chip">Not in Activity Map</span> <button type="button" class="btn-secondary small" data-del="tasks.${i}">Remove</button></div>`:""}</td>
     <td class="owner-col">${personPick(`tasks.${i}.owner`, t.owner, "Owner")}${(t.assignees||[]).length?`<div class="muted assignee-line">${t.assignees.map(a=>esc(a.name)+" "+a.pct+"%").join(", ")}</div>`:""}</td>
     <td><input type="text" inputmode="numeric" data-num="1" data-min="0" data-max="100" data-k="tasks.${i}.share" value="${esc(t.share === 0 || t.share ? t.share : "")}" aria-label="Share of time, percent"></td>
     <td>${scoreSel(`tasks.${i}.freq`,t.freq,"How often, 1 to 5")}</td>
@@ -1255,7 +1278,24 @@ function mergeActivityTasks(eng, company){
   (company.activities||[]).forEach(a => { if(a && a.id) actById[a.id] = a; });
   const rows = [];
   if(mapItems.length){
-    mapItems.forEach(item => {
+    const byParent = {};
+    mapItems.forEach((item, index) => {
+      if (!item) return;
+      item._pos = index;
+      const key = item.parentId || "";
+      (byParent[key] = byParent[key] || []).push(item);
+    });
+    Object.keys(byParent).forEach(key => {
+      byParent[key].sort((a, b) => (Number(a.order) || 0) - (Number(b.order) || 0) || a._pos - b._pos);
+    });
+    const ordered = [];
+    (function walk(parentId) {
+      (byParent[parentId] || []).forEach(item => {
+        ordered.push(item);
+        walk(item.id);
+      });
+    })("");
+    ordered.forEach(item => {
       if(!item || !item.name || item.status === "retired" || (item.level !== 2 && item.level !== 3)) return;
       const parent = byMap[item.parentId];
       const act = item.level === 3 ? null : actById[item.id];
@@ -1263,7 +1303,7 @@ function mergeActivityTasks(eng, company){
       if (item.level === 3) assigns = (item.assignments && item.assignments.length) ? item.assignments : [];
       else assigns = (item.assignments && item.assignments.length) ? item.assignments : ((act && act.assignments) || []);
       const label = item.level === 3 && parent ? parent.name + ": " + item.name : item.name;
-      rows.push({ id: item.id, name: label, assignments: assigns });
+      rows.push({ id: item.id, name: label, assignments: assigns, order: rows.length });
     });
   } else {
     (company.activities||[]).forEach(a => { if(a && a.name) rows.push({ id: a.id, name: a.name, assignments: a.assignments||[] }); });
@@ -1311,6 +1351,31 @@ function mergeActivityTasks(eng, company){
     const key = normTask(t.task);
     if (key && keptNames[key]) return false;
     return true;
+  });
+  const rank = {};
+  rows.forEach((row, index) => { if (row.id) rank[row.id] = index; });
+  const onMap = [];
+  const off = [];
+  eng.tasks.forEach(t => {
+    const linked = !!(rows.length && t.itemId && rank[t.itemId] != null);
+    t.offMap = rows.length ? !linked : false;
+    if (linked) onMap.push(t);
+    else off.push(t);
+  });
+  onMap.sort((a, b) => rank[a.itemId] - rank[b.itemId]);
+  eng.tasks = onMap.concat(off);
+  applyStoredScores(eng, company);
+}
+function applyStoredScores(eng, company){
+  const byItem = company && company.tools && company.tools.systems && company.tools.systems.byItem;
+  if (!byItem) return;
+  const keys = ["freq","time","rules","trigger","risk","sens","coverage","documented","path","buildOwner","effort","cost","target"];
+  (eng.tasks || []).forEach(t => {
+    const saved = t.itemId && byItem[t.itemId];
+    if (!saved || taskHasAnswers(t)) return;
+    keys.forEach(key => {
+      if (!String(t[key] || "").trim() && String(saved[key] || "").trim()) t[key] = saved[key];
+    });
   });
 }
 function startFreshReview(id){
@@ -1367,7 +1432,12 @@ function systemsSummary(eng){
     sourceOfTruth: (eng.discover.sot||[]).map(r => ({type:r.type, lives:r.lives||"", who:r.who||"", twice:r.twice||"", owner:r.owner||""})),
     roadmap: roadmap(eng).map(t => ({task:t.task, path:pathOf(t), owner: t.buildOwner || t.owner || "", target: t.target||""})),
     byItem: (eng.tasks||[]).reduce((acc, t) => {
-      if(t && t.itemId) acc[t.itemId] = { task: t.task||"", owner: t.owner||"", share: t.share||"", assignees: t.assignees||[], path: pathOf(t), target: t.target||"" };
+      if(t && t.itemId) acc[t.itemId] = {
+        task: t.task||"", owner: t.owner||"", share: t.share||"", assignees: t.assignees||[],
+        freq: t.freq||"", time: t.time||"", rules: t.rules||"", trigger: t.trigger||"",
+        risk: t.risk||"", sens: t.sens||"", coverage: t.coverage||"", documented: t.documented||"",
+        path: t.path||"", buildOwner: t.buildOwner||"", effort: t.effort||"", cost: t.cost||"", target: t.target||""
+      };
       return acc;
     }, {}),
     signOffs: [1,2,3,4,5,6,7,8].map(n => { const g = eng.gates[n]||{}; return {step:n, done:!!g.done, by:g.by||"", date:g.date||""}; })
