@@ -1775,7 +1775,30 @@
 </div><!-- /main -->
 <div id="evalPrint"></div>
 
-<script src="structure-company.js"></script>
+<script src="structure-company.js?v=2026-12-03.5"></script>
+<script>
+(function () {
+  var need = "2026-12-03.5";
+  var lib = window.StructureCompany;
+  function older(have, want) {
+    var a = String(have || "").split(/[.-]/).map(function (n) { return parseInt(n, 10) || 0; });
+    var b = String(want || "").split(/[.-]/).map(function (n) { return parseInt(n, 10) || 0; });
+    var n = Math.max(a.length, b.length);
+    for (var i = 0; i < n; i++) {
+      var d = (a[i] || 0) - (b[i] || 0);
+      if (d) return d < 0;
+    }
+    return false;
+  }
+  if (!lib || typeof lib.datedFileName !== "function" || !lib.LIB || older(lib.LIB, need)) {
+    var note = document.createElement("p");
+    note.setAttribute("role", "alert");
+    note.textContent = "Please refresh the page (Ctrl+Shift+R) to finish updating.";
+    note.style.cssText = "margin:12px auto;max-width:720px;padding:12px 14px;background:#F3E4D4;color:#292D30;border-radius:12px;font:16px/1.4 DM Sans,Arial,sans-serif";
+    if (document.body) document.body.insertBefore(note, document.body.firstChild);
+  }
+})();
+</script>
 <script>
 var S = {
   gwc: {g:null, w:null, c:null},
