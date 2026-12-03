@@ -23454,6 +23454,7 @@ var __async = (__this, __arguments, generator) => {
     <div id="payFrequency" style="display:none" class="field">
       <label>Pay frequency</label>
       <select id="payFreq">
+        <option value="">Not set</option>
         <option>Weekly</option>
         <option>Biweekly</option>
         <option selected>Semi-monthly</option>
@@ -25066,45 +25067,40 @@ function applyHireHandoff() {
     }
   }
   if (!data) return;
-  if (data.first || data.last) {
-    setOffer('empFirst', data.first || '');
-    setOffer('empLast', data.last || '');
-  } else {
-    var names = splitPersonName(data.name);
-    setOffer('empFirst', names.first);
-    setOffer('empLast', names.last);
+  function writeOfferField(id, value) {
+    var el = document.getElementById(id);
+    if (!el) return;
+    el.value = value == null ? '' : String(value);
   }
-  setOffer('jobTitle', data.role || '');
-  setOffer('dept', data.department || '');
-  setOffer('reportsTo', data.reportsTo || '');
-  setOffer('roleDesc', data.purpose || '');
-  setOffer('startDate', data.startDate || '');
-  setOffer('workHours', data.workHours || '');
-  if (data.companyName) setOffer('companyName', data.companyName);
-  else if (Object.prototype.hasOwnProperty.call(data, 'companyName')) {
-    var companyEl = document.getElementById('companyName');
-    if (companyEl) companyEl.value = '';
-  }
-  if (data.payType === 'hourly' || data.payType === 'salary') setOffer('payType', data.payType);
-  else if (/hour|\/hr|\bhr\b/i.test(data.pay || '')) setOffer('payType', 'hourly');
-  var amount = data.payAmount || firstPayAmount(data.pay);
-  if (amount) setOffer('payAmount', amount);
-  if (data.payPeriod) setOffer('payFreq', data.payPeriod);
+  var names = (data.first || data.last) ? { first: data.first || '', last: data.last || '' } : splitPersonName(data.name);
+  writeOfferField('empFirst', names.first);
+  writeOfferField('empLast', names.last);
+  writeOfferField('jobTitle', data.role || '');
+  writeOfferField('dept', data.department || '');
+  writeOfferField('reportsTo', data.reportsTo || '');
+  writeOfferField('roleDesc', data.purpose || '');
+  writeOfferField('startDate', data.startDate || '');
+  writeOfferField('workHours', data.workHours || '');
+  writeOfferField('companyName', data.companyName || '');
+  if (data.empType) writeOfferField('empType', data.empType);
+  if (data.payType === 'hourly' || data.payType === 'salary') writeOfferField('payType', data.payType);
+  else if (/hour|\/hr|\bhr\b/i.test(data.pay || '')) writeOfferField('payType', 'hourly');
+  writeOfferField('payAmount', data.payAmount || firstPayAmount(data.pay) || '');
+  writeOfferField('payFreq', data.payPeriod || '');
   var noteEl = document.getElementById('payHandoffNote');
   if (noteEl) {
     noteEl.style.display = data.payNote ? 'block' : 'none';
     noteEl.textContent = data.payNote || '';
   }
-  if (data.responsibilities && data.responsibilities.length) {
-    var list = document.getElementById('respList');
-    if (list) {
-      list.innerHTML = '';
-      data.responsibilities.forEach(function (line) {
-        addListRow('respList');
-        var inputs = list.querySelectorAll('input');
-        inputs[inputs.length - 1].value = line;
-      });
-    }
+  var list = document.getElementById('respList');
+  if (list) {
+    list.innerHTML = '';
+    (data.responsibilities || []).forEach(function (line) {
+      if (!String(line || '').trim()) return;
+      addListRow('respList');
+      var inputs = list.querySelectorAll('input');
+      inputs[inputs.length - 1].value = line;
+    });
   }
   if (typeof togglePayFields === 'function') togglePayFields();
   if (currentStep < 0) startTool();
