@@ -2867,6 +2867,19 @@ function sectionScoreFor(cand, sec) {
   var vals = sec.questions.map(function(q, i){ return cand.intScores[sec.id + '_' + i]; }).filter(function(v){ return v != null; });
   return vals.length ? vals.reduce(function(a, b){ return a + Number(b); }, 0) / vals.length : null;
 }
+function candidatePrintName(cand) {
+  var first = cand && cand.offerFirst;
+  var last = cand && cand.offerLast;
+  var loaded = formLoadedFor != null ? formLoadedFor : S.activeCandidateIdx;
+  if (cand && S.candidates[loaded] === cand) {
+    var of = document.getElementById('offerFirst');
+    var ol = document.getElementById('offerLast');
+    if (of) first = of.value;
+    if (ol) last = ol.value;
+  }
+  var full = [first, last].map(function(part){ return String(part || '').trim(); }).filter(Boolean).join(' ');
+  return full || (cand && cand.name) || 'Candidate';
+}
 function candidateReportHtml(cand, subtitle) {
   var title = (document.getElementById('jobTitle') || {}).value || '';
   var dept = (document.getElementById('dept') || {}).value || '';
@@ -2876,7 +2889,7 @@ function candidateReportHtml(cand, subtitle) {
   var total = scores.length ? (scores.reduce(function(a, b){ return a + b; }, 0) / scores.length) : null;
   var decision = cand.decision === 'hire' ? 'Hire' : cand.decision === 'hold' ? 'Hold' : cand.decision === 'pass' ? 'Pass' : 'Not decided';
   var html = '<article class="report">' + hireLetterhead(subtitle);
-  html += '<h1>' + esc(cand.name || 'Candidate') + '</h1>';
+  html += '<h1>' + esc(candidatePrintName(cand)) + '</h1>';
   html += '<p class="meta">' + esc([title, dept].filter(Boolean).join(' · ')) + '</p>';
   html += '<section class="block"><h2>Scores</h2><table><tbody>';
   html += '<tr><td>Phone</td><td>' + (phone.any ? phone.pass + ' / ' + phone.total : 'Not scored') + '</td></tr>';
@@ -2917,12 +2930,14 @@ function printPage(inner) {
 }
 function printCandidate() {
   saveCandidateData();
+  rememberOfferNames();
   var cand = S.candidates[formLoadedFor != null ? formLoadedFor : S.activeCandidateIdx];
   if (!cand) return;
-  printMount(printPage(candidateReportHtml(cand, 'Candidate summary')), 'Candidate summary, ' + (cand.name || 'Candidate'));
+  printMount(printPage(candidateReportHtml(cand, 'Candidate summary')), 'Candidate summary, ' + candidatePrintName(cand));
 }
 function printAllCandidates() {
   saveCandidateData();
+  rememberOfferNames();
   var people = S.candidates.filter(function(cand){ return !cand.archived; });
   if (!people.length) people = S.candidates.slice();
   if (!people.length) return;
