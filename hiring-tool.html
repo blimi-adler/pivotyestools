@@ -272,7 +272,7 @@
 
   /* PRINT */
   @media print {
-    @page { margin: 18mm 16mm; size: A4; }
+    @page { margin: 0; size: letter; }
     * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; box-shadow: none !important; }
     body { background: #fff !important; color: #292D30 !important; font-size: 11pt !important; }
     .site-header, .progress-wrap, .candidate-bar, .btn-row, .btn-restart, .analysis-loading, .add-link, .remove-btn, .note-toggle, input, select, textarea, button { display: none !important; }
@@ -323,6 +323,7 @@
     #hirePrint {
       display: block !important; background: #fff !important; color: #292D30;
       font-family: 'DM Sans', Arial, sans-serif; font-size: 11pt; line-height: 1.45;
+      padding: 0.7in;
     }
     #hirePrint .prose, #hirePrint td, #hirePrint li, #hirePrint p { overflow-wrap: anywhere; }
     #hirePrint .block, #hirePrint ul, #hirePrint table { break-inside: avoid; page-break-inside: avoid; }
@@ -336,7 +337,7 @@
     #hirePrint .letter img { height: 48px; width: auto; max-width: 220px; object-fit: contain; }
     #hirePrint .meta { color: #6B6560; font-size: 10pt; }
     #hirePrint ul { margin: 0 0 8px 1.1em; }
-    @page { size: letter; margin: 0.7in; }
+    @page { size: letter; margin: 0; }
   }
 
   @media (max-width: 560px) {
@@ -550,7 +551,7 @@
     <div class="card-title">Nice-to-have skills and qualities</div>
     <p style="font-size:14px;color:var(--text3);margin-bottom:12px">Helpful but not required. A bonus if they have it.</p>
     <div class="tag-area" id="niceTagArea">
-      <input type="text" id="niceInput" placeholder="Type and press Enter" onkeydown="addSkillTag(event,'nice')">
+      <input type="text" id="niceInput" placeholder="e.g. Speaks a second language" onkeydown="addSkillTag(event,'nice')">
     </div>
   </div>
 
@@ -750,7 +751,8 @@
     </div>
     <div class="fg2">
       <div class="field"><label for="offerPayPeriod">Pay period</label>
-        <select id="offerPayPeriod"><option value="">Not set</option><option>Weekly</option><option>Bi-weekly</option><option>Semi-monthly</option><option>Monthly</option></select>
+        <select id="offerPayPeriod"><option value="">Not set</option><option>Weekly</option><option>Biweekly</option><option>Semi-monthly</option><option>Monthly</option></select>
+        <p class="hint">Used for hourly and salary.</p>
       </div>
       <div class="field"><label for="offerStart">Start date</label><input type="date" id="offerStart"></div>
     </div>
@@ -798,7 +800,6 @@
       </button>
     </div>
   </div>
-  <p class="print-hint">In the print dialog, untick Headers and footers.</p>
 
   <div id="saveNextBanner" style="display:none" class="save-next-banner">
     <div>
@@ -1412,7 +1413,10 @@ function updateProgress(n) {
 function restart() {
   saveCandidateData();
   S = {candidates:[],activeCandidateIdx:0,niceSkills:[],customFilterQs:[],current:-1,_forward:null,_decision:null,_intScores:{},workSetting:'office',quickScore:false,phoneEdited:false,interviewEdited:false,onboardEdited:false,phoneQuestions:null,interviewSections:null,onboardItems:null,onboardChecked:{}};
-  document.querySelectorAll('input[type=text],input[type=number],textarea').forEach(function(i){i.value='';});
+  document.querySelectorAll('input[type=text],input[type=number],textarea').forEach(function(i){
+    if (i.closest && i.closest('.sc-sticky')) return;
+    i.value = '';
+  });
   document.getElementById('respList').innerHTML = '';
   document.getElementById('mustList').innerHTML = '';
   document.getElementById('valuesList').innerHTML = '';
@@ -1536,7 +1540,7 @@ function readPayOffer() {
   var period = periodEl ? periodEl.value : '';
   if (!period) {
     if (/semi-?monthly/i.test(text)) period = 'Semi-monthly';
-    else if (/bi-?weekly/i.test(text)) period = 'Bi-weekly';
+    else if (/bi-?weekly/i.test(text)) period = 'Biweekly';
     else if (/weekly/i.test(text)) period = 'Weekly';
     else if (/\bmonthly\b/i.test(text)) period = 'Monthly';
   }
@@ -1614,6 +1618,8 @@ function setWorkSetting(value) {
   if (!S.onboardEdited) S.onboardItems = (S.workSetting === 'field' ? FIELD_ONBOARD : OFFICE_ONBOARD).slice();
   var title = document.getElementById('jobTitle');
   if (title) title.placeholder = S.workSetting === 'field' ? 'e.g. Field technician' : 'e.g. Operations coordinator';
+  var nice = document.getElementById('niceInput');
+  if (nice) nice.placeholder = S.workSetting === 'field' ? 'e.g. Experience with scissor lifts' : 'e.g. Speaks a second language';
   var box = document.getElementById('interviewSections');
   if (box) box.setAttribute('data-sig', '');
   rebuildFilterQuestions();
@@ -2635,6 +2641,8 @@ function applyHireJob(job) {
   renderSkillTags('nice');
   var title = document.getElementById('jobTitle');
   if (title) title.placeholder = S.workSetting === 'field' ? 'e.g. Field technician' : 'e.g. Operations coordinator';
+  var nice = document.getElementById('niceInput');
+  if (nice) nice.placeholder = S.workSetting === 'field' ? 'e.g. Experience with scissor lifts' : 'e.g. Speaks a second language';
 }
 
 function fillOpenSeat(company, seatId) {
