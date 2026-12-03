@@ -326,6 +326,7 @@
     }
     #hirePrint .prose, #hirePrint td, #hirePrint li, #hirePrint p { overflow-wrap: anywhere; }
     #hirePrint .block, #hirePrint ul, #hirePrint table { break-inside: avoid; page-break-inside: avoid; }
+    #hirePrint article + article { break-before: page; page-break-before: always; }
     #hirePrint h1 { font-size: 22pt; font-weight: 500; margin: 0 0 4px; }
     #hirePrint h2 { font-size: 13pt; margin: 12px 0 6px; break-after: avoid; page-break-after: avoid; }
     #hirePrint table { width: 100%; border-collapse: collapse; margin: 0 0 8px; }
@@ -407,6 +408,7 @@
     <input type="file" id="hireFile" accept=".json,application/json" style="display:none" onchange="loadSession(event)">
   </div>
   <p>This browser saves as you type. Save file downloads this hire so you can open it on another computer. Open file replaces what is on this screen. The buttons in the top bar save the company file, which is separate.</p>
+  <label class="hint" style="display:flex;align-items:center;gap:8px;color:var(--ink)"><input type="checkbox" id="warnLeave" style="width:16px;height:16px"> Warn me before leaving if this hire has not been saved to a file</label>
   <div id="resumeError" style="font-size:13px;color:var(--red);margin-top:6px;display:none">That file is not a Right Hire file.</div>
 </div>
 
@@ -525,7 +527,7 @@
     <div class="card-title">Responsibilities</div>
     <div id="respList"></div>
     <p class="hint">Press Enter for another line, or paste several lines at once.</p>
-    <button class="add-link" onclick="addListRow('respList','resp')">+ Add responsibility</button>
+    <button class="add-link" onclick="addListRow('respList')">+ Add responsibility</button>
   </div>
 
   <div class="card">
@@ -582,6 +584,7 @@
       <button class="btn-secondary" style="font-size:12px;padding:7px 14px" onclick="generatePost('short')">Short (WhatsApp / social)</button>
       <button class="btn-secondary" style="font-size:12px;padding:7px 14px" onclick="generatePost('full')">Full (Indeed / LinkedIn)</button>
     </div>
+    <p id="companyNameFlag" class="hint" style="display:none;color:var(--red)">Add a company name in the box at the top. The ad uses [Company name] until you do.</p>
     <div id="generatedPost" style="display:none">
       <textarea id="postCopy" style="min-height:160px;font-size:13px;line-height:1.6"></textarea>
       <button class="add-link" style="margin-top:6px" onclick="copyPost()">&#10003; Copy to clipboard</button>
@@ -611,10 +614,7 @@
     <div class="fg2">
       <div class="field">
         <label>Candidate name</label>
-        <div style="display:flex;gap:8px;align-items:center">
-          <input type="text" id="candName" placeholder="Full name" oninput="syncCandidateName()" style="flex:1">
-          <button class="btn-secondary" style="font-size:11px;padding:7px 12px;white-space:nowrap" onclick="openRenameCandModal()">Rename</button>
-        </div>
+        <input type="text" id="candName" placeholder="Full name" oninput="syncCandidateName()">
       </div>
       <div class="field"><label>Phone / date of call</label><input type="text" id="candPhone" placeholder="Phone or date"></div>
     </div>
@@ -635,6 +635,7 @@
       <button class="add-link" style="margin:0" onclick="addFilterQuestion()">+ Add question</button>
     </div>
     <div id="filterQuestions"></div>
+    <p id="phoneScoreLine" class="hint"></p>
   </div>
 
   <div class="card" style="margin-top:4px">
@@ -736,7 +737,23 @@
   <div id="decisionVerdict"></div>
 
   <div class="card" id="offerCard" style="display:none">
-    <div class="field"><label for="offerStart">Start date</label><input type="date" id="offerStart"></div>
+    <div class="card-title" id="decisionFor">Offer details</div>
+    <div class="fg2">
+      <div class="field"><label for="offerFirst">First name</label><input type="text" id="offerFirst" oninput="markOfferNames()"></div>
+      <div class="field"><label for="offerLast">Last name</label><input type="text" id="offerLast" oninput="markOfferNames()"></div>
+    </div>
+    <div class="fg2">
+      <div class="field"><label for="offerAmount">Offered amount</label><input type="text" id="offerAmount" placeholder="Leave blank to use the low end of the range"></div>
+      <div class="field"><label for="offerPayType">Pay type</label>
+        <select id="offerPayType" onchange="this.setAttribute('data-touched','1')"><option value="hourly">Hourly</option><option value="salary">Salary</option></select>
+      </div>
+    </div>
+    <div class="fg2">
+      <div class="field"><label for="offerPayPeriod">Pay period</label>
+        <select id="offerPayPeriod"><option value="">Not set</option><option>Weekly</option><option>Bi-weekly</option><option>Semi-monthly</option><option>Monthly</option></select>
+      </div>
+      <div class="field"><label for="offerStart">Start date</label><input type="date" id="offerStart"></div>
+    </div>
     <div class="card-title">Offer letter checklist</div>
     <ul class="checklist" id="offerChecklist">
       <li onclick="toggleCheck(this)"><div class="check-box"></div>Salary / hourly rate confirmed</li>
@@ -762,6 +779,7 @@
       &#8644; Compare candidates
     </button>
     <button class="btn-secondary" id="offerBtn" onclick="openOfferLetter()" style="display:none">Open offer letter</button>
+    <button class="btn-secondary" onclick="printAllCandidates()">Print all candidates</button>
     <button class="btn-secondary" onclick="printCandidate()" style="display:flex;align-items:center;gap:7px">
       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
       Print summary
@@ -1119,10 +1137,13 @@ function openResume() {
   }
 }
 
+var formLoadedFor = null;
 function switchCandidate(idx) {
+  idx = Number(idx);
+  if (isNaN(idx) || !S.candidates[idx]) return;
+  if (idx === S.activeCandidateIdx && formLoadedFor === idx) return;
   saveCandidateData();
   S.activeCandidateIdx = idx;
-  renderCandidateTabs();
   loadCandidateData();
 }
 
@@ -1140,6 +1161,7 @@ function renderCandidateTabs() {
     else if (cand.decision === 'hold') dotCls += ' dot-hold';
     else if (cand.decision === 'pass') dotCls += ' dot-pass';
     else if (Object.keys(cand.filterScores).length > 0 || Object.keys(cand.intScores).length > 0) dotCls += ' dot-progress';
+    btn.type = 'button';
     btn.className = 'ctab' + (i === S.activeCandidateIdx ? ' active' : '');
     btn.innerHTML = '<span class="' + dotCls + '"></span>' + esc(cand.name);
     btn.onclick = function(){ switchCandidate(i); };
@@ -1180,7 +1202,8 @@ function saveCandidateData() {
   if (S.candidates.length === 0) return;
   var active = document.querySelector('.screen.active');
   if (!active || active.id === 's-preintro' || active.id === 's-compare') return;
-  var c = S.candidates[S.activeCandidateIdx];
+  var idx = formLoadedFor != null ? formLoadedFor : S.activeCandidateIdx;
+  var c = S.candidates[idx];
   if (!c) return;
 
   if (active.id === 's1') {
@@ -1231,7 +1254,13 @@ function saveCandidateData() {
 
   if (active.id === 's4') {
     var dr = document.getElementById('decReason'); if(dr) c.decReason = dr.value;
-    c.decision = S._decision || c.decision;
+    var picked = document.querySelector('#dec-hire.sel-hire, #dec-hold.sel-hold, #dec-pass.sel-pass');
+    c.decision = picked ? picked.id.replace('dec-', '') : null;
+    S._decision = c.decision;
+    c.archived = c.decision === 'pass';
+    var of = document.getElementById('offerFirst'); if (of) c.offerFirst = of.value;
+    var ol = document.getElementById('offerLast'); if (ol) c.offerLast = ol.value;
+    var oa = document.getElementById('offerAmount'); if (oa) c.offerAmount = oa.value;
     var ab = document.getElementById('analysisBody'); if(ab && ab.textContent) c.analysisText = ab.textContent;
   }
 }
@@ -1239,6 +1268,8 @@ function saveCandidateData() {
 function loadCandidateData() {
   if (S.candidates.length === 0) return;
   var c = S.candidates[S.activeCandidateIdx];
+  if (!c) return;
+  formLoadedFor = S.activeCandidateIdx;
   S._forward = c.forward;
   S._decision = c.decision;
   S._intScores = Object.assign({}, c.intScores);
@@ -1305,9 +1336,20 @@ function loadCandidateData() {
     else { ar.style.display='none'; ab.textContent=''; }
   }
 
+  var names = splitHireName(c.name);
+  var of = document.getElementById('offerFirst');
+  var ol = document.getElementById('offerLast');
+  var oa = document.getElementById('offerAmount');
+  if (of) of.value = c.offerFirst != null ? c.offerFirst : names.first;
+  if (ol) ol.value = c.offerLast != null ? c.offerLast : names.last;
+  if (oa) oa.value = c.offerAmount || '';
+  var typeEl = document.getElementById('offerPayType');
+  if (typeEl && typeEl.getAttribute('data-touched') !== '1') typeEl.value = readPayOffer().type;
   renderFwdButtons();
   updateInterviewScores();
+  updatePhoneScoreLine();
   renderDecisionVerdict();
+  renderCandidateTabs();
   syncCandidateName();
   updateResumeUI(c);
 }
@@ -1369,7 +1411,7 @@ function updateProgress(n) {
 
 function restart() {
   saveCandidateData();
-  S = {candidates:[],activeCandidateIdx:0,niceSkills:[],customFilterQs:[],current:-1,_forward:null,_decision:null,_intScores:{}};
+  S = {candidates:[],activeCandidateIdx:0,niceSkills:[],customFilterQs:[],current:-1,_forward:null,_decision:null,_intScores:{},workSetting:'office',quickScore:false,phoneEdited:false,interviewEdited:false,onboardEdited:false,phoneQuestions:null,interviewSections:null,onboardItems:null,onboardChecked:{}};
   document.querySelectorAll('input[type=text],input[type=number],textarea').forEach(function(i){i.value='';});
   document.getElementById('respList').innerHTML = '';
   document.getElementById('mustList').innerHTML = '';
@@ -1388,7 +1430,25 @@ function restart() {
   if (setting) setting.value = 'office';
   var apply = document.getElementById('howToApply');
   if (apply) apply.value = 'Send your resume and a short note about why this role fits you.';
+  ['offerStart','offerAmount','offerFirst','offerLast'].forEach(function(id){
+    var el = document.getElementById(id);
+    if (el) el.value = '';
+  });
+  var payType = document.getElementById('offerPayType');
+  if (payType) { payType.value = 'salary'; payType.removeAttribute('data-touched'); }
+  var period = document.getElementById('offerPayPeriod');
+  if (period) period.value = '';
+  ['hire','hold','pass'].forEach(function(d){
+    var el = document.getElementById('dec-'+d);
+    if (el) el.className = 'decision-opt';
+  });
+  var offerBtn = document.getElementById('offerBtn');
+  if (offerBtn) offerBtn.style.display = 'none';
+  formLoadedFor = null;
+  S._decision = null;
+  if (companyApi && companyApi.clearNotice) companyApi.clearNotice();
   try { localStorage.removeItem('structure.rightHire.v1'); } catch (e) {}
+  dirtySinceFile = false;
 }
 
 /* ===== LIST ROWS ===== */
@@ -1400,7 +1460,7 @@ function addListRow(listId, value) {
   var input = document.createElement('input');
   input.type = 'text';
   input.style.fontSize = '13px';
-  input.placeholder = listPlaceholder();
+  input.placeholder = listPlaceholder(listId);
   if (value) input.value = value;
   input.addEventListener('keydown', function(e){
     if (e.key !== 'Enter') return;
@@ -1426,14 +1486,68 @@ function addListRow(listId, value) {
   d.appendChild(input);
   d.appendChild(btn);
   c.appendChild(d);
+  if (value == null) input.focus();
+  return input;
 }
 
 function workIsField() {
   var el = document.getElementById('workSetting');
   return el ? el.value === 'field' : S.workSetting === 'field';
 }
-function listPlaceholder() {
-  return workIsField() ? 'e.g. Check the site before the crew starts' : 'e.g. Keep the weekly schedule up to date';
+function listPlaceholder(listId) {
+  var field = workIsField();
+  if (listId === 'valuesList') return field ? 'e.g. Safety' : 'e.g. Care';
+  if (listId === 'mustList') return field ? 'e.g. Valid driver license' : 'e.g. Comfortable with shared files';
+  if (listId === 'respList') return field ? 'e.g. Set the daily crew plan' : 'e.g. Keep the weekly schedule up to date';
+  return 'e.g. Add a line';
+}
+function splitHireName(name) {
+  var parts = String(name || '').trim().split(/\s+/).filter(Boolean);
+  if (!parts.length) return { first: '', last: '' };
+  if (parts.length === 1) return { first: parts[0], last: '' };
+  return { first: parts[0], last: parts.slice(1).join(' ') };
+}
+function pageCompanyName() {
+  var input = document.querySelector('.sc-company input');
+  return input ? input.value.trim() : '';
+}
+function setPageCompanyName(name) {
+  name = name || '';
+  if (companyApi && companyApi.patch) companyApi.patch({ name: name });
+  var input = document.querySelector('.sc-company input');
+  if (input && input.value !== name) {
+    input.value = name;
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+}
+function readPayOffer() {
+  var text = (document.getElementById('salaryRange') || {}).value || '';
+  var hourly = /hour|\/hr|\bhr\b/i.test(text);
+  var typeEl = document.getElementById('offerPayType');
+  var type = typeEl && typeEl.getAttribute('data-touched') === '1' ? typeEl.value : (hourly ? 'hourly' : 'salary');
+  var nums = String(text).match(/\d[\d,]*(?:\.\d+)?/g) || [];
+  var low = nums.length ? Number(nums[0].replace(/,/g, '')) : 0;
+  var offeredRaw = (document.getElementById('offerAmount') || {}).value || '';
+  var offered = Number(String(offeredRaw).replace(/[^0-9.]/g, ''));
+  var amount = offered > 0 ? offered : low;
+  var note = '';
+  if (!(offered > 0) && nums.length > 1 && amount) note = 'Using the low end of the posted range (' + text.trim() + ').';
+  var periodEl = document.getElementById('offerPayPeriod');
+  var period = periodEl ? periodEl.value : '';
+  if (!period) {
+    if (/semi-?monthly/i.test(text)) period = 'Semi-monthly';
+    else if (/bi-?weekly/i.test(text)) period = 'Bi-weekly';
+    else if (/weekly/i.test(text)) period = 'Weekly';
+    else if (/\bmonthly\b/i.test(text)) period = 'Monthly';
+  }
+  return { type: type === 'salary' ? 'salary' : 'hourly', amount: amount || 0, note: note, period: period, range: text.trim() };
+}
+function updatePhoneScoreLine() {
+  var el = document.getElementById('phoneScoreLine');
+  var c = S.candidates[formLoadedFor != null ? formLoadedFor : S.activeCandidateIdx];
+  if (!el || !c) return;
+  var phone = phonePassCount(c);
+  el.textContent = phone.pass + ' of ' + phone.total + ' good answers';
 }
 
 function getListRows(listId) {
@@ -1477,8 +1591,7 @@ function openRenameCandModal() {
 
 /* ===== GENERATE POST COPY ===== */
 function companyDisplayName() {
-  var b = window.StructureCompany && StructureCompany.branding && StructureCompany.branding();
-  return (b && (b.legalName || b.name) || '').trim();
+  return pageCompanyName();
 }
 function howToApplyText() {
   var el = document.getElementById('howToApply');
@@ -1512,6 +1625,7 @@ function renderOnboard() {
   var list = document.getElementById('onboardChecklist');
   if (!list) return;
   list.innerHTML = '';
+  if (!S.onboardChecked) S.onboardChecked = {};
   onboardItems().forEach(function(item, i){
     var li = document.createElement('li');
     var box = document.createElement('div');
@@ -1580,7 +1694,10 @@ function generatePost(type) {
 
   var post = '';
 
-  var company = companyDisplayName();
+  var named = companyDisplayName();
+  var flag = document.getElementById('companyNameFlag');
+  if (flag) flag.style.display = named ? 'none' : 'block';
+  var company = named || '[Company name]';
   var apply = howToApplyText();
   var places = postPlaces();
   if(type === 'short') {
@@ -1851,6 +1968,7 @@ function setFilter(idx, val) {
   c.filterScores[idx] = val;
   document.getElementById('fp_'+idx).className = 'pf-btn' + (val==='pass'?' pass':'');
   document.getElementById('ff_'+idx).className = 'pf-btn' + (val==='fail'?' fail':'');
+  updatePhoneScoreLine();
   scheduleSave();
 }
 
@@ -2036,8 +2154,12 @@ function toggleRefNote(id) {
 
 /* ===== DECISION ===== */
 function setDecision(val) {
+  var idx = formLoadedFor != null ? formLoadedFor : S.activeCandidateIdx;
+  S.activeCandidateIdx = idx;
+  formLoadedFor = idx;
   S._decision = val;
-  var c = S.candidates[S.activeCandidateIdx];
+  var c = S.candidates[idx];
+  if (!c) return;
   c.decision = val;
   c.archived = val === 'pass';
   ['hire','hold','pass'].forEach(function(d){
@@ -2059,6 +2181,12 @@ function renderDecisionVerdict() {
   var savedName = document.getElementById('savedCandName');
   if(!vb) return;
   if(val==='hire'){
+    if (!onboardItems().filter(function(item){ return String(item || '').trim(); }).length) {
+      S.onboardItems = (workIsField() ? FIELD_ONBOARD : OFFICE_ONBOARD).slice();
+    }
+    renderOnboard();
+    var who = document.getElementById('decisionFor');
+    if (who) who.textContent = 'Offer details for ' + (c.name || 'this candidate');
     vb.innerHTML='<div class="verdict strong"><h3>You are hiring.</h3><p>Open the offer letter with this name, role, pay, and start date, or keep working here.</p></div>';
     if(oc) oc.style.display='block';
     if(ob) ob.style.display='block';
@@ -2345,6 +2473,9 @@ function getJobFields() {
   if (how) out.howToApply = how.value;
   var start = document.getElementById('offerStart');
   if (start) out.offerStart = start.value;
+  out.companyName = pageCompanyName();
+  var warn = document.getElementById('warnLeave');
+  if (warn) out.warnLeave = warn.checked;
   return out;
 }
 
@@ -2365,9 +2496,9 @@ function saveSession() {
   var url = URL.createObjectURL(blob);
   var a = document.createElement('a');
   var jobTitle = (document.getElementById('jobTitle')||{}).value || 'Hire';
-  var dateStr = new Date().toISOString().slice(0,10);
   a.href = url;
-  a.download = jobTitle.replace(/\s+/g,'-').replace(/[^a-zA-Z0-9-]/g,'') + '-session-' + dateStr + '.json';
+  a.download = jobTitle.replace(/\s+/g,'-').replace(/[^a-zA-Z0-9-]/g,'') + '-session-' + localStamp() + '.json';
+  dirtySinceFile = false;
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
@@ -2489,6 +2620,9 @@ function applyHireJob(job) {
   if (how && job.howToApply != null) how.value = job.howToApply;
   var start = document.getElementById('offerStart');
   if (start && job.offerStart != null) start.value = job.offerStart;
+  if (job.companyName != null) setPageCompanyName(job.companyName);
+  var warn = document.getElementById('warnLeave');
+  if (warn && job.warnLeave != null) warn.checked = !!job.warnLeave;
   if (job.phoneQuestions && job.phoneQuestions.length) S.phoneQuestions = job.phoneQuestions.slice();
   else if (job.customFilterQs && job.customFilterQs.length && job.phoneEdited) S.phoneQuestions = job.customFilterQs.slice();
   else S.phoneQuestions = (S.workSetting === 'field' ? FIELD_PHONE : FILTER_QS).slice();
@@ -2544,8 +2678,9 @@ function restoreHire(saved) {
   goTo(saved.current != null && saved.current >= 0 ? saved.current : 0);
 }
 
+var companyApi = null;
 if (window.StructureCompany) {
-  StructureCompany.mount({
+  companyApi = StructureCompany.mount({
     tool: 'rightHire',
     title: 'Right Hire',
     useLabel: 'Start from this seat',
@@ -2597,8 +2732,15 @@ if (window.StructureCompany) {
 
 var hireLoading = false;
 var hireTimer = null;
+var dirtySinceFile = false;
+function localStamp() {
+  var d = new Date();
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + '-' + pad(d.getHours()) + pad(d.getMinutes());
+}
 function scheduleSave() {
   if (hireLoading) return;
+  dirtySinceFile = true;
   clearTimeout(hireTimer);
   hireTimer = setTimeout(persistHire, 400);
 }
@@ -2617,11 +2759,13 @@ function persistHire() {
   } catch (e) {}
 }
 function hireLetterhead(subtitle) {
-  var brand = window.StructureCompany && StructureCompany.branding && StructureCompany.branding() || {};
-  var name = String(brand.legalName || brand.name || '').trim() || 'Company';
-  var logo = String(brand.logo || '');
-  var img = logo.indexOf('data:image/') === 0 ? '<img src="' + logo + '" alt="">' : '';
-  return '<header class="letter">' + img + '<div><strong>' + esc(name) + '</strong><div class="meta">' + esc(subtitle) + '</div></div></header>';
+  var name = pageCompanyName();
+  var brand = (window.StructureCompany && StructureCompany.branding && StructureCompany.branding()) || {};
+  var logo = '';
+  if (name && String(brand.name || '').trim() === name && String(brand.logo || '').indexOf('data:image/') === 0) {
+    logo = '<img src="' + brand.logo + '" alt="">';
+  }
+  return '<header class="letter">' + logo + '<div><strong>' + esc(name || '[Company name]') + '</strong><div class="meta">' + esc(subtitle) + '</div></div></header>';
 }
 function sectionScoreFor(cand, sec) {
   if (!cand || !cand.intScores) return null;
@@ -2632,11 +2776,7 @@ function sectionScoreFor(cand, sec) {
   var vals = sec.questions.map(function(q, i){ return cand.intScores[sec.id + '_' + i]; }).filter(function(v){ return v != null; });
   return vals.length ? vals.reduce(function(a, b){ return a + Number(b); }, 0) / vals.length : null;
 }
-function printCandidate() {
-  saveCandidateData();
-  var cand = S.candidates[S.activeCandidateIdx];
-  var mount = document.getElementById('hirePrint');
-  if (!cand || !mount) return;
+function candidateReportHtml(cand, subtitle) {
   var title = (document.getElementById('jobTitle') || {}).value || '';
   var dept = (document.getElementById('dept') || {}).value || '';
   var phone = phonePassCount(cand);
@@ -2644,7 +2784,7 @@ function printCandidate() {
   var scores = sections.map(function(sec){ return sectionScoreFor(cand, sec); }).filter(function(v){ return v != null; });
   var total = scores.length ? (scores.reduce(function(a, b){ return a + b; }, 0) / scores.length) : null;
   var decision = cand.decision === 'hire' ? 'Hire' : cand.decision === 'hold' ? 'Hold' : cand.decision === 'pass' ? 'Pass' : 'Not decided';
-  var html = '<article class="report">' + hireLetterhead('Candidate summary');
+  var html = '<article class="report">' + hireLetterhead(subtitle);
   html += '<h1>' + esc(cand.name || 'Candidate') + '</h1>';
   html += '<p class="meta">' + esc([title, dept].filter(Boolean).join(' · ')) + '</p>';
   html += '<section class="block"><h2>Scores</h2><table><tbody>';
@@ -2670,32 +2810,66 @@ function printCandidate() {
   html += textList('Values', getListRows('valuesList'));
   html += textList('Must-haves', getListRows('mustList'));
   html += '</article>';
+  return html;
+}
+function printMount(html, title) {
+  var mount = document.getElementById('hirePrint');
+  if (!mount) return;
   mount.innerHTML = html;
   var orig = document.title;
-  document.title = 'Candidate summary, ' + (cand.name || 'Candidate');
+  document.title = title;
   window.print();
   setTimeout(function(){ document.title = orig; }, 1000);
 }
+function printCandidate() {
+  saveCandidateData();
+  var cand = S.candidates[formLoadedFor != null ? formLoadedFor : S.activeCandidateIdx];
+  if (!cand) return;
+  printMount(candidateReportHtml(cand, 'Candidate summary'), 'Candidate summary, ' + (cand.name || 'Candidate'));
+}
+function printAllCandidates() {
+  saveCandidateData();
+  var people = S.candidates.filter(function(cand){ return !cand.archived; });
+  if (!people.length) people = S.candidates.slice();
+  if (!people.length) return;
+  var html = people.map(function(cand, i){
+    return candidateReportHtml(cand, i === 0 ? 'All candidates' : 'Candidate summary');
+  }).join('');
+  printMount(html, 'All candidates');
+}
 function openOfferLetter() {
   saveCandidateData();
-  var cand = S.candidates[S.activeCandidateIdx] || {};
+  var idx = formLoadedFor != null ? formLoadedFor : S.activeCandidateIdx;
+  var cand = S.candidates[idx] || {};
+  var names = splitHireName(cand.name);
+  var first = (document.getElementById('offerFirst') || {}).value || cand.offerFirst || names.first;
+  var last = (document.getElementById('offerLast') || {}).value || cand.offerLast || names.last;
+  var pay = readPayOffer();
   var payload = {
     name: cand.name || '',
+    first: first,
+    last: last,
     role: (document.getElementById('jobTitle') || {}).value || '',
-    pay: (document.getElementById('salaryRange') || {}).value || '',
+    pay: pay.range,
+    payType: pay.type,
+    payAmount: pay.amount ? String(pay.amount) : '',
+    payPeriod: pay.period,
+    payNote: pay.note,
     startDate: (document.getElementById('offerStart') || {}).value || '',
+    workHours: (document.getElementById('workHours') || {}).value || '',
+    companyName: pageCompanyName(),
     department: (document.getElementById('dept') || {}).value || '',
     reportsTo: (document.getElementById('reportsTo') || {}).value || '',
     purpose: (document.getElementById('rolePurpose') || {}).value || '',
     responsibilities: getListRows('respList')
   };
   try { localStorage.setItem('structure.offerHandoff', JSON.stringify(payload)); } catch (e) {}
-  window.location.href = 'offer-letter-generator.html?name=' + encodeURIComponent(payload.name) + '&role=' + encodeURIComponent(payload.role) + '&pay=' + encodeURIComponent(payload.pay) + '&start=' + encodeURIComponent(payload.startDate);
+  window.location.href = 'offer-letter-generator.html';
 }
 window.addEventListener('beforeunload', function(e) {
   persistHire();
-  var title = document.getElementById('jobTitle');
-  if (title && title.value.trim()) {
+  var box = document.getElementById('warnLeave');
+  if (box && box.checked && dirtySinceFile) {
     e.preventDefault();
     e.returnValue = '';
   }

@@ -23448,6 +23448,7 @@ var __async = (__this, __arguments, generator) => {
           <span style="padding:0 12px;font-size:14px;color:var(--text3);border-right:1px solid var(--border2);line-height:40px;background:var(--bg3);flex-shrink:0">$</span>
           <input type="number" id="payAmount" placeholder="0" style="border:none;border-radius:0;flex:1;padding:9px 12px" oninput="this.parentElement.style.borderColor=this.value?'var(--accent)':'var(--border2)'">
         </div>
+        <p id="payHandoffNote" class="hint" style="display:none"></p>
       </div>
     </div>
     <div id="payFrequency" style="display:none" class="field">
@@ -24888,7 +24889,7 @@ function splitPersonName(name) {
   var parts = String(name || '').trim().split(/\s+/).filter(Boolean);
   if (!parts.length) return { first: '', last: '' };
   if (parts.length === 1) return { first: parts[0], last: '' };
-  return { first: parts.slice(0, -1).join(' '), last: parts[parts.length - 1] };
+  return { first: parts[0], last: parts.slice(1).join(' ') };
 }
 
 function oneAmount(text) {
@@ -25060,17 +25061,35 @@ function applyHireHandoff() {
     }
   }
   if (!data) return;
-  var names = splitPersonName(data.name);
-  setOffer('empFirst', names.first);
-  setOffer('empLast', names.last);
+  if (data.first || data.last) {
+    setOffer('empFirst', data.first || '');
+    setOffer('empLast', data.last || '');
+  } else {
+    var names = splitPersonName(data.name);
+    setOffer('empFirst', names.first);
+    setOffer('empLast', names.last);
+  }
   setOffer('jobTitle', data.role || '');
   setOffer('dept', data.department || '');
   setOffer('reportsTo', data.reportsTo || '');
   setOffer('roleDesc', data.purpose || '');
   setOffer('startDate', data.startDate || '');
-  var amount = firstPayAmount(data.pay);
+  setOffer('workHours', data.workHours || '');
+  if (data.companyName) setOffer('companyName', data.companyName);
+  else if (Object.prototype.hasOwnProperty.call(data, 'companyName')) {
+    var companyEl = document.getElementById('companyName');
+    if (companyEl) companyEl.value = '';
+  }
+  if (data.payType === 'hourly' || data.payType === 'salary') setOffer('payType', data.payType);
+  else if (/hour|\/hr|\bhr\b/i.test(data.pay || '')) setOffer('payType', 'hourly');
+  var amount = data.payAmount || firstPayAmount(data.pay);
   if (amount) setOffer('payAmount', amount);
-  if (/hour/i.test(data.pay || '')) setOffer('payType', 'hourly');
+  if (data.payPeriod) setOffer('payFreq', data.payPeriod);
+  var noteEl = document.getElementById('payHandoffNote');
+  if (noteEl) {
+    noteEl.style.display = data.payNote ? 'block' : 'none';
+    noteEl.textContent = data.payNote || '';
+  }
   if (data.responsibilities && data.responsibilities.length) {
     var list = document.getElementById('respList');
     if (list) {
