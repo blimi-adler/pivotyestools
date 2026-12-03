@@ -805,7 +805,7 @@ function fieldDressText(c) {
     boot = amount && when ? 'The company pays a boot allowance of $' + amount + when + '.' : '';
   }
   var site = c.siteNote ? c.siteNote : 'On a customer site, wear clothes in good repair and do not wear a message that could offend a customer.';
-  return 'Field work. ' + uniform + ' ' + boot + ' ' + site;
+  return ['Field work.', uniform, boot, site].map(function (bit) { return String(bit || '').replace(/\s+/g, ' ').trim(); }).filter(Boolean).join(' ');
 }
 function officeDressText(c) {
   var level = { smart: 'smart casual', casual: 'business casual', business: 'business dress' }[c.officeLevel] || 'business casual';
