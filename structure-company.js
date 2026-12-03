@@ -1,4 +1,6 @@
-/* Shared company file for the structure people tools.
+/* Shared company file for the structure tools.
+   Twin file: this copy must stay identical in structure-internal-tools and pivotyestools.
+   Library version: 2026-12-03.2
    A browser opens and saves a JSON file. Nothing is uploaded.
    The owner pack and the team assessment are read here.
    Pay, private notes, and keep/coach/reassign/replace never enter the roster. */
@@ -9,6 +11,8 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   var APP = 'structure-company';
   var VERSION = 1;
+  var LIB = '2026-12-03.2';
+  var COMPANY_KEY = 'structure.company.v1';
   var ROSTER_KEYS = ['id', 'name', 'role', 'department', 'manager', 'startDate'];
 
   function uid(prefix) {
@@ -36,6 +40,362 @@
     return n;
   }
 
+  var FREQUENCIES = ['', 'daily', 'weekly', 'monthly', 'quarterly', 'yearly', 'as needed', 'per job/event'];
+  var EDIT_MODES = ['consultant', 'both', 'client-review'];
+
+  function mapSettings(raw) {
+    raw = raw || {};
+    var mode = text(raw.editMode);
+    if (EDIT_MODES.indexOf(mode) < 0) mode = 'consultant';
+    return { editMode: mode };
+  }
+
+  function mapItem(raw) {
+    raw = raw || {};
+    var level = Number(raw.level);
+    if (level !== 1 && level !== 2 && level !== 3) level = 2;
+    var frequency = text(raw.frequency);
+    if (FREQUENCIES.indexOf(frequency) < 0) frequency = '';
+    var type = '';
+    if (level === 2) type = text(raw.type) === 'process' ? 'process' : 'standalone';
+    var order = Number(raw.order);
+    if (!isFinite(order)) order = 0;
+    return {
+      id: text(raw.id) || uid('item'),
+      name: text(raw.name),
+      level: level,
+      parentId: level === 1 ? '' : text(raw.parentId),
+      type: type,
+      order: order,
+      frequency: frequency,
+      afterId: text(raw.afterId),
+      ownerNote: text(raw.ownerNote),
+      status: text(raw.status) === 'retired' ? 'retired' : 'active',
+      templateKey: text(raw.templateKey),
+      notes: text(raw.notes),
+      assignments: copyAssignments(raw.assignments)
+    };
+  }
+
+  function copyAssignments(list) {
+    return (Array.isArray(list) ? list : []).map(function (row) {
+      return {
+        personId: text(row && row.personId),
+        role: text(row && row.role) === 'helper' ? 'helper' : 'owner',
+        pct: num(row && row.pct)
+      };
+    }).filter(function (row) { return row.personId; });
+  }
+
+  var FUNCTION_ALIASES = {
+    'operations': 'Operations',
+    'operations field': 'Operations',
+    'field': 'Operations',
+    'field operations': 'Operations',
+    'pm': 'Operations',
+    'purchasing': 'Operations',
+    'general': 'Operations',
+    'sales': 'Sales',
+    'estimating': 'Sales',
+    'marketing': 'Marketing',
+    'finance': 'Finance',
+    'hr': 'HR',
+    'admin': 'HR',
+    'admin hr': 'HR',
+    'people': 'HR',
+    'people hr': 'HR',
+    'people management': 'HR',
+    'people and management': 'HR',
+    'it': 'HR',
+    'leadership': 'Leadership'
+  };
+  var ACTIVITY_ALIASES = {
+    'invoicing': 'send the invoice',
+    'invoice': 'send the invoice',
+    'invoice the job': 'send the invoice',
+    'invoice the visit': 'send the invoice'
+  };
+  function canonicalFunction(name) {
+    var key = norm(name);
+    if (FUNCTION_ALIASES[key]) return FUNCTION_ALIASES[key];
+    return text(name) || 'Operations';
+  }
+  function activityNameKey(name) {
+    var key = norm(name);
+    return ACTIVITY_ALIASES[key] || key;
+  }
+
+  function blankMap() {
+    return { version: 1, items: [], settings: mapSettings({}) };
+  }
+
+  function seedMapFromActivities(activities) {
+    var groups = [];
+    var byName = {};
+    (activities || []).forEach(function (act) {
+      if (!act || !text(act.name)) return;
+      var dept = canonicalFunction(text(act.department) || 'Operations');
+      if (!byName[dept]) {
+        byName[dept] = [];
+        groups.push(dept);
+      }
+      byName[dept].push(act);
+    });
+    var items = [];
+    groups.forEach(function (dept, index) {
+      var fid = 'fn_' + slug(dept).replace(/-/g, '_');
+      var n = 2;
+      var ids = {};
+      items.forEach(function (item) { ids[item.id] = true; });
+      while (ids[fid]) fid = 'fn_' + slug(dept).replace(/-/g, '_') + '_' + (n++);
+      items.push(mapItem({ id: fid, name: dept, level: 1, order: index, status: 'active' }));
+      byName[dept].forEach(function (act, ai) {
+        items.push(mapItem({
+          id: act.id,
+          name: act.name,
+          level: 2,
+          parentId: fid,
+          type: 'standalone',
+          order: ai,
+          status: 'active',
+          assignments: act.assignments
+        }));
+      });
+    });
+    return items;
+  }
+
+  function legacyActivities(items, previous) {
+    var prev = {};
+    (previous || []).forEach(function (act) { if (act && act.id) prev[act.id] = act; });
+    var byId = {};
+    (items || []).forEach(function (item) { byId[item.id] = item; });
+    var rows = [];
+    (items || []).forEach(function (item) {
+      if (item.level !== 2 || item.status === 'retired' || !item.name) return;
+      var parent = byId[item.parentId];
+      var old = prev[item.id];
+      var assigns = (item.assignments && item.assignments.length) ? item.assignments : ((old && old.assignments) || []);
+      rows.push(activity({
+        id: item.id,
+        name: item.name,
+        department: parent ? canonicalFunction(parent.name) : (old && old.department) || '',
+        assignments: assigns
+      }));
+    });
+    return rows;
+  }
+
+  function normalizeMap(company, opts) {
+    if (!company || typeof company !== 'object') return company;
+    opts = opts || {};
+    var raw = company.map && typeof company.map === 'object' ? company.map : {};
+    var items = Array.isArray(raw.items) ? raw.items.map(mapItem).filter(function (item) { return item.id; }) : [];
+    if (!items.length && (company.activities || []).length) items = seedMapFromActivities(company.activities);
+    var seen = {};
+    items = items.filter(function (item) {
+      if (seen[item.id]) return false;
+      seen[item.id] = true;
+      return true;
+    });
+    if (opts.importActivities && items.length) {
+      var have = {};
+      items.forEach(function (item) { have[item.id] = true; });
+      (company.activities || []).forEach(function (act) {
+        if (!act || !act.id || !text(act.name)) return;
+        var nameHit = null;
+        items.forEach(function (item) {
+          if (item.level === 2 && activityNameKey(item.name) === activityNameKey(act.name)) nameHit = item;
+        });
+        if (have[act.id] || nameHit) {
+          var target = have[act.id] ? null : nameHit;
+          items.forEach(function (item) { if (item.id === act.id) target = item; });
+          if (!target) target = nameHit;
+          if (target && act.assignments && act.assignments.length && !(target.assignments && target.assignments.length)) {
+            target.assignments = copyAssignments(act.assignments);
+          }
+          have[act.id] = true;
+          return;
+        }
+        var dept = canonicalFunction(text(act.department) || 'Operations');
+        var parent = null;
+        items.forEach(function (item) { if (item.level === 1 && canonicalFunction(item.name) === dept) parent = item; });
+        if (!parent) {
+          parent = mapItem({ id: 'fn_' + slug(dept).replace(/-/g, '_'), name: dept, level: 1, order: items.length, status: 'active' });
+          items.push(parent);
+          have[parent.id] = true;
+        }
+        items.push(mapItem({ id: act.id, name: act.name, level: 2, parentId: parent.id, type: 'standalone', order: 0, status: 'active', assignments: act.assignments }));
+        have[act.id] = true;
+      });
+    }
+    items = canonicalizeFunctions(items);
+    company.map = { version: 1, items: items, settings: mapSettings(raw.settings) };
+    company.activities = legacyActivities(items, company.activities);
+    company.tools = company.tools || {};
+    if (!company.tools.activityMap || typeof company.tools.activityMap !== 'object') company.tools.activityMap = { byItem: {} };
+    if (!company.tools.activityMap.byItem || typeof company.tools.activityMap.byItem !== 'object') company.tools.activityMap.byItem = {};
+    return company;
+  }
+
+  function canonicalizeFunctions(items) {
+    var keeper = {};
+    var redirect = {};
+    items.forEach(function (item) {
+      if (item.level !== 1) return;
+      item.name = canonicalFunction(item.name);
+      if (!keeper[item.name]) keeper[item.name] = item;
+      else redirect[item.id] = keeper[item.name].id;
+    });
+    items.forEach(function (item) {
+      if (redirect[item.parentId]) item.parentId = redirect[item.parentId];
+    });
+    return items.filter(function (item) { return !redirect[item.id]; });
+  }
+
+  function findMapMatch(items, incoming) {
+    var byId = null, byKey = null, byName = null;
+    var nameKey = activityNameKey(incoming.name);
+    items.forEach(function (item) {
+      if (incoming.id && item.id === incoming.id) byId = item;
+      if (!byKey && incoming.templateKey && item.templateKey && item.templateKey === incoming.templateKey) byKey = item;
+      if (!byName && item.level === incoming.level && activityNameKey(item.name) === nameKey) byName = item;
+    });
+    return byId || byKey || byName;
+  }
+
+  function keepExtra(base, raw) {
+    if (!raw || typeof raw !== 'object') return;
+    var known = { app: 1, version: 1, exportedAt: 1, company: 1, roster: 1, activities: 1, seats: 1, map: 1, tools: 1, id: 1, companyName: 1, name: 1, people: 1, assessment: 1, sessions: 1, session: 1, employees: 1, sampleKey: 1 };
+    Object.keys(raw).forEach(function (key) {
+      if (!known[key] && raw[key] != null) base[key] = clone(raw[key]);
+    });
+  }
+
+  function rememberCompany(company) {
+    try { if (typeof localStorage !== 'undefined') localStorage.setItem(COMPANY_KEY, JSON.stringify(company)); } catch (e) {}
+  }
+  function recallCompany() {
+    try {
+      if (typeof localStorage === 'undefined') return null;
+      var raw = localStorage.getItem(COMPANY_KEY);
+      if (!raw) return null;
+      return parse(raw).company;
+    } catch (e) { return null; }
+  }
+
+  function fileLabel(source) {
+    if (source === 'assessment') return 'a team assessment';
+    if (source === 'company') return 'a company file';
+    if (source === 'owner-pack') return 'an owner pack';
+    if (source === 'roles') return 'an open-seat list';
+    if (source === 'performance') return 'a performance review';
+    return 'a file';
+  }
+
+  function describeFile(current, parsed) {
+    var incoming = parsed.company;
+    var items = (current && current.map && current.map.items) || [];
+    var adds = [], updates = [];
+    (incoming.map.items || []).forEach(function (raw) {
+      if (!raw || raw.level === 1 || !text(raw.name)) return;
+      var match = findMapMatch(items, raw);
+      if (match) updates.push(raw.name);
+      else adds.push(raw.name);
+    });
+    return { source: parsed.source, label: fileLabel(parsed.source), adds: adds, updates: updates };
+  }
+
+  function applyFile(current, parsed, mode) {
+    if (mode !== 'merge' || !current || !current.map || !(current.map.items || []).length) {
+      var replaced = clone(parsed.company);
+      keepExtra(replaced, parsed.company);
+      replaced.app = APP;
+      replaced.version = VERSION;
+      return normalizeMap(replaced, { importActivities: true });
+    }
+    var next = clone(current);
+    var incoming = parsed.company;
+    if (incoming.company && incoming.company.name) next.company.name = incoming.company.name;
+    next.roster = mergeRoster(next.roster, incoming.roster);
+    if ((incoming.seats || []).length) next.seats = incoming.seats;
+    next.tools = Object.assign({}, next.tools || {}, incoming.tools || {});
+    var items = next.map.items;
+    (incoming.map.items || []).forEach(function (raw) {
+      var inc = mapItem(raw);
+      if (!inc.name) return;
+      if (inc.level === 1) inc.name = canonicalFunction(inc.name);
+      var match = findMapMatch(items, inc);
+      if (match) {
+        if (inc.assignments && inc.assignments.length) match.assignments = inc.assignments;
+        if (inc.notes && !match.notes) match.notes = inc.notes;
+        if (inc.frequency && !match.frequency) match.frequency = inc.frequency;
+        if (inc.type === 'process') match.type = 'process';
+        if (inc.level === 1) match.name = canonicalFunction(match.name);
+        return;
+      }
+      if (inc.level === 1) return;
+      if (inc.level === 2) {
+        var parentName = 'Operations';
+        (incoming.map.items || []).forEach(function (row) { if (row && row.id === inc.parentId) parentName = canonicalFunction(row.name); });
+        var parent = null;
+        items.forEach(function (item) { if (!parent && item.level === 1 && canonicalFunction(item.name) === parentName) parent = item; });
+        if (!parent) {
+          parent = mapItem({ id: 'fn_' + slug(parentName).replace(/-/g, '_'), name: parentName, level: 1, order: items.length, status: 'active' });
+          items.push(parent);
+        }
+        inc.parentId = parent.id;
+        items.push(inc);
+        return;
+      }
+      var parentRaw = null;
+      (incoming.map.items || []).forEach(function (row) { if (row && row.id === inc.parentId) parentRaw = row; });
+      var parentMatch = parentRaw ? findMapMatch(items, parentRaw) : null;
+      if (parentMatch) {
+        inc.parentId = parentMatch.id;
+        items.push(inc);
+      }
+    });
+    next.app = APP;
+    next.version = VERSION;
+    return normalizeMap(next, { importActivities: true });
+  }
+
+  function validateMap(items) {
+    var errors = [];
+    var warnings = [];
+    var byId = {};
+    (items || []).forEach(function (item) { byId[item.id] = item; });
+    (items || []).forEach(function (item) {
+      if (!item.name) errors.push('An item needs a name.');
+      var label = item.name || 'An item';
+      if (item.level === 1) {
+        if (item.parentId) errors.push(label + ' is a function, so it should not sit under another item.');
+      } else {
+        var parent = byId[item.parentId];
+        if (!parent) errors.push(label + ' needs a parent one level up.');
+        else if (parent.level !== item.level - 1) errors.push(label + ' is under ' + (parent.name || 'an item') + ', which is not one level up.');
+      }
+      if (item.afterId && !byId[item.afterId]) errors.push(label + ' comes after an item that is not on the map.');
+      if (item.afterId === item.id) errors.push(label + ' cannot come after itself.');
+      var startsProcess = item.level === 3 && parent && parent.type === 'process' && !item.afterId;
+      if (item.level > 1 && !item.frequency && !item.afterId && item.type !== 'process' && !startsProcess) warnings.push(label + ' has no frequency and does not come after another item.');
+      if (item.afterId) {
+        var seen = {};
+        var cur = item;
+        while (cur && cur.afterId) {
+          if (seen[cur.id]) {
+            errors.push('Comes-after links loop, including ' + label + '.');
+            break;
+          }
+          seen[cur.id] = true;
+          cur = byId[cur.afterId];
+        }
+      }
+    });
+    return { errors: errors, warnings: warnings };
+  }
+
   function blank() {
     return {
       app: APP,
@@ -54,7 +414,8 @@
       roster: [],
       activities: [],
       seats: [],
-      tools: {}
+      map: blankMap(),
+      tools: { activityMap: { byItem: {} } }
     };
   }
 
@@ -140,8 +501,10 @@
     base.activities = (activities || []).map(activity).filter(function (row) { return row.name; });
     base.seats = (seats || []).map(seat);
     base.tools = tools || {};
+    base.map = raw && raw.map && typeof raw.map === 'object' ? raw.map : blankMap();
     base.exportedAt = text(raw && raw.exportedAt);
-    return base;
+    keepExtra(base, raw);
+    return normalizeMap(base, { importActivities: true });
   }
 
   function assessmentOf(data) {
@@ -292,8 +655,10 @@
       next.roster = incoming.roster.map(person);
       next.activities = incoming.activities;
       next.seats = incoming.seats;
+      next.map = incoming.map || next.map;
       next.tools = incoming.tools || {};
       applyBrand(next.company, readBrand(incoming.company));
+      keepExtra(next, incoming);
     } else if (parsed.source === 'owner-pack' || parsed.source === 'assessment') {
       next.activities = incoming.activities;
       next.seats = incoming.seats;
@@ -306,7 +671,7 @@
     }
     next.app = APP;
     next.version = VERSION;
-    return next;
+    return normalizeMap(next, { importActivities: true });
   }
 
   function activitiesForPerson(company, personId) {
@@ -513,7 +878,7 @@
   function mount(options) {
     if (typeof document === 'undefined') return null;
     options = options || {};
-    var state = blank();
+    var state = recallCompany() || blank();
     if (!document.getElementById('sc-style')) {
       var style = document.createElement('style');
       style.id = 'sc-style';
@@ -601,7 +966,6 @@
     function emitBrand() {
       if (typeof options.onBrand === 'function') options.onBrand(state.company);
     }
-
     brand.addEventListener('input', function (event) {
       var key = event.target.getAttribute('data-sc');
       if (BRAND_KEYS.indexOf(key) < 0) return;
@@ -669,6 +1033,7 @@
         try {
           var parsed = parse(String(reader.result || ''));
           state = applyIncoming(state, parsed);
+          rememberCompany(state);
           nameInput.value = state.company.name || '';
           paintBrand();
           setMessage(sourceNote(parsed.source, parsed.company));
@@ -700,6 +1065,7 @@
       if (typeof options.toolData === 'function') state.tools[options.tool] = options.toolData(state) || {};
       var copy = clone(state);
       if (options.tool !== 'pay') delete copy.tools.pay;
+      rememberCompany(copy);
       var filename = slug(copy.company.name) + '-company.json';
       if (typeof options.fileName === 'function') filename = options.fileName(copy) || filename;
       download(filename, copy);
@@ -709,7 +1075,7 @@
         : options.tool === 'pay'
         ? ' Pay stays in this file. The other tools leave it out when they save.'
         : options.tool === 'systems'
-        ? ' The systems summary is in this file. Download the full review from the tool when you need every step.'
+        ? ' The systems summary is in this file. Download the full review from the tool when you need every step. Pay is not in this copy.'
         : ' Pay is not in this copy.';
       setMessage('Saved the company file for ' + (copy.company.name || 'this company') + '.' + extra);
       renderPick();
@@ -721,6 +1087,7 @@
       get: function () { return state; },
       set: function (next) {
         state = next || blank();
+        rememberCompany(state);
         nameInput.value = state.company.name || '';
         paintBrand();
         renderPick();
@@ -735,6 +1102,7 @@
           if (partial[key] != null) state.company[key] = partial[key];
         });
         activeCompany = state.company;
+        rememberCompany(state);
         paintBrand();
         paintPrintLetterhead();
       },
@@ -745,9 +1113,19 @@
   return {
     APP: APP,
     VERSION: VERSION,
+    LIB: LIB,
     blank: blank,
     parse: parse,
     applyIncoming: applyIncoming,
+    normalizeMap: normalizeMap,
+    validateMap: validateMap,
+    mapItem: mapItem,
+    download: download,
+    rememberCompany: rememberCompany,
+    recallCompany: recallCompany,
+    canonicalFunction: canonicalFunction,
+    describeFile: describeFile,
+    applyFile: applyFile,
     person: person,
     activitiesForPerson: activitiesForPerson,
     openSeats: openSeats,

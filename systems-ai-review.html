@@ -1167,7 +1167,7 @@ function sampleReview(){
   e.launch.timeline = SystemsReview.standardTimeline("2027-03-15");
   e.train.sessions = [{date:"2027-03-16", employee:"Riley Chen", topic:"Crew schedule on the phone", summary:"Walked through Saturday crews", recorded:true}];
   e.train.feedback = [{date:"2027-03-16", who:"Riley Chen", item:"Crew schedule", what:"Saturday crews were hard to see", owner:"Riley Chen", status:"Open"}];
-  e.gates = {1:{done:true,by:"Dana Okonkwo",date:"2026-12-01"}};
+  e.gates = {};
   return e;
 }
 
@@ -1236,16 +1236,42 @@ function syncCompanyName(name){
   companyApi.patch({ name: name });
 }
 function mergeActivityTasks(eng, company){
-  const have = new Set((eng.tasks||[]).map(t => (t.task||"").trim().toLowerCase()).filter(Boolean));
-  const byId = {};
-  (company.roster||[]).forEach(p => { if(p && p.id) byId[p.id] = p; });
-  (company.activities||[]).forEach(a => {
-    if(!a || !a.name || have.has(a.name.trim().toLowerCase())) return;
-    const assigns = (a.assignments||[]).slice().sort((x,y)=>(Number(y.pct)||0)-(Number(x.pct)||0));
+  eng.tasks = eng.tasks || [];
+  const roster = {};
+  (company.roster||[]).forEach(p => { if(p && p.id) roster[p.id] = p; });
+  const mapItems = (company.map && company.map.items) || [];
+  const byMap = {};
+  mapItems.forEach(item => { if(item && item.id) byMap[item.id] = item; });
+  const actById = {};
+  (company.activities||[]).forEach(a => { if(a && a.id) actById[a.id] = a; });
+  const rows = [];
+  if(mapItems.length){
+    mapItems.forEach(item => {
+      if(!item || !item.name || item.status === "retired" || (item.level !== 2 && item.level !== 3)) return;
+      const parent = byMap[item.parentId];
+      const act = actById[item.id] || (parent && actById[parent.id]);
+      let assigns = (item.assignments && item.assignments.length) ? item.assignments : ((act && act.assignments) || []);
+      if((!assigns || !assigns.length) && parent && parent.assignments && parent.assignments.length) assigns = parent.assignments;
+      const label = item.level === 3 && parent ? parent.name + ": " + item.name : item.name;
+      rows.push({ id: item.id, name: label, assignments: assigns });
+    });
+  } else {
+    (company.activities||[]).forEach(a => { if(a && a.name) rows.push({ id: a.id, name: a.name, assignments: a.assignments||[] }); });
+  }
+  rows.forEach(row => {
+    const assigns = (row.assignments||[]).slice().sort((x,y)=>(Number(y.pct)||0)-(Number(x.pct)||0));
     const ownerRow = assigns.find(x => x.role==="owner") || assigns[0];
-    const person = ownerRow && byId[ownerRow.personId];
-    eng.tasks.push({id:uid(), task:a.name, owner: person ? person.name : "", share: ownerRow && ownerRow.pct ? ownerRow.pct : "", freq:"", time:"", rules:"", trigger:"", risk:"", sens:"", coverage:"", documented:"", path:"", buildOwner:"", effort:"", cost:"", target:""});
-    have.add(a.name.trim().toLowerCase());
+    const person = ownerRow && roster[ownerRow.personId];
+    let existing = eng.tasks.find(t => t.itemId && t.itemId === row.id);
+    if(!existing) existing = eng.tasks.find(t => !t.itemId && (t.task||"").trim().toLowerCase() === String(row.name||"").trim().toLowerCase());
+    if(existing){
+      existing.itemId = row.id;
+      existing.task = row.name;
+      if(person) existing.owner = person.name;
+      if(ownerRow && ownerRow.pct) existing.share = ownerRow.pct;
+      return;
+    }
+    eng.tasks.push({id:uid(), itemId: row.id, task: row.name, owner: person ? person.name : "", share: ownerRow && ownerRow.pct ? ownerRow.pct : "", freq:"", time:"", rules:"", trigger:"", risk:"", sens:"", coverage:"", documented:"", path:"", buildOwner:"", effort:"", cost:"", target:""});
   });
 }
 function hydrateSystems(eng, saved){
@@ -1282,6 +1308,10 @@ function systemsSummary(eng){
     software: (eng.discover.software||[]).filter(row => row.name).map(row => ({name:row.name, decision: decisions[row.id] || recTool(eng, row)[0], cost: row.cost||""})),
     sourceOfTruth: (eng.discover.sot||[]).map(r => ({type:r.type, lives:r.lives||"", who:r.who||"", twice:r.twice||"", owner:r.owner||""})),
     roadmap: roadmap(eng).map(t => ({task:t.task, path:pathOf(t), owner: t.buildOwner || t.owner || "", target: t.target||""})),
+    byItem: (eng.tasks||[]).reduce((acc, t) => {
+      if(t && t.itemId) acc[t.itemId] = { task: t.task||"", owner: t.owner||"", share: t.share||"", path: pathOf(t), target: t.target||"" };
+      return acc;
+    }, {}),
     signOffs: [1,2,3,4,5,6,7,8].map(n => { const g = eng.gates[n]||{}; return {step:n, done:!!g.done, by:g.by||"", date:g.date||""}; })
   };
 }
@@ -1308,7 +1338,8 @@ function adoptCompany(company, source){
   persistNow();
   render();
   if(source==="owner-pack") setFileMsg("Opened the owner pack. Step 2 uses the team assessment activities, with owners and percentages.");
-  else if(source==="company") setFileMsg("Opened the company file. The systems summary is filled in where this review was empty.");
+  else if(source==="company") setFileMsg("Opened a company file. Tasks use the map item id, including process steps.");
+  else if(source==="assessment") setFileMsg("Opened a team assessment. Tasks use each activity id, with the owner and percent.");
   else setFileMsg("Opened the file.");
 }
 function loadReviewRecord(raw){
@@ -1411,8 +1442,13 @@ function viewHome(){
     <form class="btn-row" id="newEngForm">
       <button type="submit" class="btn-primary">Start a review</button>
     </form>
-    <p class="hint">Type the company name in the bar above, then start. Start creates a new review. It does not rename one you already have. Use Rename on a saved review to change its name.</p>
+    <p class="hint">Type the company name in the bar above, then start. Start creates a new review. It does not rename one you already have. Use Rename on a saved review to change its name. Download the company file from Activity Map or Team Assessment, then open it here.</p>
     ${nameClash ? `<div class="name-clash" role="status"><p>A review named ${esc(nameClash.name)} is already saved.</p><div class="btn-row" style="margin:0"><button type="button" class="btn-primary" data-act="openNamed" data-id="${esc(nameClash.id)}">Open the saved one</button><button type="button" class="btn-secondary" data-act="renameInstead">Start new with a different name</button></div></div>` : ""}
+    <div class="card" id="nextStep">
+      <h3>Next step</h3>
+      <p>The process tool is not built yet. Download the company file if you need it on another computer. Activity Map and Team Assessment are the steps before this one.</p>
+      <p><a href="https://blimi-adler.github.io/structure-internal-tools/activity-map.html">Activity Map</a> · <a href="https://blimi-adler.github.io/structure-internal-tools/team-assessment-tool.html">Team Assessment</a></p>
+    </div>
     <div class="btn-row">
       <button type="button" class="btn-secondary" data-act="sample">Load a sample client</button>
       <button type="button" class="btn-secondary" data-act="openFile">Open a saved file</button>
@@ -1744,6 +1780,25 @@ companyApi = StructureCompany.mount({
 if(savedStep!=null) currentStep = savedStep;
 if(currentId && store[currentId]) showClientChrome(store[currentId]);
 render();
+try {
+  const stored = companyApi && companyApi.get ? companyApi.get() : null;
+  const hasWork = stored && ((stored.map && stored.map.items && stored.map.items.length) || (stored.activities && stored.activities.length));
+  if(hasWork){
+    const name = (stored.company && stored.company.name) || "";
+    const eng = name ? Object.values(store).find(r => (r.name||"").toLowerCase()===name.toLowerCase() && !r.sampleKey) : null;
+    const current = store[currentId];
+    if(eng && current && current.id === eng.id){
+      mergeActivityTasks(eng, stored);
+      persistNow();
+      render();
+    } else if(!current || current.sampleKey){
+      adoptCompany(stored, "company");
+    } else if(eng){
+      mergeActivityTasks(eng, stored);
+      persistNow();
+    }
+  }
+} catch (err) {}
 setSavePill("Saved in this browser","saved");
 document.getElementById("openFile").addEventListener("change", e=>onOpenFile(e.target));
 
