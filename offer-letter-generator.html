@@ -25034,6 +25034,11 @@ if (window.StructureCompany) {
         logoType = brand.logo.indexOf('image/png') === 5 ? 'image/png' : 'image/jpeg';
       }
       var saved = company.tools && company.tools.offer;
+      if (pendingHireHandoff() && !offerFormTouched) {
+        if (saved) restoreOffer(saved);
+        applyHireHandoff();
+        return;
+      }
       if (saved && (saved.empFirst || saved.jobTitle || saved.companyName) && !v('empFirst') && !v('jobTitle')) restoreOffer(saved);
     },
     rosterFromTool: function () {
@@ -25051,21 +25056,27 @@ function firstPayAmount(text) {
   var n = Number(nums[0].replace(/,/g, ''));
   return isFinite(n) && n > 0 ? String(n) : '';
 }
-function applyHireHandoff() {
-  var data = null;
+var hireHandoffPayload = null;
+var offerFormTouched = false;
+function pendingHireHandoff() {
+  if (hireHandoffPayload) return hireHandoffPayload;
   try {
     var raw = localStorage.getItem('structure.offerHandoff');
     if (raw) {
-      data = JSON.parse(raw);
+      hireHandoffPayload = JSON.parse(raw);
       localStorage.removeItem('structure.offerHandoff');
     }
   } catch (e) {}
-  if (!data) {
+  if (!hireHandoffPayload) {
     var params = new URLSearchParams(window.location.search);
     if (params.get('name') || params.get('role') || params.get('pay') || params.get('start')) {
-      data = { name: params.get('name') || '', role: params.get('role') || '', pay: params.get('pay') || '', startDate: params.get('start') || '' };
+      hireHandoffPayload = { name: params.get('name') || '', role: params.get('role') || '', pay: params.get('pay') || '', startDate: params.get('start') || '' };
     }
   }
+  return hireHandoffPayload;
+}
+function applyHireHandoff() {
+  var data = pendingHireHandoff();
   if (!data) return;
   function writeOfferField(id, value) {
     var el = document.getElementById(id);
@@ -25077,10 +25088,10 @@ function applyHireHandoff() {
   writeOfferField('empLast', names.last);
   writeOfferField('jobTitle', data.role || '');
   writeOfferField('dept', data.department || '');
-  writeOfferField('reportsTo', data.reportsTo || '');
+  if ('reportsTo' in data) writeOfferField('reportsTo', data.reportsTo || '');
   writeOfferField('roleDesc', data.purpose || '');
   writeOfferField('startDate', data.startDate || '');
-  writeOfferField('workHours', data.workHours || '');
+  if ('workHours' in data) writeOfferField('workHours', data.workHours || '');
   writeOfferField('companyName', data.companyName || '');
   if (data.empType) writeOfferField('empType', data.empType);
   if (data.payType === 'hourly' || data.payType === 'salary') writeOfferField('payType', data.payType);
@@ -25093,7 +25104,7 @@ function applyHireHandoff() {
     noteEl.textContent = data.payNote || '';
   }
   var list = document.getElementById('respList');
-  if (list) {
+  if (list && 'responsibilities' in data) {
     list.innerHTML = '';
     (data.responsibilities || []).forEach(function (line) {
       if (!String(line || '').trim()) return;
@@ -25106,6 +25117,17 @@ function applyHireHandoff() {
   if (currentStep < 0) startTool();
   goTo(1);
 }
+function bootOfferPage() {
+  var data = pendingHireHandoff();
+  if (data && window.StructureCompany && StructureCompany.recallCompany) {
+    var company = null;
+    try { company = StructureCompany.recallCompany(); } catch (e) { company = null; }
+    var saved = company && company.tools && company.tools.offer;
+    if (saved) restoreOffer(saved);
+  }
+  applyHireHandoff();
+}
+document.addEventListener('input', function () { offerFormTouched = true; });
 function downloadDocx(blob, data) {
   var url = URL.createObjectURL(blob);
   var a = document.createElement('a');
@@ -25117,7 +25139,15 @@ function downloadDocx(blob, data) {
   document.body.removeChild(a);
   URL.revokeObjectURL(url);
 }
-applyHireHandoff();
+bootOfferPage();
+window.addEventListener('load', function () {
+  function again() {
+    if (hireHandoffPayload && !offerFormTouched) applyHireHandoff();
+  }
+  again();
+  setTimeout(again, 0);
+  setTimeout(again, 250);
+});
 </script>
 </body>
 </html>
