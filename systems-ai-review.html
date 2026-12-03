@@ -664,7 +664,7 @@ function view2(eng){
     const rec=recommend(t), p=pathOf(t);
     return `<tr>
     <td class="name-col">${nameField(`tasks.${i}.task`, t.task, "Task")}</td>
-    <td class="owner-col">${personPick(`tasks.${i}.owner`, t.owner, "Owner")}</td>
+    <td class="owner-col">${personPick(`tasks.${i}.owner`, t.owner, "Owner")}${(t.assignees||[]).length?`<div class="muted assignee-line">${t.assignees.map(a=>esc(a.name)+" "+a.pct+"%").join(", ")}</div>`:""}</td>
     <td><input type="text" inputmode="numeric" data-num="1" data-min="0" data-max="100" data-k="tasks.${i}.share" value="${esc(t.share === 0 || t.share ? t.share : "")}" aria-label="Share of time, percent"></td>
     <td>${scoreSel(`tasks.${i}.freq`,t.freq,"How often, 1 to 5")}</td>
     <td>${scoreSel(`tasks.${i}.time`,t.time,"Time each, 1 to 5")}</td>
@@ -1073,6 +1073,7 @@ function viewPlaybook(){
 /* ---------- storage: this browser only, same as the other structure tools ---------- */
 const STORE_KEY = "structure.systemsReview.v1";
 const APP_ID = "structure-systems-ai-review";
+let loadedCompanyName = "";
 let DB = {reviews:[], activeId:null};
 let store = {}; let currentId = null; let currentStep = 0; // 0 = home
 let savedStep = null;
@@ -1249,9 +1250,10 @@ function mergeActivityTasks(eng, company){
     mapItems.forEach(item => {
       if(!item || !item.name || item.status === "retired" || (item.level !== 2 && item.level !== 3)) return;
       const parent = byMap[item.parentId];
-      const act = actById[item.id] || (parent && actById[parent.id]);
-      let assigns = (item.assignments && item.assignments.length) ? item.assignments : ((act && act.assignments) || []);
-      if((!assigns || !assigns.length) && parent && parent.assignments && parent.assignments.length) assigns = parent.assignments;
+      const act = item.level === 3 ? null : actById[item.id];
+      let assigns = [];
+      if (item.level === 3) assigns = (item.assignments && item.assignments.length) ? item.assignments : [];
+      else assigns = (item.assignments && item.assignments.length) ? item.assignments : ((act && act.assignments) || []);
       const label = item.level === 3 && parent ? parent.name + ": " + item.name : item.name;
       rows.push({ id: item.id, name: label, assignments: assigns });
     });
@@ -1259,19 +1261,22 @@ function mergeActivityTasks(eng, company){
     (company.activities||[]).forEach(a => { if(a && a.name) rows.push({ id: a.id, name: a.name, assignments: a.assignments||[] }); });
   }
   rows.forEach(row => {
-    const assigns = (row.assignments||[]).slice().sort((x,y)=>(Number(y.pct)||0)-(Number(x.pct)||0));
-    const ownerRow = assigns.find(x => x.role==="owner") || assigns[0];
-    const person = ownerRow && roster[ownerRow.personId];
+    const people = (row.assignments || []).map(entry => {
+      const person = roster[entry.personId];
+      return { name: person ? person.name : "", role: entry.role === "helper" ? "helper" : "owner", pct: Number(entry.pct) || 0 };
+    }).filter(entry => entry.name);
+    const lead = people.filter(row => row.role === "owner").sort((a,b) => b.pct - a.pct)[0] || people.slice().sort((a,b) => b.pct - a.pct)[0];
     let existing = eng.tasks.find(t => t.itemId && t.itemId === row.id);
     if(!existing) existing = eng.tasks.find(t => !t.itemId && (t.task||"").trim().toLowerCase() === String(row.name||"").trim().toLowerCase());
     if(existing){
       existing.itemId = row.id;
       existing.task = row.name;
-      if(person) existing.owner = person.name;
-      if(ownerRow && ownerRow.pct) existing.share = ownerRow.pct;
+      existing.assignees = people;
+      existing.owner = lead ? lead.name : "";
+      existing.share = lead ? lead.pct : "";
       return;
     }
-    eng.tasks.push({id:uid(), itemId: row.id, task: row.name, owner: person ? person.name : "", share: ownerRow && ownerRow.pct ? ownerRow.pct : "", freq:"", time:"", rules:"", trigger:"", risk:"", sens:"", coverage:"", documented:"", path:"", buildOwner:"", effort:"", cost:"", target:""});
+    eng.tasks.push({id:uid(), itemId: row.id, task: row.name, owner: lead ? lead.name : "", share: lead ? lead.pct : "", assignees: people, freq:"", time:"", rules:"", trigger:"", risk:"", sens:"", coverage:"", documented:"", path:"", buildOwner:"", effort:"", cost:"", target:""});
   });
 }
 function hydrateSystems(eng, saved){
@@ -1309,13 +1314,13 @@ function systemsSummary(eng){
     sourceOfTruth: (eng.discover.sot||[]).map(r => ({type:r.type, lives:r.lives||"", who:r.who||"", twice:r.twice||"", owner:r.owner||""})),
     roadmap: roadmap(eng).map(t => ({task:t.task, path:pathOf(t), owner: t.buildOwner || t.owner || "", target: t.target||""})),
     byItem: (eng.tasks||[]).reduce((acc, t) => {
-      if(t && t.itemId) acc[t.itemId] = { task: t.task||"", owner: t.owner||"", share: t.share||"", path: pathOf(t), target: t.target||"" };
+      if(t && t.itemId) acc[t.itemId] = { task: t.task||"", owner: t.owner||"", share: t.share||"", assignees: t.assignees||[], path: pathOf(t), target: t.target||"" };
       return acc;
     }, {}),
     signOffs: [1,2,3,4,5,6,7,8].map(n => { const g = eng.gates[n]||{}; return {step:n, done:!!g.done, by:g.by||"", date:g.date||""}; })
   };
 }
-function adoptCompany(company, source){
+function adoptCompany(company, source, quiet){
   const name = (company.company && company.company.name) || "";
   let eng = name ? Object.values(store).find(r => (r.name||"").toLowerCase()===name.toLowerCase() && !r.sampleKey) : null;
   if(!eng){
@@ -1337,6 +1342,7 @@ function adoptCompany(company, source){
   showClientChrome(eng);
   persistNow();
   render();
+  if(quiet) return;
   if(source==="owner-pack") setFileMsg("Opened the owner pack. Step 2 uses the team assessment activities, with owners and percentages.");
   else if(source==="company") setFileMsg("Opened a company file. Tasks use the map item id, including process steps.");
   else if(source==="assessment") setFileMsg("Opened a team assessment. Tasks use each activity id, with the owner and percent.");
@@ -1369,6 +1375,8 @@ function onOpenFile(input){
         const next = StructureCompany.applyIncoming(companyApi ? companyApi.get() : StructureCompany.blank(), parsed);
         if(companyApi) companyApi.set(next);
         adoptCompany(next, parsed.source);
+        loadedCompanyName = (next.company && next.company.name) || "";
+        render();
         window.scrollTo(0,0);
       }
     }catch(err){
@@ -1476,11 +1484,12 @@ function viewHome(){
 function render(){
   if(currentStep!==0 && brandDetached && store[currentId]) showClientChrome(store[currentId]);
   renderHeader();
+  const banner = loadedCompanyName ? `<div class="card" id="loadedCompany" role="status" style="display:flex;justify-content:space-between;gap:12px;align-items:center"><p style="margin:0">Loaded ${esc(loadedCompanyName)}.</p><button type="button" class="btn-secondary" data-act="changeCompany">Change</button></div>` : "";
   const eng = store[currentId];
-  if(currentStep===10){ main.innerHTML = viewPlaybook(); highlightPlaceholders(main); return; }
-  if(!eng || currentStep===0){ main.innerHTML = viewHome(); highlightPlaceholders(main); return; }
+  if(currentStep===10){ main.innerHTML = banner + viewPlaybook(); highlightPlaceholders(main); return; }
+  if(!eng || currentStep===0){ main.innerHTML = banner + viewHome(); highlightPlaceholders(main); return; }
   const views={1:view1,2:view2,3:view3,4:view4,5:view5,6:view6,7:view7,8:view8,9:view9};
-  main.innerHTML = views[currentStep](eng) + (currentStep<9?`<div class="btn-row no-print" style="justify-content:space-between;margin-top:20px">${currentStep>1?`<button class="btn-secondary" type="button" data-step="${currentStep-1}">Back</button>`:'<span></span>'}<button class="btn-primary" type="button" data-step="${currentStep+1}">${currentStep===8?'See the outputs':'Next step'}</button></div>`:'');
+  main.innerHTML = banner + views[currentStep](eng) + (currentStep<9?`<div class="btn-row no-print" style="justify-content:space-between;margin-top:20px">${currentStep>1?`<button class="btn-secondary" type="button" data-step="${currentStep-1}">Back</button>`:'<span></span>'}<button class="btn-primary" type="button" data-step="${currentStep+1}">${currentStep===8?'See the outputs':'Next step'}</button></div>`:'');
   highlightPlaceholders(main);
   growNames(main);
 }
@@ -1713,7 +1722,7 @@ document.addEventListener("click", e=>{
     persistNow(); render(); window.scrollTo(0,0); return;
   }
   if(b.dataset.act==="sample"){ const s=sampleReview(); store[s.id]=s; currentId=s.id; currentStep=1; showClientChrome(s); persistNow(); render(); window.scrollTo(0,0); setFileMsg(""); return; }
-  if(b.dataset.act==="openFile"){ document.getElementById("openFile").click(); return; }
+  if(b.dataset.act==="openFile" || b.dataset.act==="changeCompany"){ document.getElementById("openFile").click(); return; }
   const eng = store[currentId]; if(!eng) return;
   if(b.dataset.add){ const arr=getPath(eng,b.dataset.add)||[]; arr.push(rowTemplate(b.dataset.add)); setPath(eng,b.dataset.add,arr); markDirty(); rerenderKeepScroll(); return; }
   if(b.dataset.del){ const parts=b.dataset.del.split("."); const i=Number(parts.pop()); const arr=getPath(eng,parts.join(".")); if(Array.isArray(arr)){ arr.splice(i,1); markDirty(); rerenderKeepScroll(); } return; }
@@ -1759,6 +1768,7 @@ function downloadDoc(eng){
 
 /* ---------- boot ---------- */
 loadDB();
+const storedCompany = (window.StructureCompany && StructureCompany.recallCompany) ? StructureCompany.recallCompany() : null;
 companyApi = StructureCompany.mount({
   tool: "systems",
   title: "Systems & AI Review",
@@ -1781,22 +1791,20 @@ if(savedStep!=null) currentStep = savedStep;
 if(currentId && store[currentId]) showClientChrome(store[currentId]);
 render();
 try {
-  const stored = companyApi && companyApi.get ? companyApi.get() : null;
-  const hasWork = stored && ((stored.map && stored.map.items && stored.map.items.length) || (stored.activities && stored.activities.length));
-  if(hasWork){
-    const name = (stored.company && stored.company.name) || "";
-    const eng = name ? Object.values(store).find(r => (r.name||"").toLowerCase()===name.toLowerCase() && !r.sampleKey) : null;
+  const stored = storedCompany;
+  const hasWork = stored && ((stored.map && stored.map.items && stored.map.items.length) || (stored.activities && stored.activities.length) || (stored.roster && stored.roster.length));
+  const name = stored && stored.company && stored.company.name;
+  if(hasWork && name){
+    loadedCompanyName = name;
+    if(companyApi && companyApi.set) companyApi.set(stored);
     const current = store[currentId];
-    if(eng && current && current.id === eng.id){
-      mergeActivityTasks(eng, stored);
+    const same = current && !current.sampleKey && (current.name||"").toLowerCase()===name.toLowerCase();
+    if(same){
+      mergeActivityTasks(current, stored);
       persistNow();
       render();
-    } else if(!current || current.sampleKey){
-      adoptCompany(stored, "company");
-    } else if(eng){
-      mergeActivityTasks(eng, stored);
-      persistNow();
-    }
+    } else adoptCompany(stored, "company", true);
+    setFileMsg("");
   }
 } catch (err) {}
 setSavePill("Saved in this browser","saved");

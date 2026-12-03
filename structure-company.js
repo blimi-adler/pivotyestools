@@ -1,6 +1,6 @@
 /* Shared company file for the structure tools.
    Twin file: this copy must stay identical in structure-internal-tools and pivotyestools.
-   Library version: 2026-12-03.2
+   Library version: 2026-12-03.3
    A browser opens and saves a JSON file. Nothing is uploaded.
    The owner pack and the team assessment are read here.
    Pay, private notes, and keep/coach/reassign/replace never enter the roster. */
@@ -11,9 +11,9 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   var APP = 'structure-company';
   var VERSION = 1;
-  var LIB = '2026-12-03.2';
+  var LIB = '2026-12-03.3';
   var COMPANY_KEY = 'structure.company.v1';
-  var ROSTER_KEYS = ['id', 'name', 'role', 'department', 'manager', 'startDate'];
+  var ROSTER_KEYS = ['id', 'name', 'role', 'department', 'place', 'manager', 'startDate'];
 
   function uid(prefix) {
     return prefix + '_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
@@ -428,7 +428,22 @@
     var out = {};
     ROSTER_KEYS.forEach(function (key) { out[key] = text(raw[key]); });
     if (!out.id) out.id = uid('p');
+    var place = norm(out.place);
+    out.place = place === 'field' || place === 'office' ? place : '';
     return out;
+  }
+
+  function fileDay() {
+    try {
+      return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+    } catch (e) {
+      return new Date().toISOString().slice(0, 10);
+    }
+  }
+
+  function companyFileName(company) {
+    var name = company && company.company ? company.company.name : '';
+    return slug(name) + '-company-' + fileDay() + '.json';
   }
 
   function activity(raw) {
@@ -1066,7 +1081,7 @@
       var copy = clone(state);
       if (options.tool !== 'pay') delete copy.tools.pay;
       rememberCompany(copy);
-      var filename = slug(copy.company.name) + '-company.json';
+      var filename = companyFileName(copy);
       if (typeof options.fileName === 'function') filename = options.fileName(copy) || filename;
       download(filename, copy);
       if (typeof options.onSave === 'function') options.onSave(copy);
@@ -1102,7 +1117,6 @@
           if (partial[key] != null) state.company[key] = partial[key];
         });
         activeCompany = state.company;
-        rememberCompany(state);
         paintBrand();
         paintPrintLetterhead();
       },
@@ -1121,6 +1135,8 @@
     validateMap: validateMap,
     mapItem: mapItem,
     download: download,
+    companyFileName: companyFileName,
+    COMPANY_KEY: COMPANY_KEY,
     rememberCompany: rememberCompany,
     recallCompany: recallCompany,
     canonicalFunction: canonicalFunction,
