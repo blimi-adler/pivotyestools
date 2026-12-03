@@ -528,7 +528,7 @@
       '<a href="index.html" aria-label="All tools"><img class="sc-mark" src="structure-wordmark.png" alt="structure"></a>' +
       '<div class="sc-tool"></div>' +
       '<div class="sc-spacer"></div>' +
-      '<label class="sc-company"><span>Company</span><input type="text" aria-label="Company name" placeholder="Company name"></label>' +
+      '<label class="sc-company"><span>Company name</span><input type="text" aria-label="Company name" placeholder="Company name"></label>' +
       '<button type="button" class="sc-btn" data-sc="brand">Company branding</button>' +
       '<button type="button" class="sc-btn" data-sc="open">Open</button>' +
       '<button type="button" class="sc-btn primary" data-sc="save">Save company file</button>' +
@@ -700,7 +700,10 @@
       if (typeof options.toolData === 'function') state.tools[options.tool] = options.toolData(state) || {};
       var copy = clone(state);
       if (options.tool !== 'pay') delete copy.tools.pay;
-      download(slug(copy.company.name) + '-company.json', copy);
+      var filename = slug(copy.company.name) + '-company.json';
+      if (typeof options.fileName === 'function') filename = options.fileName(copy) || filename;
+      download(filename, copy);
+      if (typeof options.onSave === 'function') options.onSave(copy);
       var extra = typeof options.saveNote === 'string'
         ? options.saveNote
         : options.tool === 'pay'
