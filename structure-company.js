@@ -1,6 +1,6 @@
 /* Shared company file for the structure tools.
    Twin file: this copy must stay identical in structure-internal-tools and pivotyestools.
-   Library version: 2026-12-03.4
+   Library version: 2026-12-03.5
    A browser opens and saves a JSON file. Nothing is uploaded.
    The owner pack and the team assessment are read here.
    Pay, private notes, and keep/coach/reassign/replace never enter the roster. */
@@ -11,7 +11,7 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   var APP = 'structure-company';
   var VERSION = 1;
-  var LIB = '2026-12-03.4';
+  var LIB = '2026-12-03.5';
   var COMPANY_KEY = 'structure.company.v1';
   var ROSTER_KEYS = ['id', 'name', 'role', 'department', 'place', 'manager', 'startDate'];
 
