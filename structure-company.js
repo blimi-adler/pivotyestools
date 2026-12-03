@@ -1,6 +1,6 @@
 /* Shared company file for the structure tools.
    Twin file: this copy must stay identical in structure-internal-tools and pivotyestools.
-   Library version: 2026-12-03.3
+   Library version: 2026-12-03.4
    A browser opens and saves a JSON file. Nothing is uploaded.
    The owner pack and the team assessment are read here.
    Pay, private notes, and keep/coach/reassign/replace never enter the roster. */
@@ -11,7 +11,7 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   var APP = 'structure-company';
   var VERSION = 1;
-  var LIB = '2026-12-03.3';
+  var LIB = '2026-12-03.4';
   var COMPANY_KEY = 'structure.company.v1';
   var ROSTER_KEYS = ['id', 'name', 'role', 'department', 'place', 'manager', 'startDate'];
 
@@ -433,17 +433,36 @@
     return out;
   }
 
-  function fileDay() {
+  function fileStamp() {
     try {
-      return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+      var parts = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'America/New_York',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        hourCycle: 'h23'
+      }).formatToParts(new Date());
+      function part(type) {
+        var found = null;
+        parts.forEach(function (item) { if (item.type === type) found = item.value; });
+        return found || '00';
+      }
+      return part('year') + '-' + part('month') + '-' + part('day') + '-' + part('hour') + part('minute');
     } catch (e) {
-      return new Date().toISOString().slice(0, 10);
+      return new Date().toISOString().slice(0, 16).replace('T', '-').replace(':', '');
     }
+  }
+
+  function datedFileName(name, kind) {
+    var label = text(kind) || 'file';
+    return slug(name) + '-' + label + '-' + fileStamp() + '.json';
   }
 
   function companyFileName(company) {
     var name = company && company.company ? company.company.name : '';
-    return slug(name) + '-company-' + fileDay() + '.json';
+    return datedFileName(name, 'company');
   }
 
   function activity(raw) {
@@ -1136,6 +1155,7 @@
     mapItem: mapItem,
     download: download,
     companyFileName: companyFileName,
+    datedFileName: datedFileName,
     COMPANY_KEY: COMPANY_KEY,
     rememberCompany: rememberCompany,
     recallCompany: recallCompany,
