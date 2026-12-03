@@ -309,6 +309,34 @@
   }
   .print-header { display: none; }
   .pdf-val { display: none; }
+  #hirePrint { display: none; }
+  .file-row { max-width: 640px; margin: 0 auto 16px; padding: 0 24px; }
+  .file-row-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  .file-row p, .hint { font-size: 13px; color: var(--stone); line-height: 1.45; margin-top: 8px; }
+  .print-hint { margin: 12px 0 0; padding: 12px 14px; background: #fff; border: 1px solid var(--ink); border-radius: 10px; color: var(--ink); font-size: 15px; font-weight: 600; }
+  .q-edit { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
+  .q-edit input { flex: 1; }
+  .archived-box { margin-top: 8px; font-size: 13px; color: var(--stone); }
+  .archived-box button { margin-left: 8px; }
+  @media print {
+    .sc-sticky, .sc-bar, .sc-sub, .sc-brand, .site-header, .progress-wrap, .candidate-bar, .file-row, .main { display: none !important; }
+    #hirePrint {
+      display: block !important; background: #fff !important; color: #292D30;
+      font-family: 'DM Sans', Arial, sans-serif; font-size: 11pt; line-height: 1.45;
+    }
+    #hirePrint .prose, #hirePrint td, #hirePrint li, #hirePrint p { overflow-wrap: anywhere; }
+    #hirePrint .block, #hirePrint ul, #hirePrint table { break-inside: avoid; page-break-inside: avoid; }
+    #hirePrint h1 { font-size: 22pt; font-weight: 500; margin: 0 0 4px; }
+    #hirePrint h2 { font-size: 13pt; margin: 12px 0 6px; break-after: avoid; page-break-after: avoid; }
+    #hirePrint table { width: 100%; border-collapse: collapse; margin: 0 0 8px; }
+    #hirePrint th, #hirePrint td { text-align: left; vertical-align: top; padding: 4px 6px; border-bottom: 1px solid #E4E4E4; }
+    #hirePrint th { font-size: 8pt; letter-spacing: 0.04em; text-transform: uppercase; color: #6B6560; }
+    #hirePrint .letter { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; border-bottom: 1px solid #292D30; padding-bottom: 8px; margin: 0 0 14px; }
+    #hirePrint .letter img { height: 48px; width: auto; max-width: 220px; object-fit: contain; }
+    #hirePrint .meta { color: #6B6560; font-size: 10pt; }
+    #hirePrint ul { margin: 0 0 8px 1.1em; }
+    @page { size: letter; margin: 0.7in; }
+  }
 
   @media (max-width: 560px) {
     .site-header { padding: 32px 20px 0; }
@@ -368,11 +396,18 @@
     <label>Candidate</label>
     <div class="candidate-tabs" id="candidateTabs"></div>
     <button class="ctab add-tab" onclick="addCandidate()">+ Add</button>
-    <button class="ctab" onclick="saveSession()" style="margin-left:4px;border-color:var(--border2);color:var(--text3);display:flex;align-items:center;gap:5px" title="Save session to file">
-      <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-      Save
-    </button>
+    <div id="archivedHost"></div>
   </div>
+</div>
+
+<div class="file-row" id="fileRow">
+  <div class="file-row-actions">
+    <button type="button" class="btn-secondary" onclick="saveSession()">Save file</button>
+    <button type="button" class="btn-secondary" onclick="document.getElementById('hireFile').click()">Open file</button>
+    <input type="file" id="hireFile" accept=".json,application/json" style="display:none" onchange="loadSession(event)">
+  </div>
+  <p>This browser saves as you type. Save file downloads this hire so you can open it on another computer. Open file replaces what is on this screen. The buttons in the top bar save the company file, which is separate.</p>
+  <div id="resumeError" style="font-size:13px;color:var(--red);margin-top:6px;display:none">That file is not a Right Hire file.</div>
 </div>
 
 <!-- CANDIDATE NAME MODAL -->
@@ -397,14 +432,6 @@
       <h1 class="intro-title">The <em>Right Hire</em><br>Guide</h1>
       <p style="font-size:16px;color:var(--text2);line-height:1.5;max-width:440px;margin:0 auto 24px">Five steps from job definition to final decision. Built so you and your team run the same process every time.</p>
       <button class="btn-primary" onclick="startTool()" style="font-size:15px;padding:13px 28px">I'm ready &rarr;</button>
-      <div style="margin-top:14px">
-        <label for="resumeUpload" style="display:inline-flex;align-items:center;gap:7px;font-size:14px;font-weight:500;color:var(--ink);background:var(--white);cursor:pointer;padding:8px 16px;border:1px solid var(--border2);border-radius:10px;transition:all 0.2s cubic-bezier(.22,.75,.22,1)" onmouseover="this.style.borderColor='var(--stone)'" onmouseout="this.style.borderColor='var(--border2)'">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-          Resume a saved session
-        </label>
-        <input type="file" id="resumeUpload" accept=".json" style="display:none" onchange="loadSession(event)">
-      </div>
-      <div id="resumeError" style="font-size:13px;color:var(--red);margin-top:6px;display:none">That file is not a Right Hire session. Open a company file or an owner pack from the bar at the top.</div>
       <div style="font-size:13px;color:var(--text3);margin-top:8px">or keep reading below</div>
     </div>
 
@@ -430,7 +457,7 @@
       <div class="eyebrow" style="margin-bottom:10px">How it works</div>
       <div style="display:grid;gap:7px">
         <div style="font-size:15px;color:var(--text2);display:flex;gap:10px;line-height:1.5"><span style="color:var(--stone);font-weight:600;flex-shrink:0">1 ·</span><span><strong style="color:var(--text);font-weight:600">Job setup:</strong> Define the role, responsibilities, must-haves, and salary range.</span></div>
-        <div style="font-size:15px;color:var(--text2);display:flex;gap:10px;line-height:1.5"><span style="color:var(--stone);font-weight:600;flex-shrink:0">2 ·</span><span><strong style="color:var(--text);font-weight:600">Phone filter:</strong> Six quick questions to screen before investing in a full interview.</span></div>
+        <div style="font-size:15px;color:var(--text2);display:flex;gap:10px;line-height:1.5"><span style="color:var(--stone);font-weight:600;flex-shrink:0">2 ·</span><span><strong style="color:var(--text);font-weight:600">Phone filter:</strong> A short set of questions before you invest in a full interview.</span></div>
         <div style="font-size:15px;color:var(--text2);display:flex;gap:10px;line-height:1.5"><span style="color:var(--stone);font-weight:600;flex-shrink:0">3 ·</span><span><strong style="color:var(--text);font-weight:600">Interview:</strong> Seven scored sections covering experience, fit, and problem solving.</span></div>
         <div style="font-size:15px;color:var(--text2);display:flex;gap:10px;line-height:1.5"><span style="color:var(--stone);font-weight:600;flex-shrink:0">4 ·</span><span><strong style="color:var(--text);font-weight:600">References:</strong> Two reference checks with structured questions.</span></div>
         <div style="font-size:15px;color:var(--text2);display:flex;gap:10px;line-height:1.5"><span style="color:var(--stone);font-weight:600;flex-shrink:0">5 ·</span><span><strong style="color:var(--text);font-weight:600">Decision:</strong> Hire, hold, or pass. Offer checklist and onboarding prep.</span></div>
@@ -462,8 +489,15 @@
   <div class="card">
     <div class="card-title">Role basics</div>
     <div class="fg2">
-      <div class="field"><label>Job title</label><input type="text" id="jobTitle" placeholder="e.g. Operations Coordinator"></div>
-      <div class="field"><label>Department</label><input type="text" id="dept" placeholder="e.g. Operations"></div>
+      <div class="field"><label>Job title</label><input type="text" id="jobTitle" placeholder="e.g. Operations coordinator"></div>
+      <div class="field"><label>Department, optional</label><input type="text" id="dept" placeholder="e.g. Operations"></div>
+    </div>
+    <div class="field" style="margin-top:12px"><label for="workSetting">Work setting</label>
+      <select id="workSetting" onchange="setWorkSetting(this.value)">
+        <option value="office">Office</option>
+        <option value="field">Field or trade</option>
+      </select>
+      <p class="hint">Office roles start with office questions. Field roles start with safety, tools, driving, customer homes, and on-call. You can edit either list.</p>
     </div>
     <div class="fg2">
       <div class="field"><label>Reports to</label><input type="text" id="reportsTo" placeholder="Manager name and title"></div>
@@ -490,6 +524,7 @@
   <div class="card">
     <div class="card-title">Responsibilities</div>
     <div id="respList"></div>
+    <p class="hint">Press Enter for another line, or paste several lines at once.</p>
     <button class="add-link" onclick="addListRow('respList','resp')">+ Add responsibility</button>
   </div>
 
@@ -497,6 +532,7 @@
     <div class="card-title">Company values</div>
     <p style="font-size:14px;color:var(--text3);margin-bottom:12px">What values does this person need to reflect? These appear in the job description and post.</p>
     <div id="valuesList"></div>
+    <p class="hint">Press Enter for another line, or paste several lines at once.</p>
     <button class="add-link" onclick="addListRow('valuesList')">+ Add value</button>
   </div>
 
@@ -504,6 +540,7 @@
     <div class="card-title">Must-have skills and qualities</div>
     <p style="font-size:14px;color:var(--text3);margin-bottom:12px">Non-negotiable. If they don't have these, they don't move forward.</p>
     <div id="mustList"></div>
+    <p class="hint">Press Enter for another line, or paste several lines at once.</p>
     <button class="add-link" onclick="addListRow('mustList')">+ Add must-have</button>
   </div>
 
@@ -522,6 +559,7 @@
 
   <div class="card">
     <div class="card-title">Where to post</div>
+    <p class="hint" style="margin-top:0;margin-bottom:12px">Checked places are added to the job ad when you generate it.</p>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px">
       <label style="display:flex;align-items:center;gap:8px;font-size:14px;color:var(--text2);cursor:pointer"><input type="checkbox" id="post-indeed" style="width:14px;height:14px;accent-color:var(--ink)"> Indeed</label>
       <label style="display:flex;align-items:center;gap:8px;font-size:14px;color:var(--text2);cursor:pointer"><input type="checkbox" id="post-linkedin" style="width:14px;height:14px;accent-color:var(--ink)"> LinkedIn</label>
@@ -537,8 +575,9 @@
   </div>
 
   <div class="card">
-    <div class="card-title">Generate post copy</div>
-    <p style="font-size:14px;color:var(--text3);margin-bottom:12px">Auto-generated from your job details above. Edit before posting.</p>
+    <div class="card-title">Job ad</div>
+    <p style="font-size:14px;color:var(--text3);margin-bottom:12px">Built from the job details above, including the company name. Edit the how-to-apply line, then generate the ad.</p>
+    <div class="field"><label for="howToApply">How to apply</label><textarea id="howToApply">Send your resume and a short note about why this role fits you.</textarea></div>
     <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap">
       <button class="btn-secondary" style="font-size:12px;padding:7px 14px" onclick="generatePost('short')">Short (WhatsApp / social)</button>
       <button class="btn-secondary" style="font-size:12px;padding:7px 14px" onclick="generatePost('full')">Full (Indeed / LinkedIn)</button>
@@ -564,7 +603,7 @@
 <div class="screen" id="s1">
   <div class="print-header"><img class="ph-logo" src="data:image/png;base64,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" alt="Structure"><span class="ph-title" id="ph2-title">Phone filter</span></div>
   <div class="eyebrow">Step 2 of 5 · Phone filter</div>
-  <h2 class="screen-title">Six questions.<br><em>Pass or fail.</em></h2>
+  <h2 class="screen-title">Phone questions.<br><em>Pass or fail.</em></h2>
   <p class="screen-sub">This is a quick call: 10 to 15 minutes. You're not evaluating everything here. You're filtering for communication, motivation, and basic fit before investing in a full interview.</p>
 
   <div class="card" style="margin-bottom:14px">
@@ -624,7 +663,8 @@
   <div class="print-header"><img class="ph-logo" src="data:image/png;base64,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" alt="Structure"><span class="ph-title" id="ph3-title">Interview</span></div>
   <div class="eyebrow">Step 3 of 5 · Interview</div>
   <h2 class="screen-title">Score every<br><em>section.</em></h2>
-  <p class="screen-sub">Rate 1 to 5 on each question. Add notes where something stood out. The overall score updates live.</p>
+  <p class="screen-sub">Rate 1 to 5. Add notes where something stood out. The overall score updates live.</p>
+  <label class="hint" style="display:flex;align-items:center;gap:8px;margin:0 0 16px;color:var(--ink)"><input type="checkbox" id="quickScore" onchange="setQuickScore(this.checked)" style="width:16px;height:16px"> One rating per section</label>
 
   <div class="score-strip">
     <div class="score-tile"><div class="st-l">Experience</div><div class="st-v" id="isc-exp">-</div></div>
@@ -696,6 +736,7 @@
   <div id="decisionVerdict"></div>
 
   <div class="card" id="offerCard" style="display:none">
+    <div class="field"><label for="offerStart">Start date</label><input type="date" id="offerStart"></div>
     <div class="card-title">Offer letter checklist</div>
     <ul class="checklist" id="offerChecklist">
       <li onclick="toggleCheck(this)"><div class="check-box"></div>Salary / hourly rate confirmed</li>
@@ -709,16 +750,9 @@
 
   <div class="card" id="onboardCard" style="display:none">
     <div class="card-title">Onboarding prep checklist</div>
-    <ul class="checklist" id="onboardChecklist">
-      <li onclick="toggleCheck(this)"><div class="check-box"></div>Hiring forms completed</li>
-      <li onclick="toggleCheck(this)"><div class="check-box"></div>Employee documentation filed</li>
-      <li onclick="toggleCheck(this)"><div class="check-box"></div>Email account set up</li>
-      <li onclick="toggleCheck(this)"><div class="check-box"></div>System access granted</li>
-      <li onclick="toggleCheck(this)"><div class="check-box"></div>Company overview session scheduled</li>
-      <li onclick="toggleCheck(this)"><div class="check-box"></div>Team introduction planned</li>
-      <li onclick="toggleCheck(this)"><div class="check-box"></div>First month goals documented</li>
-      <li onclick="toggleCheck(this)"><div class="check-box"></div>Software training scheduled</li>
-    </ul>
+    <ul class="checklist" id="onboardChecklist"></ul>
+    <p class="hint">Press Enter for another line, or paste several lines at once.</p>
+    <button class="add-link" type="button" onclick="addOnboardItem()">+ Add item</button>
   </div>
 
   <div class="btn-row">
@@ -727,9 +761,10 @@
     <button class="btn-secondary" onclick="goToCompare()" style="display:flex;align-items:center;gap:6px">
       &#8644; Compare candidates
     </button>
-    <button class="btn-secondary" onclick="exportPDF()" style="display:flex;align-items:center;gap:7px">
+    <button class="btn-secondary" id="offerBtn" onclick="openOfferLetter()" style="display:none">Open offer letter</button>
+    <button class="btn-secondary" onclick="printCandidate()" style="display:flex;align-items:center;gap:7px">
       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
-      Export PDF
+      Print summary
     </button>
     <button class="btn-primary" onclick="runAnalysis()">Get AI analysis &rarr;</button>
   </div>
@@ -739,12 +774,13 @@
     <h3>Analysis</h3>
     <div class="analysis-body" id="analysisBody"></div>
     <div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--line);display:flex;justify-content:flex-end">
-      <button class="btn-secondary" onclick="exportPDF()" style="font-size:12px;display:flex;align-items:center;gap:6px">
+      <button class="btn-secondary" onclick="printCandidate()" style="font-size:12px;display:flex;align-items:center;gap:6px">
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
-        Export full report
+        Print this candidate
       </button>
     </div>
   </div>
+  <p class="print-hint">In the print dialog, untick Headers and footers.</p>
 
   <div id="saveNextBanner" style="display:none" class="save-next-banner">
     <div>
@@ -773,6 +809,7 @@
 </div>
 
 </div><!-- /main -->
+<div id="hirePrint"></div>
 
 <script src="structure-company.js?v=2026-12-03.5"></script>
 <script>
@@ -805,7 +842,16 @@ var S = {
   activeCandidateIdx: 0,
   niceSkills: [],
   customFilterQs: [],
-  current: -1
+  current: -1,
+  workSetting: 'office',
+  quickScore: false,
+  phoneEdited: false,
+  interviewEdited: false,
+  onboardEdited: false,
+  phoneQuestions: null,
+  interviewSections: null,
+  onboardItems: null,
+  onboardChecked: {}
 };
 
 var FILTER_QS = [
@@ -861,6 +907,79 @@ var REF_QS = [
   'Would you rehire them?'
 ];
 
+var FIELD_PHONE = [
+  'What kind of field work have you done?',
+  'Are you comfortable following the safety rules on a job site?',
+  'Which tools have you used on the job?',
+  'Do you have a valid driver license, and can you drive to job sites?',
+  'Are you comfortable working in customer homes?',
+  'Can you take on-call or after-hours calls when the job needs it?'
+];
+
+var FIELD_SECTIONS = [
+  { id:'exp', label:'Experience & background', icon:'◈', questions:[
+    'Tell us about the field work you have done.',
+    'What did you handle on your last job site?',
+    'Which of those skills would you use in this role?'
+  ]},
+  { id:'org', label:'Organization & work style', icon:'◎', questions:[
+    'How do you set up a site before the work starts?',
+    'How do you keep track of what still has to be done that day?',
+    'What do you do when the instructions are unclear?'
+  ]},
+  { id:'prob', label:'Problem solving', icon:'⚡', questions:[
+    'Tell us about a problem you fixed on a job.',
+    'What steps did you take?'
+  ]},
+  { id:'comm', label:'Communication', icon:'◷', questions:[
+    'How do you talk with a customer when you are in their home?',
+    'How do you keep the rest of the crew clear on the plan?'
+  ]},
+  { id:'tech', label:'Tools & equipment', icon:'⊕', questions:[
+    'Which tools do you use most, and how do you keep them ready?',
+    'Have you driven a work vehicle, and what do you check before you leave?'
+  ]},
+  { id:'integ', label:'Responsibility & integrity', icon:'⟳', questions:[
+    'How do you handle a safety concern when you are not sure?',
+    'How do you handle a mistake on a job?'
+  ]},
+  { id:'logis', label:'Logistics', icon:'→', questions:[
+    'Can you take on-call or after-hours calls when the job needs it?',
+    'When would you be available to start?'
+  ]}
+];
+
+var OFFICE_ONBOARD = ['Hiring forms completed','Employee file set up','Email account created','System access granted','Company overview scheduled','Team introduction planned','First month goals written','Software training scheduled'];
+var FIELD_ONBOARD = ['Hiring forms completed','PPE issued','Tools assigned','Vehicle check done','Driver license checked','Safety walkthrough scheduled','First job shadowed','Emergency contacts filed'];
+
+function cloneSections(list) {
+  return list.map(function(sec){
+    return { id: sec.id, label: sec.label, icon: sec.icon, questions: sec.questions.slice() };
+  });
+}
+function phoneQs() {
+  if (!S.phoneQuestions) S.phoneQuestions = FILTER_QS.slice();
+  return S.phoneQuestions;
+}
+function interviewSections() {
+  if (!S.interviewSections) S.interviewSections = cloneSections(INT_SECTIONS);
+  return S.interviewSections;
+}
+function onboardItems() {
+  if (!S.onboardItems) S.onboardItems = OFFICE_ONBOARD.slice();
+  return S.onboardItems;
+}
+function phonePassCount(cand) {
+  var total = phoneQs().length;
+  var pass = 0;
+  var any = false;
+  for (var i = 0; i < total; i++) {
+    if (cand.filterScores && cand.filterScores[i]) any = true;
+    if (cand.filterScores && cand.filterScores[i] === 'pass') pass++;
+  }
+  return { pass: pass, total: total, any: any };
+}
+
 /* ===== CANDIDATE MANAGEMENT ===== */
 function newCandidate(name) {
   return {
@@ -878,6 +997,7 @@ function newCandidate(name) {
     ref1: { name:'', role:'', notes:{} },
     ref2: { name:'', role:'', notes:{} },
     decision: null,
+    archived: false,
     decReason: '',
     analysisText: ''
   };
@@ -1009,7 +1129,11 @@ function switchCandidate(idx) {
 function renderCandidateTabs() {
   var c = document.getElementById('candidateTabs');
   c.innerHTML = '';
+  var host = document.getElementById('archivedHost');
+  if (host) host.innerHTML = '';
+  var archived = [];
   S.candidates.forEach(function(cand, i) {
+    if (cand.archived && i !== S.activeCandidateIdx) { archived.push(i); return; }
     var btn = document.createElement('button');
     var dotCls = 'ctab-dot';
     if (cand.decision === 'hire') dotCls += ' dot-hire';
@@ -1020,7 +1144,36 @@ function renderCandidateTabs() {
     btn.innerHTML = '<span class="' + dotCls + '"></span>' + esc(cand.name);
     btn.onclick = function(){ switchCandidate(i); };
     c.appendChild(btn);
+    if (cand.archived && i === S.activeCandidateIdx) {
+      var back = document.createElement('button');
+      back.type = 'button';
+      back.className = 'ctab';
+      back.textContent = 'Unarchive';
+      back.onclick = function(){ unarchiveCandidate(i); };
+      c.appendChild(back);
+    }
   });
+  if (host && archived.length) {
+    host.className = 'archived-box';
+    host.appendChild(document.createTextNode('Archived: '));
+    archived.forEach(function(i){
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'ctab';
+      b.textContent = 'Unarchive ' + S.candidates[i].name;
+      b.onclick = function(){ unarchiveCandidate(i); };
+      host.appendChild(b);
+    });
+  }
+}
+
+function unarchiveCandidate(i) {
+  var cand = S.candidates[i];
+  if (!cand) return;
+  cand.archived = false;
+  renderCandidateTabs();
+  if (document.getElementById('s-compare').classList.contains('active')) buildCompareView();
+  scheduleSave();
 }
 
 function saveCandidateData() {
@@ -1035,8 +1188,7 @@ function saveCandidateData() {
     var cp = document.getElementById('candPhone');
     if (cn) c.name = cn.value || c.name;
     if (cp) c.phone = cp.value;
-    var allQs = FILTER_QS.concat(S.customFilterQs);
-    allQs.forEach(function(q,i){
+    phoneQs().forEach(function(q,i){
       var pass = document.getElementById('fp_'+i);
       var fail = document.getElementById('ff_'+i);
       if(pass && pass.classList.contains('pass')) c.filterScores[i] = 'pass';
@@ -1050,7 +1202,12 @@ function saveCandidateData() {
   }
 
   if (active.id === 's2') {
-    INT_SECTIONS.forEach(function(sec){
+    interviewSections().forEach(function(sec){
+      if (S.quickScore) {
+        var qk = sec.id + '_sec';
+        var qscore = S._intScores && S._intScores[qk];
+        if (qscore != null) c.intScores[qk] = qscore;
+      }
       sec.questions.forEach(function(q,qi){
         var key = sec.id+'_'+qi;
         var score = S._intScores && S._intScores[key];
@@ -1085,6 +1242,9 @@ function loadCandidateData() {
   S._forward = c.forward;
   S._decision = c.decision;
   S._intScores = Object.assign({}, c.intScores);
+  buildFilterQuestions();
+  buildInterviewSections();
+  renderOnboard();
 
   var cn = document.getElementById('candName'); if(cn) cn.value = c.name;
   var cp = document.getElementById('candPhone'); if(cp) cp.value = c.phone;
@@ -1092,8 +1252,7 @@ function loadCandidateData() {
   var dr = document.getElementById('decReason'); if(dr) dr.value = c.decReason;
 
   // filter
-  var allQs = FILTER_QS.concat(S.customFilterQs);
-  allQs.forEach(function(q,i){
+  phoneQs().forEach(function(q,i){
     var pass = document.getElementById('fp_'+i);
     var fail = document.getElementById('ff_'+i);
     if(pass && fail){
@@ -1105,7 +1264,12 @@ function loadCandidateData() {
   });
 
   // interview scores
-  INT_SECTIONS.forEach(function(sec){
+  interviewSections().forEach(function(sec){
+    var secKey = sec.id + '_sec';
+    [1,2,3,4,5].forEach(function(n){
+      var sbtn = document.getElementById('rb_'+secKey+'_'+n);
+      if(sbtn) sbtn.className = 'r-btn' + (c.intScores[secKey]===n?' sel-'+n:'');
+    });
     sec.questions.forEach(function(q,qi){
       var key = sec.id+'_'+qi;
       [1,2,3,4,5].forEach(function(n){
@@ -1220,15 +1384,56 @@ function restart() {
   document.getElementById('onboardCard').style.display = 'none';
   document.querySelectorAll('.screen').forEach(function(s){s.classList.remove('active');});
   document.getElementById('s-preintro').classList.add('active');
+  var setting = document.getElementById('workSetting');
+  if (setting) setting.value = 'office';
+  var apply = document.getElementById('howToApply');
+  if (apply) apply.value = 'Send your resume and a short note about why this role fits you.';
+  try { localStorage.removeItem('structure.rightHire.v1'); } catch (e) {}
 }
 
 /* ===== LIST ROWS ===== */
-function addListRow(listId) {
+function addListRow(listId, value) {
   var c = document.getElementById(listId);
+  if (!c) return;
   var d = document.createElement('div');
   d.className = 'list-row';
-  d.innerHTML = '<input type="text" placeholder="e.g. Manage supplier orders and AP data entry" style="font-size:13px"><button class="remove-btn" onclick="this.parentNode.remove()">&#215;</button>';
+  var input = document.createElement('input');
+  input.type = 'text';
+  input.style.fontSize = '13px';
+  input.placeholder = listPlaceholder();
+  if (value) input.value = value;
+  input.addEventListener('keydown', function(e){
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    addListRow(listId);
+    var inputs = c.querySelectorAll('input');
+    inputs[inputs.length - 1].focus();
+  });
+  input.addEventListener('paste', function(e){
+    var text = (e.clipboardData || window.clipboardData).getData('text') || '';
+    if (text.indexOf('\n') < 0) return;
+    e.preventDefault();
+    var lines = text.split(/\n+/).map(function(s){ return s.trim(); }).filter(Boolean);
+    if (!lines.length) return;
+    input.value = lines[0];
+    lines.slice(1).forEach(function(line){ addListRow(listId, line); });
+  });
+  var btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'remove-btn';
+  btn.innerHTML = '&#215;';
+  btn.onclick = function(){ d.remove(); scheduleSave(); };
+  d.appendChild(input);
+  d.appendChild(btn);
   c.appendChild(d);
+}
+
+function workIsField() {
+  var el = document.getElementById('workSetting');
+  return el ? el.value === 'field' : S.workSetting === 'field';
+}
+function listPlaceholder() {
+  return workIsField() ? 'e.g. Check the site before the crew starts' : 'e.g. Keep the weekly schedule up to date';
 }
 
 function getListRows(listId) {
@@ -1271,6 +1476,96 @@ function openRenameCandModal() {
 }
 
 /* ===== GENERATE POST COPY ===== */
+function companyDisplayName() {
+  var b = window.StructureCompany && StructureCompany.branding && StructureCompany.branding();
+  return (b && (b.legalName || b.name) || '').trim();
+}
+function howToApplyText() {
+  var el = document.getElementById('howToApply');
+  return (el && el.value.trim()) || 'Send your resume and a short note about why this role fits you.';
+}
+function postPlaces() {
+  var names = { indeed:'Indeed', linkedin:'LinkedIn', local:'Local job boards', referral:'Internal referrals', industry:'Industry networks', whatsapp:'WhatsApp status', newspaper:'Local newspaper' };
+  var out = [];
+  Object.keys(names).forEach(function(k){
+    var el = document.getElementById('post-' + k);
+    if (el && el.checked) out.push(names[k]);
+  });
+  getListRows('customPostList').forEach(function(p){ out.push(p); });
+  return out;
+}
+function setWorkSetting(value) {
+  S.workSetting = value === 'field' ? 'field' : 'office';
+  if (!S.phoneEdited) S.phoneQuestions = (S.workSetting === 'field' ? FIELD_PHONE : FILTER_QS).slice();
+  if (!S.interviewEdited) S.interviewSections = cloneSections(S.workSetting === 'field' ? FIELD_SECTIONS : INT_SECTIONS);
+  if (!S.onboardEdited) S.onboardItems = (S.workSetting === 'field' ? FIELD_ONBOARD : OFFICE_ONBOARD).slice();
+  var title = document.getElementById('jobTitle');
+  if (title) title.placeholder = S.workSetting === 'field' ? 'e.g. Field technician' : 'e.g. Operations coordinator';
+  var box = document.getElementById('interviewSections');
+  if (box) box.setAttribute('data-sig', '');
+  rebuildFilterQuestions();
+  buildInterviewSections();
+  renderOnboard();
+  scheduleSave();
+}
+function renderOnboard() {
+  var list = document.getElementById('onboardChecklist');
+  if (!list) return;
+  list.innerHTML = '';
+  onboardItems().forEach(function(item, i){
+    var li = document.createElement('li');
+    var box = document.createElement('div');
+    box.className = 'check-box' + (S.onboardChecked[item] ? ' checked' : '');
+    if (S.onboardChecked[item]) li.classList.add('done');
+    var input = document.createElement('input');
+    input.type = 'text';
+    input.value = item;
+    input.style.cssText = 'border:none;background:transparent;flex:1;font-size:15px';
+    input.addEventListener('input', function(){
+      var prev = onboardItems()[i];
+      var checked = !!S.onboardChecked[prev];
+      delete S.onboardChecked[prev];
+      onboardItems()[i] = input.value;
+      if (checked) S.onboardChecked[input.value] = true;
+      S.onboardEdited = true;
+      scheduleSave();
+    });
+    input.addEventListener('keydown', function(e){
+      if (e.key === 'Enter') { e.preventDefault(); addOnboardItem(); }
+    });
+    li.addEventListener('click', function(e){
+      if (e.target === input || e.target === rm) return;
+      var on = !box.classList.contains('checked');
+      box.classList.toggle('checked', on);
+      li.classList.toggle('done', on);
+      S.onboardChecked[onboardItems()[i]] = on;
+      scheduleSave();
+    });
+    var rm = document.createElement('button');
+    rm.type = 'button';
+    rm.className = 'remove-btn';
+    rm.innerHTML = '&#215;';
+    rm.addEventListener('click', function(e){
+      e.stopPropagation();
+      onboardItems().splice(i, 1);
+      S.onboardEdited = true;
+      renderOnboard();
+      scheduleSave();
+    });
+    li.appendChild(box);
+    li.appendChild(input);
+    li.appendChild(rm);
+    list.appendChild(li);
+  });
+}
+function addOnboardItem() {
+  onboardItems().push('');
+  S.onboardEdited = true;
+  renderOnboard();
+  var inputs = document.querySelectorAll('#onboardChecklist input');
+  if (inputs.length) inputs[inputs.length - 1].focus();
+  scheduleSave();
+}
 function generatePost(type) {
   var title = document.getElementById('jobTitle').value || 'Open Position';
   var dept = document.getElementById('dept').value;
@@ -1285,8 +1580,11 @@ function generatePost(type) {
 
   var post = '';
 
+  var company = companyDisplayName();
+  var apply = howToApplyText();
+  var places = postPlaces();
   if(type === 'short') {
-    post = 'We\'re Hiring: ' + title + '\n\n';
+    post = (company ? company + ' is hiring: ' : 'We are hiring: ') + title + '\n\n';
     if(empType || hours) post += (empType ? empType : '') + (hours ? ' | ' + hours : '') + '\n';
     if(salary) post += 'Compensation: ' + salary + '\n';
     post += '\n';
@@ -1297,10 +1595,11 @@ function generatePost(type) {
       post += '\n';
     }
     if(values.length) post += 'We value: ' + values.join(', ') + '\n\n';
-    post += 'Interested? Reply to apply or send your resume.';
+    if(places.length) post += 'Posted on: ' + places.join(', ') + '\n\n';
+    post += 'How to apply: ' + apply;
 
   } else {
-    post = title.toUpperCase() + '\n';
+    post = (company ? company + '\n' : '') + title.toUpperCase() + '\n';
     if(dept) post += dept + '\n';
     post += (empType||'') + (hours ? ' | ' + hours : '') + (salary ? ' | ' + salary : '') + '\n\n';
 
@@ -1330,7 +1629,8 @@ function generatePost(type) {
       post += '\n';
     }
 
-    post += 'HOW TO APPLY\nSend your resume and a brief note about why this role interests you.';
+    if(places.length) post += 'WHERE THIS IS POSTED\n' + places.map(function(p){ return '- ' + p; }).join('\n') + '\n\n';
+    post += 'HOW TO APPLY\n' + apply;
   }
 
   document.getElementById('generatedPost').style.display = 'block';
@@ -1451,20 +1751,20 @@ function exportJobDescription() {
 
 /* ===== CUSTOMIZABLE FILTER QUESTIONS ===== */
 function addFilterQuestion() {
-  openCandModal('Add filter question', '', function(q) {
-    S.customFilterQs.push(q);
-    rebuildFilterQuestions();
-  });
-  document.getElementById('candModalTitle').textContent = 'Add filter question';
-  document.getElementById('candModalInput').placeholder = 'e.g. Do you have a driver\'s license?';
+  phoneQs().push('');
+  S.phoneEdited = true;
+  rebuildFilterQuestions();
+  var inputs = document.querySelectorAll('#filterQuestions .q-edit input');
+  if (inputs.length) inputs[inputs.length - 1].focus();
+  scheduleSave();
 }
 
 function rebuildFilterQuestions() {
-  var allQs = FILTER_QS.concat(S.customFilterQs);
+  var allQs = phoneQs();
   var c = document.getElementById('filterQuestions');
+  if (!c) return;
   c.innerHTML = '';
   allQs.forEach(function(q, i){
-    var isCustom = i >= FILTER_QS.length;
     var cand = S.candidates[S.activeCandidateIdx];
     var score = cand ? cand.filterScores[i] : null;
     var note = cand ? (cand.filterNotes[i]||'') : '';
@@ -1473,24 +1773,65 @@ function rebuildFilterQuestions() {
     d.innerHTML =
       '<div class="fq-num">'+(i+1)+'</div>'+
       '<div class="fq-content">'+
-        '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px">'+
-          '<div class="fq-text" id="fqtext_'+i+'">'+esc(q)+'</div>'+
-          (isCustom ? '<button class="remove-btn" style="font-size:15px;margin-top:0;flex-shrink:0" onclick="removeFilterQ('+(i-FILTER_QS.length)+')">&#215;</button>' : '')+
+        '<div class="q-edit">'+
+          '<input type="text" value="'+esc(q)+'" oninput="editPhoneQ('+i+', this.value)">'+
+          '<button type="button" class="remove-btn" style="font-size:15px;margin-top:0;flex-shrink:0" onclick="removePhoneQ('+i+')">&#215;</button>'+
         '</div>'+
         '<div class="pass-fail">'+
           '<button class="pf-btn'+(score==='pass'?' pass':'')+'" id="fp_'+i+'" onclick="setFilter('+i+',\'pass\')">Good answer</button>'+
           '<button class="pf-btn'+(score==='fail'?' fail':'')+'" id="ff_'+i+'" onclick="setFilter('+i+',\'fail\')">Concern</button>'+
         '</div>'+
-        '<textarea id="fn_'+i+'" placeholder="Notes..." style="margin-top:8px;min-height:44px;font-size:12px;display:none">'+esc(note)+'</textarea>'+
+        '<textarea id="fn_'+i+'" placeholder="Notes..." style="margin-top:8px;min-height:44px;font-size:12px;display:'+(note?'block':'none')+'">'+esc(note)+'</textarea>'+
         '<button class="note-toggle" onclick="toggleFilterNote(\'fn_'+i+'\')" style="margin-top:4px">+ note</button>'+
       '</div>';
+    var input = d.querySelector('.q-edit input');
+    input.addEventListener('keydown', function(e){
+      if (e.key !== 'Enter') return;
+      e.preventDefault();
+      addFilterQuestion();
+    });
+    input.addEventListener('paste', function(e){
+      var text = (e.clipboardData || window.clipboardData).getData('text') || '';
+      if (text.indexOf('\n') < 0) return;
+      e.preventDefault();
+      var lines = text.split(/\n+/).map(function(s){ return s.trim(); }).filter(Boolean);
+      if (!lines.length) return;
+      phoneQs()[i] = lines[0];
+      lines.slice(1).forEach(function(line){ phoneQs().splice(i + 1, 0, line); });
+      S.phoneEdited = true;
+      rebuildFilterQuestions();
+    });
     c.appendChild(d);
   });
 }
 
-function removeFilterQ(customIdx) {
-  S.customFilterQs.splice(customIdx, 1);
+function editPhoneQ(i, value) {
+  phoneQs()[i] = value;
+  S.phoneEdited = true;
+  scheduleSave();
+}
+function removePhoneQ(i) {
+  phoneQs().splice(i, 1);
+  S.phoneEdited = true;
+  var cand = S.candidates[S.activeCandidateIdx];
+  if (cand) {
+    var nextScores = {};
+    var nextNotes = {};
+    Object.keys(cand.filterScores || {}).forEach(function(k){
+      var n = Number(k);
+      if (n < i) nextScores[n] = cand.filterScores[k];
+      else if (n > i) nextScores[n - 1] = cand.filterScores[k];
+    });
+    Object.keys(cand.filterNotes || {}).forEach(function(k){
+      var n = Number(k);
+      if (n < i) nextNotes[n] = cand.filterNotes[k];
+      else if (n > i) nextNotes[n - 1] = cand.filterNotes[k];
+    });
+    cand.filterScores = nextScores;
+    cand.filterNotes = nextNotes;
+  }
   rebuildFilterQuestions();
+  scheduleSave();
 }
 
 function toggleFilterNote(id) {
@@ -1510,13 +1851,18 @@ function setFilter(idx, val) {
   c.filterScores[idx] = val;
   document.getElementById('fp_'+idx).className = 'pf-btn' + (val==='pass'?' pass':'');
   document.getElementById('ff_'+idx).className = 'pf-btn' + (val==='fail'?' fail':'');
+  scheduleSave();
 }
 
 function setForward(val) {
   S._forward = val;
   var c = S.candidates[S.activeCandidateIdx];
   c.forward = val;
+  if (val === 'no') c.archived = true;
+  if (val === 'yes') c.archived = false;
   renderFwdButtons();
+  renderCandidateTabs();
+  scheduleSave();
 }
 
 function renderFwdButtons() {
@@ -1534,29 +1880,74 @@ function renderFwdButtons() {
 }
 
 /* ===== INTERVIEW ===== */
+function interviewSignature() {
+  return (S.quickScore ? 'q:' : 'd:') + interviewSections().map(function(sec){ return sec.id + '=' + sec.questions.join('|'); }).join('||');
+}
+function ratingButtons(key, secId) {
+  return [1,2,3,4,5].map(function(n){
+    return '<button class="r-btn" id="rb_'+key+'_'+n+'" onclick="setIntScore(\''+key+'\','+n+',\''+secId+'\')">'+n+'</button>';
+  }).join('');
+}
 function buildInterviewSections() {
   var c = document.getElementById('interviewSections');
-  if(c.children.length > 0) return;
-  INT_SECTIONS.forEach(function(sec){
+  if (!c) return;
+  var sig = interviewSignature();
+  if (c.getAttribute('data-sig') === sig && c.children.length) return;
+  c.setAttribute('data-sig', sig);
+  c.innerHTML = '';
+  interviewSections().forEach(function(sec, si){
     var block = document.createElement('div');
     block.className = 'interview-section';
     var head = '<div class="int-head"><div class="int-head-left"><div class="int-icon">'+sec.icon+'</div><h3>'+esc(sec.label)+'</h3></div><span class="section-score" id="ss_'+sec.id+'">-</span></div>';
     var qs = '';
+    if (S.quickScore) {
+      var key = sec.id + '_sec';
+      qs += '<div class="int-question"><div class="q-text">Section score</div><div class="rating-row">'+ratingButtons(key, sec.id)+'</div></div>';
+    }
     sec.questions.forEach(function(q,qi){
       var key = sec.id+'_'+qi;
-      var btns = [1,2,3,4,5].map(function(n){
-        return '<button class="r-btn" id="rb_'+key+'_'+n+'" onclick="setIntScore(\''+key+'\','+n+',\''+sec.id+'\')">'+n+'</button>';
-      }).join('');
+      var rate = S.quickScore ? '' : '<div class="rating-row">'+ratingButtons(key, sec.id)+'</div>';
       qs += '<div class="int-question">'+
-        '<div class="q-text">'+esc(q)+'</div>'+
-        '<div class="rating-row">'+btns+'</div>'+
+        '<div class="q-edit"><input type="text" value="'+esc(q)+'" oninput="editInterviewQ('+si+','+qi+', this.value)"><button type="button" class="remove-btn" onclick="removeInterviewQ('+si+','+qi+')">&#215;</button></div>'+
+        rate+
         '<button class="note-toggle" onclick="toggleRefNote(\'in_'+key+'\')">+ note</button>'+
         '<div class="q-note" id="note_'+key+'" style="display:none"><textarea id="in_'+key+'" placeholder="Notes..." style="min-height:48px;font-size:12px"></textarea></div>'+
       '</div>';
     });
+    qs += '<button type="button" class="add-link" onclick="addInterviewQ('+si+')">+ Add question</button>';
     block.innerHTML = head + qs;
     c.appendChild(block);
   });
+}
+function editInterviewQ(si, qi, value) {
+  interviewSections()[si].questions[qi] = value;
+  S.interviewEdited = true;
+  var box = document.getElementById('interviewSections');
+  if (box) box.setAttribute('data-sig', interviewSignature());
+  scheduleSave();
+}
+function addInterviewQ(si) {
+  interviewSections()[si].questions.push('');
+  S.interviewEdited = true;
+  document.getElementById('interviewSections').setAttribute('data-sig', '');
+  buildInterviewSections();
+  scheduleSave();
+}
+function removeInterviewQ(si, qi) {
+  interviewSections()[si].questions.splice(qi, 1);
+  S.interviewEdited = true;
+  document.getElementById('interviewSections').setAttribute('data-sig', '');
+  buildInterviewSections();
+  scheduleSave();
+}
+function setQuickScore(on) {
+  saveCandidateData();
+  S.quickScore = !!on;
+  var box = document.getElementById('interviewSections');
+  if (box) box.setAttribute('data-sig', '');
+  buildInterviewSections();
+  loadCandidateData();
+  scheduleSave();
 }
 
 function setIntScore(key, val, secId) {
@@ -1569,13 +1960,18 @@ function setIntScore(key, val, secId) {
     if(btn) btn.className = 'r-btn' + (n===val?' sel-'+n:'');
   });
   updateInterviewScores();
+  scheduleSave();
 }
 
 function sectionAvg(secId) {
-  var sec = INT_SECTIONS.find(function(s){return s.id===secId;});
+  var sec = interviewSections().find(function(s){return s.id===secId;});
   if(!sec) return null;
   var c = S.candidates[S.activeCandidateIdx];
   if(!c) return null;
+  if (S.quickScore) {
+    var one = c.intScores[secId + '_sec'];
+    return one == null ? null : one;
+  }
   var vals = sec.questions.map(function(q,i){return c.intScores[secId+'_'+i];}).filter(function(v){return v!=null;});
   return vals.length ? vals.reduce(function(a,b){return a+b;},0)/vals.length : null;
 }
@@ -1592,13 +1988,13 @@ function updateInterviewScores() {
   var org = sectionAvg('org');
   var soft = [sectionAvg('prob'),sectionAvg('comm'),sectionAvg('integ')].filter(function(v){return v!==null;});
   var softAvg = soft.length ? soft.reduce(function(a,b){return a+b;},0)/soft.length : null;
-  var all = [exp,org,softAvg].filter(function(v){return v!==null;});
+  var all = interviewSections().map(function(sec){ return sectionAvg(sec.id); }).filter(function(v){return v!==null;});
   var overall = all.length ? all.reduce(function(a,b){return a+b;},0)/all.length : null;
 
   function apply(id, v){ var l=scoreLabel(v); var el=document.getElementById(id); if(el){el.textContent=l.text;el.className='st-v'+(l.cls?' '+l.cls:'');}}
   apply('isc-exp',exp); apply('isc-org',org); apply('isc-soft',softAvg); apply('isc-overall',overall);
 
-  INT_SECTIONS.forEach(function(sec){
+  interviewSections().forEach(function(sec){
     var avg = sectionAvg(sec.id);
     var el = document.getElementById('ss_'+sec.id);
     if(el) el.textContent = avg!==null ? avg.toFixed(1) : '-';
@@ -1643,11 +2039,14 @@ function setDecision(val) {
   S._decision = val;
   var c = S.candidates[S.activeCandidateIdx];
   c.decision = val;
+  c.archived = val === 'pass';
   ['hire','hold','pass'].forEach(function(d){
     var el = document.getElementById('dec-'+d);
     if(el) el.className = 'decision-opt' + (d===val?' sel-'+d:'');
   });
   renderDecisionVerdict();
+  renderCandidateTabs();
+  scheduleSave();
 }
 
 function renderDecisionVerdict() {
@@ -1660,21 +2059,29 @@ function renderDecisionVerdict() {
   var savedName = document.getElementById('savedCandName');
   if(!vb) return;
   if(val==='hire'){
-    vb.innerHTML='<div class="verdict strong"><h3>You\'re hiring.</h3><p>Save the company file, then open it in Offer &amp; Onboarding. Have the pay and the start date confirmed before you make the call.</p></div>';
+    vb.innerHTML='<div class="verdict strong"><h3>You are hiring.</h3><p>Open the offer letter with this name, role, pay, and start date, or keep working here.</p></div>';
     if(oc) oc.style.display='block';
     if(ob) ob.style.display='block';
+    var offerBtn = document.getElementById('offerBtn');
+    if (offerBtn) offerBtn.style.display = 'inline-flex';
   } else if(val==='hold'){
-    vb.innerHTML='<div class="verdict improve"><h3>On hold.</h3><p>Keep this candidate warm while you finish reviewing others. Don\'t leave them waiting too long.</p></div>';
+    vb.innerHTML='<div class="verdict improve"><h3>On hold.</h3><p>Keep this candidate warm while you finish reviewing others. Do not leave them waiting too long.</p></div>';
     if(oc) oc.style.display='none';
     if(ob) ob.style.display='none';
+    var holdBtn = document.getElementById('offerBtn');
+    if (holdBtn) holdBtn.style.display = 'none';
   } else if(val==='pass'){
-    vb.innerHTML='<div class="verdict risk"><h3>Not the right fit.</h3><p>Archive this candidate. Communicate clearly and promptly. How you close the door matters.</p></div>';
+    vb.innerHTML='<div class="verdict risk"><h3>Archived.</h3><p>This candidate is archived. Use Unarchive on the candidate bar if you want them back in the comparison.</p></div>';
     if(oc) oc.style.display='none';
     if(ob) ob.style.display='none';
+    var passBtn = document.getElementById('offerBtn');
+    if (passBtn) passBtn.style.display = 'none';
   } else {
     vb.innerHTML='';
     if(oc) oc.style.display='none';
     if(ob) ob.style.display='none';
+    var noneBtn = document.getElementById('offerBtn');
+    if (noneBtn) noneBtn.style.display = 'none';
   }
   if(banner && savedName) {
     if(val) {
@@ -1696,23 +2103,24 @@ function toggleCheck(li) {
 /* ===== COMPARE ===== */
 function buildCompareView() {
   var c = document.getElementById('compareContent');
-  if(S.candidates.length === 0){
-    c.innerHTML='<div class="card"><p style="font-size:15px;color:var(--text3)">No candidates added yet.</p></div>';
+  var shown = S.candidates.filter(function(cand){ return !cand.archived; });
+  var hidden = S.candidates.length - shown.length;
+  if(shown.length === 0){
+    c.innerHTML='<div class="card"><p style="font-size:15px;color:var(--text3)">'+(hidden ? 'Every candidate is archived. Unarchive someone from the candidate bar.' : 'No candidates added yet.')+'</p></div>';
     return;
   }
-
-  if(S.candidates.length === 1) {
-    var cand = S.candidates[0];
-    c.innerHTML='<div class="card" style="background:var(--blue-bg);border-color:var(--blue-border)"><p style="font-size:15px;color:var(--ink);font-weight:500">Only one candidate evaluated so far: <strong>'+esc(cand.name)+'</strong>.</p><p style="font-size:14px;color:var(--text2);margin-top:6px">Use &ldquo;+ Add next candidate&rdquo; below to run another candidate through the process and compare them here.</p></div>';
+  if(shown.length === 1){
+    var cand = shown[0];
+    c.innerHTML='<div class="card" style="background:var(--blue-bg);border-color:var(--blue-border)"><p style="font-size:15px;color:var(--ink);font-weight:500">Only one candidate is active: <strong>'+esc(cand.name)+'</strong>.</p><p style="font-size:14px;color:var(--text2);margin-top:6px">'+(hidden ? hidden+' archived. Unarchive from the candidate bar to compare them.' : 'Add another candidate to compare them here.')+'</p></div>';
     return;
   }
 
   // Score summary table
   var html = '<div class="card" style="margin-bottom:14px"><div class="card-title">Score summary</div>';
   html += '<table class="compare-table"><thead><tr><th>Candidate</th><th>Phone filter</th><th>Interview avg</th><th>References</th><th>Decision</th></tr></thead><tbody>';
-  S.candidates.forEach(function(cand){
+  shown.forEach(function(cand){
     var filterPass = Object.values(cand.filterScores).filter(function(v){return v==='pass';}).length;
-    var filterTotal = Object.keys(cand.filterScores).length;
+    var filterTotal = phoneQs().length;
     var filterTxt = filterTotal > 0 ? filterPass+'/'+filterTotal+' pass' : '<span style="color:var(--text3)">Not done</span>';
 
     var intVals = Object.values(cand.intScores);
@@ -1735,15 +2143,16 @@ function buildCompareView() {
   html += '</tbody></table></div>';
 
   // Side-by-side detail cards (max 4 candidates)
-  if(S.candidates.length >= 2) {
+  if(shown.length >= 2) {
     html += '<div class="eyebrow" style="margin-bottom:10px">Side-by-side detail</div>';
-    html += '<div style="display:grid;grid-template-columns:repeat('+Math.min(S.candidates.length,2)+',1fr);gap:12px;margin-bottom:24px">';
-    S.candidates.forEach(function(cand) {
+    if (hidden) html += '<p class="hint">'+hidden+' archived candidate'+(hidden===1?' is':'s are')+' left out. Unarchive from the candidate bar to include them.</p>';
+    html += '<div style="display:grid;grid-template-columns:repeat('+Math.min(shown.length,2)+',1fr);gap:12px;margin-bottom:24px">';
+    shown.slice(0, 2).forEach(function(cand) {
       var intVals = Object.values(cand.intScores);
       var intAvg = intVals.length ? (intVals.reduce(function(a,b){return a+b;},0)/intVals.length).toFixed(1) : null;
       var intCls = intAvg ? (parseFloat(intAvg)>=4?'var(--green)':parseFloat(intAvg)>=2.5?'var(--amber)':'var(--red)') : 'var(--text3)';
       var filterPass = Object.values(cand.filterScores).filter(function(v){return v==='pass';}).length;
-      var filterTotal = Object.keys(cand.filterScores).length;
+      var filterTotal = phoneQs().length;
       var decColor = cand.decision==='hire'?'var(--green)':cand.decision==='hold'?'var(--amber)':cand.decision==='pass'?'var(--red)':'var(--text3)';
       var decLabel = cand.decision ? cand.decision.charAt(0).toUpperCase()+cand.decision.slice(1) : 'Pending';
 
@@ -1777,14 +2186,14 @@ function buildCompareView() {
     html += '</div>';
 
     // If more than 2, show remaining in another row
-    if(S.candidates.length > 2) {
-      html += '<div style="display:grid;grid-template-columns:repeat('+Math.min(S.candidates.length-2,2)+',1fr);gap:12px;margin-bottom:24px">';
-      S.candidates.slice(2).forEach(function(cand) {
+    if(shown.length > 2) {
+      html += '<div style="display:grid;grid-template-columns:repeat('+Math.min(shown.length-2,2)+',1fr);gap:12px;margin-bottom:24px">';
+      shown.slice(2).forEach(function(cand) {
         var intVals = Object.values(cand.intScores);
         var intAvg = intVals.length ? (intVals.reduce(function(a,b){return a+b;},0)/intVals.length).toFixed(1) : null;
         var intCls = intAvg ? (parseFloat(intAvg)>=4?'var(--green)':parseFloat(intAvg)>=2.5?'var(--amber)':'var(--red)') : 'var(--text3)';
         var filterPass = Object.values(cand.filterScores).filter(function(v){return v==='pass';}).length;
-        var filterTotal = Object.keys(cand.filterScores).length;
+        var filterTotal = phoneQs().length;
         var decColor = cand.decision==='hire'?'var(--green)':cand.decision==='hold'?'var(--amber)':cand.decision==='pass'?'var(--red)':'var(--text3)';
         var decLabel = cand.decision ? cand.decision.charAt(0).toUpperCase()+cand.decision.slice(1) : 'Pending';
         html += '<div class="card" style="margin-bottom:0">';
@@ -1922,7 +2331,20 @@ function getJobFields() {
   out.valuesList = getListRows('valuesList');
   out.customPostList = getListRows('customPostList');
   out.niceSkills = S.niceSkills.slice();
-  out.customFilterQs = S.customFilterQs.slice();
+  out.customFilterQs = phoneQs().slice();
+  out.workSetting = workIsField() ? 'field' : 'office';
+  out.phoneEdited = !!S.phoneEdited;
+  out.interviewEdited = !!S.interviewEdited;
+  out.onboardEdited = !!S.onboardEdited;
+  out.quickScore = !!S.quickScore;
+  out.phoneQuestions = phoneQs().slice();
+  out.interviewSections = cloneSections(interviewSections());
+  out.onboardItems = onboardItems().slice();
+  out.onboardChecked = S.onboardChecked || {};
+  var how = document.getElementById('howToApply');
+  if (how) out.howToApply = how.value;
+  var start = document.getElementById('offerStart');
+  if (start) out.offerStart = start.value;
   return out;
 }
 
@@ -2007,6 +2429,7 @@ function loadSession(event) {
       restoreList('valuesList', jf.valuesList);
       restoreList('customPostList', jf.customPostList);
       renderSkillTags('nice');
+      applyHireJob(jf);
 
       renderCandidateTabs();
       var step = (data.current != null && data.current >= 0) ? data.current : 0;
@@ -2052,7 +2475,32 @@ function applyHireJob(job) {
   setRows('customPostList', job.customPostList);
   S.niceSkills = job.niceSkills || [];
   S.customFilterQs = job.customFilterQs || [];
+  S.workSetting = job.workSetting === 'field' ? 'field' : 'office';
+  S.phoneEdited = !!job.phoneEdited;
+  S.interviewEdited = !!job.interviewEdited;
+  S.onboardEdited = !!job.onboardEdited;
+  S.quickScore = !!job.quickScore;
+  S.onboardChecked = job.onboardChecked || {};
+  var setting = document.getElementById('workSetting');
+  if (setting) setting.value = S.workSetting;
+  var quick = document.getElementById('quickScore');
+  if (quick) quick.checked = S.quickScore;
+  var how = document.getElementById('howToApply');
+  if (how && job.howToApply != null) how.value = job.howToApply;
+  var start = document.getElementById('offerStart');
+  if (start && job.offerStart != null) start.value = job.offerStart;
+  if (job.phoneQuestions && job.phoneQuestions.length) S.phoneQuestions = job.phoneQuestions.slice();
+  else if (job.customFilterQs && job.customFilterQs.length && job.phoneEdited) S.phoneQuestions = job.customFilterQs.slice();
+  else S.phoneQuestions = (S.workSetting === 'field' ? FIELD_PHONE : FILTER_QS).slice();
+  if (job.interviewSections && job.interviewSections.length) S.interviewSections = cloneSections(job.interviewSections);
+  else S.interviewSections = cloneSections(S.workSetting === 'field' ? FIELD_SECTIONS : INT_SECTIONS);
+  if (job.onboardItems && job.onboardItems.length) S.onboardItems = job.onboardItems.slice();
+  else S.onboardItems = (S.workSetting === 'field' ? FIELD_ONBOARD : OFFICE_ONBOARD).slice();
+  var box = document.getElementById('interviewSections');
+  if (box) box.setAttribute('data-sig', '');
   renderSkillTags('nice');
+  var title = document.getElementById('jobTitle');
+  if (title) title.placeholder = S.workSetting === 'field' ? 'e.g. Field technician' : 'e.g. Operations coordinator';
 }
 
 function fillOpenSeat(company, seatId) {
@@ -2075,14 +2523,23 @@ function fillOpenSeat(company, seatId) {
 function restoreHire(saved) {
   if (!saved || !saved.job) return;
   S.candidates = saved.candidates && saved.candidates.length ? saved.candidates : [newCandidate('Candidate 1')];
+  S.candidates.forEach(function(c){
+    c.filterScores = c.filterScores || {};
+    c.filterNotes = c.filterNotes || {};
+    c.intScores = c.intScores || {};
+    c.intNotes = c.intNotes || {};
+    c.ref1 = c.ref1 || { name:'', role:'', notes:{} };
+    c.ref2 = c.ref2 || { name:'', role:'', notes:{} };
+    if (c.archived == null) c.archived = false;
+  });
   S.activeCandidateIdx = saved.activeCandidateIdx || 0;
   document.getElementById('s-preintro').classList.remove('active');
   document.getElementById('progressWrap').style.display = 'block';
   document.getElementById('candidateBar').style.display = 'block';
+  applyHireJob(saved.job);
   buildFilterQuestions();
   buildInterviewSections();
   buildRefBlocks();
-  applyHireJob(saved.job);
   renderCandidateTabs();
   goTo(saved.current != null && saved.current >= 0 ? saved.current : 0);
 }
@@ -2101,7 +2558,7 @@ if (window.StructureCompany) {
     onUse: fillOpenSeat,
     onFile: function (company) {
       var saved = company.tools && company.tools.rightHire;
-      if (saved && saved.job && (!S.candidates.length || (S.candidates.length === 1 && !S.candidates[0].name))) restoreHire(saved);
+      if (saved && saved.job) restoreHire(saved);
     },
     toolData: function () {
       saveCandidateData();
@@ -2117,6 +2574,7 @@ if (window.StructureCompany) {
             workHours: job.workHours || '',
             empType: job.empType || '',
             salaryRange: job.salaryRange || '',
+            startDate: job.offerStart || '',
             purpose: job.rolePurpose || '',
             responsibilities: job.respList || []
           };
@@ -2136,6 +2594,149 @@ if (window.StructureCompany) {
     }
   });
 }
+
+var hireLoading = false;
+var hireTimer = null;
+function scheduleSave() {
+  if (hireLoading) return;
+  clearTimeout(hireTimer);
+  hireTimer = setTimeout(persistHire, 400);
+}
+function persistHire() {
+  if (hireLoading) return;
+  try {
+    localStorage.setItem('structure.rightHire.v1', JSON.stringify({
+      _version: 1,
+      _tool: 'right-hire-guide',
+      savedAt: new Date().toISOString(),
+      current: S.current,
+      activeCandidateIdx: S.activeCandidateIdx,
+      candidates: S.candidates,
+      jobFields: getJobFields()
+    }));
+  } catch (e) {}
+}
+function hireLetterhead(subtitle) {
+  var brand = window.StructureCompany && StructureCompany.branding && StructureCompany.branding() || {};
+  var name = String(brand.legalName || brand.name || '').trim() || 'Company';
+  var logo = String(brand.logo || '');
+  var img = logo.indexOf('data:image/') === 0 ? '<img src="' + logo + '" alt="">' : '';
+  return '<header class="letter">' + img + '<div><strong>' + esc(name) + '</strong><div class="meta">' + esc(subtitle) + '</div></div></header>';
+}
+function sectionScoreFor(cand, sec) {
+  if (!cand || !cand.intScores) return null;
+  if (S.quickScore) {
+    var one = cand.intScores[sec.id + '_sec'];
+    return one == null ? null : Number(one);
+  }
+  var vals = sec.questions.map(function(q, i){ return cand.intScores[sec.id + '_' + i]; }).filter(function(v){ return v != null; });
+  return vals.length ? vals.reduce(function(a, b){ return a + Number(b); }, 0) / vals.length : null;
+}
+function printCandidate() {
+  saveCandidateData();
+  var cand = S.candidates[S.activeCandidateIdx];
+  var mount = document.getElementById('hirePrint');
+  if (!cand || !mount) return;
+  var title = (document.getElementById('jobTitle') || {}).value || '';
+  var dept = (document.getElementById('dept') || {}).value || '';
+  var phone = phonePassCount(cand);
+  var sections = interviewSections();
+  var scores = sections.map(function(sec){ return sectionScoreFor(cand, sec); }).filter(function(v){ return v != null; });
+  var total = scores.length ? (scores.reduce(function(a, b){ return a + b; }, 0) / scores.length) : null;
+  var decision = cand.decision === 'hire' ? 'Hire' : cand.decision === 'hold' ? 'Hold' : cand.decision === 'pass' ? 'Pass' : 'Not decided';
+  var html = '<article class="report">' + hireLetterhead('Candidate summary');
+  html += '<h1>' + esc(cand.name || 'Candidate') + '</h1>';
+  html += '<p class="meta">' + esc([title, dept].filter(Boolean).join(' · ')) + '</p>';
+  html += '<section class="block"><h2>Scores</h2><table><tbody>';
+  html += '<tr><td>Phone</td><td>' + (phone.any ? phone.pass + ' / ' + phone.total : 'Not scored') + '</td></tr>';
+  sections.forEach(function(sec){
+    var n = sectionScoreFor(cand, sec);
+    html += '<tr><td>' + esc(sec.label) + '</td><td>' + (n == null ? 'Not scored' : n.toFixed(1) + ' / 5') + '</td></tr>';
+  });
+  html += '<tr><td>Total</td><td>' + (total == null ? 'Not scored' : total.toFixed(1) + ' / 5') + '</td></tr>';
+  html += '<tr><td>Decision</td><td>' + esc(decision) + '</td></tr>';
+  html += '</tbody></table></section>';
+  if (cand.phoneImpression || cand.decReason) {
+    html += '<section class="block"><h2>Notes</h2>';
+    if (cand.phoneImpression) html += '<p class="prose">' + esc(cand.phoneImpression) + '</p>';
+    if (cand.decReason) html += '<p class="prose">' + esc(cand.decReason) + '</p>';
+    html += '</section>';
+  }
+  function textList(heading, items) {
+    if (!items.length) return '';
+    return '<section class="block"><h2>' + esc(heading) + '</h2><ul>' + items.map(function(item){ return '<li>' + esc(item) + '</li>'; }).join('') + '</ul></section>';
+  }
+  html += textList('Responsibilities', getListRows('respList'));
+  html += textList('Values', getListRows('valuesList'));
+  html += textList('Must-haves', getListRows('mustList'));
+  html += '</article>';
+  mount.innerHTML = html;
+  var orig = document.title;
+  document.title = 'Candidate summary, ' + (cand.name || 'Candidate');
+  window.print();
+  setTimeout(function(){ document.title = orig; }, 1000);
+}
+function openOfferLetter() {
+  saveCandidateData();
+  var cand = S.candidates[S.activeCandidateIdx] || {};
+  var payload = {
+    name: cand.name || '',
+    role: (document.getElementById('jobTitle') || {}).value || '',
+    pay: (document.getElementById('salaryRange') || {}).value || '',
+    startDate: (document.getElementById('offerStart') || {}).value || '',
+    department: (document.getElementById('dept') || {}).value || '',
+    reportsTo: (document.getElementById('reportsTo') || {}).value || '',
+    purpose: (document.getElementById('rolePurpose') || {}).value || '',
+    responsibilities: getListRows('respList')
+  };
+  try { localStorage.setItem('structure.offerHandoff', JSON.stringify(payload)); } catch (e) {}
+  window.location.href = 'offer-letter-generator.html?name=' + encodeURIComponent(payload.name) + '&role=' + encodeURIComponent(payload.role) + '&pay=' + encodeURIComponent(payload.pay) + '&start=' + encodeURIComponent(payload.startDate);
+}
+window.addEventListener('beforeunload', function(e) {
+  persistHire();
+  var title = document.getElementById('jobTitle');
+  if (title && title.value.trim()) {
+    e.preventDefault();
+    e.returnValue = '';
+  }
+});
+document.addEventListener('input', function(){ scheduleSave(); });
+document.addEventListener('change', function(){ scheduleSave(); });
+(function bootHire() {
+  var raw = null;
+  try { raw = localStorage.getItem('structure.rightHire.v1'); } catch (e) { return; }
+  if (!raw) return;
+  var data = null;
+  try { data = JSON.parse(raw); } catch (e) { return; }
+  if (!data || data._tool !== 'right-hire-guide' || !data.jobFields) return;
+  hireLoading = true;
+  S.candidates = data.candidates || [];
+  S.candidates.forEach(function(c){
+    c.filterScores = c.filterScores || {};
+    c.filterNotes = c.filterNotes || {};
+    c.intScores = c.intScores || {};
+    c.intNotes = c.intNotes || {};
+    c.ref1 = c.ref1 || { name:'', role:'', notes:{} };
+    c.ref2 = c.ref2 || { name:'', role:'', notes:{} };
+    if (c.archived == null) c.archived = false;
+  });
+  S.activeCandidateIdx = data.activeCandidateIdx || 0;
+  if (!S.candidates.length) { hireLoading = false; return; }
+  document.getElementById('s-preintro').classList.remove('active');
+  document.getElementById('progressWrap').style.display = 'block';
+  document.getElementById('candidateBar').style.display = 'block';
+  applyHireJob(data.jobFields);
+  buildRefBlocks();
+  renderCandidateTabs();
+  var step = data.current != null && data.current >= 0 ? data.current : 0;
+  document.querySelectorAll('.screen').forEach(function(s){ s.classList.remove('active'); });
+  var screen = document.getElementById('s' + step);
+  if (screen) screen.classList.add('active');
+  S.current = step;
+  updateProgress(step);
+  loadCandidateData();
+  hireLoading = false;
+})();
 </script>
 </body>
 </html>
