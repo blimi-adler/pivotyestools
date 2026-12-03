@@ -23438,7 +23438,7 @@ var __async = (__this, __arguments, generator) => {
     <div class="card-title">Base compensation</div>
     <div class="fg2">
       <div class="field"><label>Pay type</label>
-        <select id="payType" onchange="togglePayFields()">
+        <select id="payType" onchange="togglePayFields(); clearPayHandoffNote()">
           <option value="salary">Annual salary</option>
           <option value="hourly">Hourly rate</option>
         </select>
@@ -23446,7 +23446,7 @@ var __async = (__this, __arguments, generator) => {
       <div class="field"><label>Amount <span class="req">*</span></label>
         <div style="display:flex;align-items:center;background:var(--bg);border:1px solid var(--border2);border-radius:var(--radius-sm);overflow:hidden;transition:border-color 0.2s" id="payInputWrap">
           <span style="padding:0 12px;font-size:14px;color:var(--text3);border-right:1px solid var(--border2);line-height:40px;background:var(--bg3);flex-shrink:0">$</span>
-          <input type="number" id="payAmount" placeholder="0" style="border:none;border-radius:0;flex:1;padding:9px 12px" oninput="this.parentElement.style.borderColor=this.value?'var(--accent)':'var(--border2)'">
+          <input type="number" id="payAmount" placeholder="0" style="border:none;border-radius:0;flex:1;padding:9px 12px" oninput="this.parentElement.style.borderColor=this.value?'var(--accent)':'var(--border2)'; clearPayHandoffNote()">
         </div>
         <p id="payHandoffNote" class="hint" style="display:none"></p>
       </div>
@@ -23455,7 +23455,7 @@ var __async = (__this, __arguments, generator) => {
       <label>Pay frequency</label>
       <select id="payFreq">
         <option>Weekly</option>
-        <option>Bi-weekly</option>
+        <option>Biweekly</option>
         <option selected>Semi-monthly</option>
         <option>Monthly</option>
       </select>
@@ -24202,8 +24202,13 @@ function getListRows(listId) {
 
 /* ===== PAY FIELD TOGGLE ===== */
 function togglePayFields() {
-  var type = document.getElementById('payType').value;
-  document.getElementById('payFrequency').style.display = type==='hourly' ? 'none' : 'flex';
+  document.getElementById('payFrequency').style.display = 'flex';
+}
+function clearPayHandoffNote() {
+  var note = document.getElementById('payHandoffNote');
+  if (!note) return;
+  note.style.display = 'none';
+  note.textContent = '';
 }
 
 /* ===== SUMMARY ===== */
@@ -24211,7 +24216,7 @@ function buildSummary() {
   var first = v('empFirst'), last = v('empLast');
   var title = v('jobTitle'), company = v('companyName');
   var pay = v('payAmount'), payType = v('payType');
-  var start = v('startDate') ? new Date(v('startDate')).toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'}) : 'Not set';
+  var start = v('startDate') ? new Date(v('startDate') + 'T00:00:00').toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'}) : 'Not set';
 
   var html = '';
   if(first||last) html += '<div style="margin-bottom:6px"><strong style="color:var(--text)">'+esc(first)+' '+esc(last)+'</strong> &middot; '+esc(title||'Position not set')+'</div>';
@@ -24706,7 +24711,7 @@ async function buildDocx(data) {
   if(payStr) {
     children.push(labelValue(data.payType==='salary'?'Annual salary':'Hourly rate', payStr));
   }
-  if(data.payType==='salary' && data.payFreq) {
+  if(data.payFreq) {
     children.push(labelValue('Pay frequency', data.payFreq));
   }
 
