@@ -1198,15 +1198,16 @@
     #evalPrint th, #evalPrint td.role { overflow-wrap: normal; word-break: normal; }
     #evalPrint .prose { white-space: pre-wrap; margin: 0 0 8px; }
     #evalPrint h1 { font-size: 22pt; font-weight: 500; letter-spacing: -0.03em; line-height: 1.1; margin: 0 0 4px; }
-    #evalPrint h2, #evalPrint caption {
-      font-size: 13pt; font-weight: 600; text-align: left; caption-side: top; margin: 12px 0 6px; padding: 0;
+    #evalPrint h2 {
+      font-size: 13pt; font-weight: 600; text-align: left; margin: 12px 0 6px; padding: 0;
+      break-after: avoid; page-break-after: avoid;
     }
-    #evalPrint .block, #evalPrint ul, #evalPrint ol, #evalPrint .siggrid {
+    #evalPrint .block, #evalPrint ul, #evalPrint ol, #evalPrint .siggrid, #evalPrint .block table {
       break-inside: avoid; page-break-inside: avoid;
     }
     #evalPrint p, #evalPrint li { margin: 0 0 6px; }
     #evalPrint ul { margin: 0 0 8px 1.1em; }
-    #evalPrint table { width: 100%; border-collapse: collapse; margin: 0 0 8px; break-inside: auto; page-break-inside: auto; }
+    #evalPrint table { width: 100%; border-collapse: collapse; margin: 0 0 8px; }
     #evalPrint tr { break-inside: avoid; page-break-inside: avoid; }
     #evalPrint th, #evalPrint td { text-align: left; vertical-align: top; padding: 4px 6px; border-bottom: 1px solid #E4E4E4; }
     #evalPrint th { font-size: 8pt; letter-spacing: 0.04em; text-transform: uppercase; color: #6B6560; font-weight: 600; }
@@ -2245,7 +2246,7 @@ function questionTable(title, prefix, questions, answers) {
     var word = ratingWord(answers[prefix + '_' + i]);
     return '<tr><td>' + esc(q) + '</td><td>' + esc(word || 'Not scored') + '</td></tr>';
   }).join('');
-  return '<table class="qtable"><caption>' + esc(title) + '</caption><thead><tr><th>Question</th><th>Rating</th></tr></thead><tbody>' + rows + '</tbody></table>';
+  return reportSection(title, '<table class="qtable"><thead><tr><th>Question</th><th>Rating</th></tr></thead><tbody>' + rows + '</tbody></table>');
 }
 
 function signField(label, value, full) {
@@ -2335,15 +2336,16 @@ function reportFor(emp, mode) {
   if (goals.length) html += reportSection('Goals', '<ul>' + goals.map(function(line){ return '<li>' + esc(line) + '</li>'; }).join('') + '</ul>');
   var metrics = ((emp.rows && emp.rows.metricList) || []).map(function(r){ return String(r || '').trim(); }).filter(Boolean);
   if (metrics.length) html += reportSection('Weekly metrics', '<ul>' + metrics.map(function(m){ return '<li>' + esc(m) + '</li>'; }).join('') + '</ul>');
-  html += '<h2>Sign-off</h2>';
-  if (String(f.signEmpComments || '').trim()) html += proseBlock(f.signEmpComments);
-  html += '<div class="siggrid">';
-  html += signField('Employee name', String(f.signEmployee || f.empName || '').trim(), true);
-  html += signField('Employee signature', '', false);
-  html += signField('Date', formatSignDate(f.signDate), false);
-  html += signField('Manager name', String(f.signManager || '').trim(), false);
-  html += signField('Manager signature', '', false);
-  html += '</div></article>';
+  var sign = '';
+  if (String(f.signEmpComments || '').trim()) sign += proseBlock(f.signEmpComments);
+  sign += '<div class="siggrid">';
+  sign += signField('Employee name', String(f.signEmployee || f.empName || '').trim(), true);
+  sign += signField('Employee signature', '', false);
+  sign += signField('Date', formatSignDate(f.signDate), false);
+  sign += signField('Manager name', String(f.signManager || '').trim(), false);
+  sign += signField('Manager signature', '', false);
+  sign += '</div>';
+  html += reportSection('Sign-off', sign) + '</article>';
   return html;
 }
 
