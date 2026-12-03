@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="handbook-version" content="2026-12-03">
 <title>Handbook &amp; Policies · structure</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-5 -5 29 32'%3E%3Crect x='-5' y='-5' width='29' height='32' rx='7' fill='%23F6F1E8'/%3E%3Crect x='0' y='0' width='19' height='5' rx='1.4' fill='%23292D30'/%3E%3Crect x='0' y='8.5' width='15' height='5' rx='1.4' fill='%23A33A32'/%3E%3Crect x='0' y='17' width='19' height='5' rx='1.4' fill='%23292D30'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -90,6 +91,10 @@
   .clause p { margin: 0 0 8px; font-size: 15px; }
   .hol { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 16px; }
   .checklist li { margin: 4px 0 4px 18px; }
+  #ownerChecklist li { list-style: none; margin: 0 0 14px; }
+  #ownerChecklist li strong { display: block; font-size: 14px; }
+  #ownerChecklist li p { font-size: 14px; color: var(--stone); margin-top: 4px; }
+  .tool-foot { margin-top: 4px; font-size: 12px; color: var(--stone); }
   .checklist .ok { color: #2E6B4E; }
   .btn { border: 0; background: var(--red); color: #fff; border-radius: 999px; padding: 10px 16px; font-weight: 600; cursor: pointer; }
   .linkish { border: 0; background: none; color: var(--ink); font-weight: 600; cursor: pointer; font-size: 13px; }
@@ -153,10 +158,19 @@
 </style>
 </head>
 <body>
+<script>
+(function () {
+  var version = '2026-12-03';
+  if (!new RegExp('[?&]v=' + version + '(?:&|$)').test(location.search)) {
+    var query = location.search ? location.search + '&' : '?';
+    location.replace(location.pathname + query + 'v=' + version + location.hash);
+  }
+})();
+</script>
 <main>
   <p class="hint">Owner tool</p>
   <h1>Handbook <em>&amp;</em> Policies</h1>
-  <p class="lede">Five steps build the employee handbook. The handbook speaks to the employee. Notes on this screen are for you and are not printed. Open, in the top bar, loads a company file from this computer. Save writes the handbook back into that file and downloads it. The saved name is shown below and ends in -employee-handbook.json. Autosave keeps the answers in this browser. The logo is kept when you Save.</p>
+  <p class="lede">Five steps build the employee handbook. The review shows that handbook, as it will print. Owner notes stay off until you turn them on, and they are not printed. Open, in the top bar, loads a company file from this computer. Save writes the handbook back into that file and downloads it. The saved name is shown below and ends in -employee-handbook.json. Autosave keeps the answers in this browser. The logo is kept when you Save.</p>
   <div class="note" id="legalNote"></div>
 
   <div class="card" id="checklistCard">
@@ -269,8 +283,8 @@
       <div id="workPlaceList"></div>
       <h3 style="font-size:15px;margin:16px 0 8px">Dress code in the handbook</h3>
       <div class="note" id="dressPreview"></div>
-      <p class="note-label" style="margin-top:8px">Owner note, not printed</p>
-      <p class="leave-note" id="dressOwner"></p>
+      <p class="note-label owner-aside" hidden>Owner note, not printed</p>
+      <p class="leave-note owner-aside" id="dressOwner" hidden></p>
     </div>
     </details>
   </section>
@@ -327,8 +341,8 @@
             <div class="field"><label for="sickCap">Yearly cap, if any</label><input id="sickCap" type="number" min="0" step="0.5" placeholder="5"></div>
           </div>
         </details>
-        <p class="note-label" style="margin-top:12px">Owner note, not printed</p>
-        <p class="leave-note" id="sickLawNote"></p>
+        <p class="note-label owner-aside" hidden>Owner note, not printed</p>
+        <p class="leave-note owner-aside" id="sickLawNote" hidden></p>
         <h3 style="font-size:15px;margin:14px 0 8px">Sick policy in the handbook</h3>
         <div class="note" id="sickPreview"></div>
       </div>
@@ -393,8 +407,8 @@
       </div>
       <h3 style="font-size:15px;margin:16px 0 8px">Holiday policy in the handbook</h3>
       <div class="note" id="holidayPolicy"></div>
-      <p class="note-label" style="margin-top:8px">Owner note, not printed</p>
-      <p class="leave-note" id="holidayOwner"></p>
+      <p class="note-label owner-aside" hidden>Owner note, not printed</p>
+      <p class="leave-note owner-aside" id="holidayOwner" hidden></p>
     </div>
 
     <div class="card" id="calendarCard">
@@ -426,8 +440,14 @@
   <section id="step-review" hidden>
     <div class="card">
       <h2>Review and print</h2>
-      <p class="legend" id="tagLegend">Standard applies in every handbook. State changes with the states you pick. Policy is a company choice. Holidays is the holiday list. An owner note is for you. It stays on this screen and is not printed. Save and Open are in the top bar.</p>
+      <p class="legend" id="tagLegend">This is the employee handbook, as it will print. Standard applies in every handbook. State changes with the states you pick. Policy is a company choice. Holidays is the holiday list. Save and Open are in the top bar.</p>
+      <label class="checkline"><input type="checkbox" id="showOwnerNotes"> Show owner notes</label>
       <p class="hint" id="fileNameHintReview"></p>
+    </div>
+    <div class="card" id="ownerChecklist" hidden>
+      <h2>Owner checklist</h2>
+      <p class="hint">These notes are for you. They are not in the handbook employees receive, and they are not printed or saved into the handbook text.</p>
+      <ul id="ownerChecklistList"></ul>
     </div>
     <div class="card print-warn" id="printWarn" hidden>
       <h2>Check these before you print</h2>
@@ -449,6 +469,7 @@
     <button type="button" class="btn secondary" id="stepBack">Back</button>
     <button type="button" class="btn" id="stepNext">Next</button>
   </div>
+  <p class="tool-foot">Updated Dec 3</p>
 </main>
 
 <style id="hbPageCss"></style>
@@ -1445,12 +1466,6 @@ function renderClauses() {
     badge.textContent = 'Edited, not auto-updating';
     badge.hidden = clause.readonly || edits[clause.id] == null;
     head.appendChild(badge);
-    if (clause.counsel) {
-      var flag = document.createElement('span');
-      flag.className = 'flag';
-      flag.textContent = 'Confirm with counsel';
-      head.appendChild(flag);
-    }
     art.appendChild(head);
     var text = clause.readonly ? (clause.workerText || '') : (edits[clause.id] != null ? edits[clause.id] : (clause.workerText || ''));
     var area = document.createElement('textarea');
@@ -1510,24 +1525,34 @@ function renderClauses() {
       p.textContent = msg;
       art.appendChild(p);
     });
-    if (clause.ownerNote) {
-      var note = document.createElement('div');
-      note.className = 'owner-note';
-      var label = document.createElement('strong');
-      label.textContent = 'Owner note, not printed';
-      note.appendChild(label);
-      String(clause.ownerNote).split(/\n+/).forEach(function (line) {
-        if (!line.trim()) return;
-        var p = document.createElement('p');
-        p.textContent = line.trim();
-        note.appendChild(p);
-      });
-      art.appendChild(note);
-    }
     bucketFor(clause.part || 'how').appendChild(art);
   });
+  renderOwnerChecklist();
   var draft = document.getElementById('overviewDraft');
   if (draft && document.activeElement !== draft) draft.value = overviewValue();
+}
+function renderOwnerChecklist() {
+  var list = document.getElementById('ownerChecklistList');
+  if (!list) return;
+  list.innerHTML = '';
+  allClauses().forEach(function (clause) {
+    var lines = [];
+    if (clause.counsel) lines.push('Confirm with counsel before you issue this section.');
+    String(clause.ownerNote || '').split(/\n+/).forEach(function (line) {
+      if (line.trim()) lines.push(line.trim());
+    });
+    if (!lines.length) return;
+    var li = document.createElement('li');
+    var title = document.createElement('strong');
+    title.textContent = clause.n + '. ' + clause.title;
+    li.appendChild(title);
+    lines.forEach(function (line) {
+      var p = document.createElement('p');
+      p.textContent = line;
+      li.appendChild(p);
+    });
+    list.appendChild(li);
+  });
 }
 function renderHolidayPolicy() {
   var host = document.getElementById('holidayPolicy');
@@ -2063,6 +2088,10 @@ function bind() {
   document.getElementById('statePicks').addEventListener('change', function () {
     if (!document.getElementById('st-NY').checked) document.getElementById('nyc').checked = false;
     if (!document.getElementById('st-PA').checked) document.getElementById('philly').checked = false;
+  });
+  document.getElementById('showOwnerNotes').addEventListener('change', function () {
+    var panel = document.getElementById('ownerChecklist');
+    if (panel) panel.hidden = !document.getElementById('showOwnerNotes').checked;
   });
   document.getElementById('printBtn').onclick = function () { printDoc(false); };
   document.getElementById('printAnyway').onclick = function () { printDoc(true); };
