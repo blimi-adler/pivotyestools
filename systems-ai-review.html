@@ -1002,7 +1002,7 @@ function view9(eng){
     <div class="btn-row no-print" style="margin:0"><button class="btn-secondary" type="button" data-act="print">Print</button><button class="btn-primary" type="button" data-act="download">Download this document</button></div></div>
     ${picker}
     <div class="card report">${docBody(eng, d.id)}</div>
-    <div class="card no-print"><h3>This review’s file</h3><p class="hint">Everything stays in this browser. Download a copy to move it to another computer or keep it with the client file. Remove it when you’re done on a shared computer.</p><div class="btn-row" style="margin-bottom:0"><button class="btn-secondary" type="button" data-act="saveFile">Download this review</button><button class="btn-secondary" type="button" data-act="remove">Remove from this browser</button></div></div>`;
+    <div class="card no-print"><h3>This review’s file</h3><p class="hint">Everything stays in this browser. Download a copy to move it to another computer or keep it with the client file. Start fresh clears the scores and notes. Remove it when you’re done on a shared computer.</p><div class="btn-row" style="margin-bottom:0"><button class="btn-secondary" type="button" data-act="saveFile">Download this review</button><button class="btn-secondary" type="button" data-act="askFresh" data-id="${esc(eng.id)}">Start fresh</button><button class="btn-secondary" type="button" data-act="remove">Remove from this browser</button></div></div>`;
 }
 
 
@@ -1080,6 +1080,7 @@ let savedStep = null;
 let renamingId = "";
 let nameClash = null;
 let pendingDeleteId = "";
+let pendingFreshId = "";
 let brandDetached = false;
 let draftBrand = null;
 let saveTimer = null;
@@ -1236,8 +1237,15 @@ function syncCompanyName(name){
   state.company.name = name;
   companyApi.patch({ name: name });
 }
+function normTask(value){
+  return String(value || "").trim().toLowerCase().replace(/[^a-z0-9]+/g, " ").replace(/\s+/g, " ").trim();
+}
+function taskHasAnswers(task){
+  return ["freq","time","rules","trigger","risk","sens","coverage","documented","path","buildOwner","effort","cost","target"].some(key => String(task && task[key] || "").trim());
+}
 function mergeActivityTasks(eng, company){
   eng.tasks = eng.tasks || [];
+  const usedTasks = new Set();
   const roster = {};
   (company.roster||[]).forEach(p => { if(p && p.id) roster[p.id] = p; });
   const mapItems = (company.map && company.map.items) || [];
@@ -1265,10 +1273,19 @@ function mergeActivityTasks(eng, company){
       const person = roster[entry.personId];
       return { name: person ? person.name : "", role: entry.role === "helper" ? "helper" : "owner", pct: Number(entry.pct) || 0 };
     }).filter(entry => entry.name);
-    const lead = people.filter(row => row.role === "owner").sort((a,b) => b.pct - a.pct)[0] || people.slice().sort((a,b) => b.pct - a.pct)[0];
-    let existing = eng.tasks.find(t => t.itemId && t.itemId === row.id);
-    if(!existing) existing = eng.tasks.find(t => !t.itemId && (t.task||"").trim().toLowerCase() === String(row.name||"").trim().toLowerCase());
-    if(existing){
+    const lead = people.filter(entry => entry.role === "owner").sort((a,b) => b.pct - a.pct)[0] || people.slice().sort((a,b) => b.pct - a.pct)[0];
+    const key = normTask(row.name);
+    const candidates = eng.tasks.filter(t => !usedTasks.has(t) && ((row.id && t.itemId === row.id) || (key && normTask(t.task) === key)));
+    let existing = null;
+    candidates.forEach(t => {
+      if (!existing) { existing = t; return; }
+      const answers = taskHasAnswers(t);
+      const existingAnswers = taskHasAnswers(existing);
+      if (answers && !existingAnswers) existing = t;
+      else if (answers === existingAnswers && t.itemId === row.id && existing.itemId !== row.id) existing = t;
+    });
+    if (existing) {
+      usedTasks.add(existing);
       existing.itemId = row.id;
       existing.task = row.name;
       existing.assignees = people;
@@ -1276,8 +1293,44 @@ function mergeActivityTasks(eng, company){
       existing.share = lead ? lead.pct : "";
       return;
     }
-    eng.tasks.push({id:uid(), itemId: row.id, task: row.name, owner: lead ? lead.name : "", share: lead ? lead.pct : "", assignees: people, freq:"", time:"", rules:"", trigger:"", risk:"", sens:"", coverage:"", documented:"", path:"", buildOwner:"", effort:"", cost:"", target:""});
+    const created = {id:uid(), itemId: row.id, task: row.name, owner: lead ? lead.name : "", share: lead ? lead.pct : "", assignees: people, freq:"", time:"", rules:"", trigger:"", risk:"", sens:"", coverage:"", documented:"", path:"", buildOwner:"", effort:"", cost:"", target:""};
+    eng.tasks.push(created);
+    usedTasks.add(created);
   });
+  const keptIds = {};
+  const keptNames = {};
+  eng.tasks.forEach(t => {
+    if (!usedTasks.has(t)) return;
+    if (t.itemId) keptIds[t.itemId] = true;
+    const key = normTask(t.task);
+    if (key) keptNames[key] = true;
+  });
+  eng.tasks = eng.tasks.filter(t => {
+    if (usedTasks.has(t)) return true;
+    if (t.itemId && keptIds[t.itemId]) return false;
+    const key = normTask(t.task);
+    if (key && keptNames[key]) return false;
+    return true;
+  });
+}
+function startFreshReview(id){
+  const old = store[id];
+  if(!old) return;
+  const fresh = blankEngagement(old.name || "Client");
+  fresh.id = id;
+  fresh.reviewDate = today();
+  fresh.createdAt = old.createdAt || fresh.createdAt;
+  fresh.sampleKey = old.sampleKey || "";
+  store[id] = fresh;
+  if(currentId === id){ currentStep = 1; showClientChrome(fresh); }
+  try {
+    const stored = StructureCompany.recallCompany && StructureCompany.recallCompany();
+    const same = stored && stored.company && String(stored.company.name||"").toLowerCase() === String(fresh.name||"").toLowerCase();
+    if(same) mergeActivityTasks(fresh, stored);
+  } catch (err) {}
+  pendingFreshId = "";
+  persistNow();
+  render();
 }
 function hydrateSystems(eng, saved){
   if(!saved) return;
@@ -1468,9 +1521,10 @@ function viewHome(){
         const label = esc(e.name)+(e.sampleKey?' (sample)':'');
         const when = nyLabel(e.updatedAt||Date.now());
         const meta = `${done} of 8 steps signed off · updated ${when}`;
+        if (pendingFreshId===id) return `<div class="saved-row"><div class="saved-item current"><strong>${label}</strong><span>${meta}</span><div class="delete-confirm" role="status"><p>Start fresh for ${label}? Scores, tasks, and notes in this review are cleared. The company file stays.</p><div class="btn-row" style="margin:0"><button type="button" class="btn-primary" data-act="confirmFresh" data-id="${esc(id)}">Start fresh</button><button type="button" class="btn-secondary" data-act="cancelFresh">Cancel</button></div></div></div></div>`;
         if (pendingDeleteId===id) return `<div class="saved-row"><div class="saved-item current"><strong>${label}</strong><span>${meta}</span><div class="delete-confirm" role="status"><p>Remove ${label}, last saved ${esc(when)}? Download a copy first if you still need it.</p><div class="btn-row" style="margin:0"><button type="button" class="btn-secondary" data-act="downloadSaved" data-id="${esc(id)}">Download</button><button type="button" class="btn-primary" data-act="confirmDelete" data-id="${esc(id)}">Remove</button><button type="button" class="btn-secondary" data-act="cancelDelete">Cancel</button></div></div></div></div>`;
         if (renamingId===id) return `<form class="saved-row" data-rename-form="${esc(id)}"><input type="text" name="rename" value="${esc(e.name)}" aria-label="New name for ${esc(e.name)}" required><button class="btn-secondary" type="submit">Save name</button><button class="btn-secondary" type="button" data-act="cancelRename">Cancel</button></form>`;
-        return `<div class="saved-row"><button type="button" class="saved-item ${id===currentId?'current':''}" data-open="${esc(id)}"><strong>${label}</strong><span>${meta}</span></button><button type="button" class="btn-secondary" data-rename="${esc(id)}">Rename</button><button type="button" class="btn-secondary" data-act="askDelete" data-id="${esc(id)}">Remove</button></div>`; }).join("")
+        return `<div class="saved-row"><button type="button" class="saved-item ${id===currentId?'current':''}" data-open="${esc(id)}"><strong>${label}</strong><span>${meta}</span></button><button type="button" class="btn-secondary" data-act="askFresh" data-id="${esc(id)}">Start fresh</button><button type="button" class="btn-secondary" data-rename="${esc(id)}">Rename</button><button type="button" class="btn-secondary" data-act="askDelete" data-id="${esc(id)}">Remove</button></div>`; }).join("")
         : `<p class="hint" style="margin-top:8px">No reviews in this browser yet.</p>`}
       <p class="hint" style="margin-top:10px">Outputs, after the 8 steps, holds the report, the agendas, the AI plan, and the handoff doc.</p>
     </div>
@@ -1690,8 +1744,11 @@ document.addEventListener("click", e=>{
   if(b.id==="companyBtn"){ if(store[currentId]){ currentStep=1; persistNow(); render(); window.scrollTo(0,0);} else { currentStep=0; render(); } return; }
   if(b.dataset.rename){ renamingId=b.dataset.rename; pendingDeleteId=""; render(); return; }
   if(b.dataset.act==="cancelRename"){ renamingId=""; render(); return; }
-  if(b.dataset.act==="askDelete"){ pendingDeleteId=b.dataset.id||""; renamingId=""; render(); return; }
+  if(b.dataset.act==="askDelete"){ pendingDeleteId=b.dataset.id||""; pendingFreshId=""; renamingId=""; render(); return; }
   if(b.dataset.act==="cancelDelete"){ pendingDeleteId=""; render(); return; }
+  if(b.dataset.act==="askFresh"){ pendingFreshId=b.dataset.id||""; pendingDeleteId=""; renamingId=""; currentStep=0; render(); return; }
+  if(b.dataset.act==="cancelFresh"){ pendingFreshId=""; render(); return; }
+  if(b.dataset.act==="confirmFresh"){ startFreshReview(b.dataset.id); return; }
   if(b.dataset.act==="downloadSaved"){ downloadReviewFile(b.dataset.id); return; }
   if(b.dataset.act==="confirmDelete"){
     const id=b.dataset.id;
