@@ -103,6 +103,9 @@
   .card, .clause, .field { scroll-margin-top: 96px; }
   details.more { margin-top: 12px; }
   details.more > summary { cursor: pointer; font-weight: 600; color: var(--ink); }
+  details.part-block { background: var(--white); border: 1px solid var(--cardb); border-radius: 18px; padding: 12px 16px 4px; margin: 0 0 12px; }
+  details.part-block > summary { font-size: 18px; margin-bottom: 8px; }
+  details.part-block > .card { box-shadow: none; border: 0; padding: 0 0 12px; margin: 0; }
   .owner-note { background: var(--sand); border-radius: 12px; padding: 10px 12px; margin-top: 8px; font-size: 13px; color: var(--ink); }
   .owner-note strong, .note-label { display: block; font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--stone); margin-bottom: 4px; }
   .badge-edited { font-size: 12px; font-weight: 600; color: #8F5E17; background: #F5EAD6; border-radius: 999px; padding: 2px 8px; }
@@ -153,7 +156,7 @@
 <main>
   <p class="hint">Owner tool</p>
   <h1>Handbook <em>&amp;</em> Policies</h1>
-  <p class="lede">Five steps build the employee handbook. The handbook speaks to the employee. Notes on this screen are for you and are not printed. Open, in the top bar, loads a company file from this computer. Save writes the handbook back into that file and downloads it. The download name ends in employee-handbook.json. Autosave keeps the answers in this browser. The logo is kept when you Save.</p>
+  <p class="lede">Five steps build the employee handbook. The handbook speaks to the employee. Notes on this screen are for you and are not printed. Open, in the top bar, loads a company file from this computer. Save writes the handbook back into that file and downloads it. The saved name is shown below and ends in -employee-handbook.json. Autosave keeps the answers in this browser. The logo is kept when you Save.</p>
   <div class="note" id="legalNote"></div>
 
   <div class="card" id="checklistCard">
@@ -174,10 +177,12 @@
     <div class="card">
       <h2>Company and states</h2>
       <div class="note" id="nameHelp">
-        <p><strong>Company name</strong>, in the top bar, is the everyday name. <strong>Legal name</strong>, under Company branding, is the name on the cover. They can differ. The short name is optional. If you leave it blank, the handbook uses the legal name, then the company name.</p>
+        <p><strong>Company name</strong>, in the top bar, is the everyday name. <strong>Legal name</strong>, in the field below, is the name on the cover. Company branding keeps the same legal name. They can differ. The short name is optional. If you leave it blank, the handbook uses the legal name, then the company name.</p>
         <p id="nameStatus"></p>
+        <p class="hint" id="fileNameHint"></p>
       </div>
       <div class="grid">
+        <div class="field"><label for="legalNameInput">Legal name</label><input id="legalNameInput" type="text" placeholder="Legal company name on the cover"></div>
         <div class="field"><label for="shortName">Short name in the handbook</label><input id="shortName" type="text" placeholder="Optional. The name employees use"></div>
         <div class="field"><label for="hrContact">Who employees ask</label><input id="hrContact" type="text" placeholder="Name or role, such as Office manager"></div>
         <div class="field"><label for="altContact">Alternate person for a complaint</label><input id="altContact" type="text" placeholder="Optional"></div>
@@ -212,9 +217,11 @@
   </section>
 
   <section id="step-work" hidden>
+    <details class="more part-block" open>
+      <summary>Schedule, phones, vehicles, and breaks</summary>
     <div class="card">
       <h2>How work happens</h2>
-      <p class="hint">Ask this once. It turns the field rules and the office rules on or off.</p>
+      <p class="hint">Ask this once. A checked box puts that dress section in the handbook.</p>
       <label class="checkline"><input type="checkbox" id="fieldDress" checked> We have field staff</label>
       <label class="checkline"><input type="checkbox" id="officeDress" checked> We have office staff</label>
       <div class="grid3" style="margin-top:12px">
@@ -234,10 +241,13 @@
       <p class="hint">Office staff do not drive for the company unless their role says they do.</p>
       <input type="hidden" id="dress" value="">
     </div>
+    </details>
 
+    <details class="more part-block" open id="dressBlock">
+      <summary>Dress code</summary>
     <div class="card" id="dressCard">
       <h2>Dress code</h2>
-      <p class="hint">Blank extras use a plain default, so the handbook does not print a fill-in line. The per-person list decides which rules are included. Names are not printed.</p>
+      <p class="hint">Blank extras use a plain default, so the handbook does not print a fill-in line. Field staff and office staff print when those boxes are on. The per-person list does not remove a section. Names are not printed.</p>
       <div class="subopts" id="fieldDressOpts">
         <h3 style="font-size:15px;margin:0 0 8px">Field staff</h3>
         <div class="grid">
@@ -262,6 +272,7 @@
       <p class="note-label" style="margin-top:8px">Owner note, not printed</p>
       <p class="leave-note" id="dressOwner"></p>
     </div>
+    </details>
   </section>
 
   <section id="step-time" hidden>
@@ -415,7 +426,8 @@
   <section id="step-review" hidden>
     <div class="card">
       <h2>Review and print</h2>
-      <p class="legend" id="tagLegend">Standard applies in every handbook. State changes with the states you pick. Policy is a company choice. Holidays is the holiday list. An owner note is for you. It stays on this screen and is not printed. Save and Open are in the top bar. Save downloads an employee handbook file.</p>
+      <p class="legend" id="tagLegend">Standard applies in every handbook. State changes with the states you pick. Policy is a company choice. Holidays is the holiday list. An owner note is for you. It stays on this screen and is not printed. Save and Open are in the top bar.</p>
+      <p class="hint" id="fileNameHintReview"></p>
     </div>
     <div class="card print-warn" id="printWarn" hidden>
       <h2>Check these before you print</h2>
@@ -430,6 +442,7 @@
     <div class="btn-row">
       <button type="button" class="btn" id="printBtn">Print or save as PDF</button>
     </div>
+    <p class="hint">In the print dialog, turn off Headers and footers. Otherwise the browser adds its own line and the letterhead shows twice.</p>
   </section>
 
   <div class="btn-row" id="stepMove">
@@ -566,6 +579,13 @@ function companyName() { return String((brandOf().name) || '').trim(); }
 function hrName() { return val('hrContact') || 'your manager'; }
 function officerName() { return val('officer') || 'the owner'; }
 function posterPlace() { return val('posterLocation') || 'the break room'; }
+function handbookFileName(company) {
+  var brand = company || brandOf();
+  var name = String((brand.legalName || brand.name || '')).trim();
+  if (!name) return 'employee-handbook.json';
+  var slug = window.StructureCompany && StructureCompany.slug ? StructureCompany.slug(name) : 'employee';
+  return slug + '-employee-handbook.json';
+}
 function midName() {
   var name = val('shortName') || legalName() || companyName();
   if (!name || namesMatch(name, 'the company')) return 'the company';
@@ -707,7 +727,7 @@ function ctx() {
     fieldDress: on('fieldDress'),
     officeDress: on('officeDress'),
     uniform: val('uniformProvided') || 'yes',
-    ppeProvided: val('ppeProvided') || 'yes',
+    ppeProvided: val('ppeProvided') === 'no' ? 'no' : 'yes',
     boot: val('bootAllowance') || 'none',
     bootAmount: val('bootAmount'),
     bootPeriod: val('bootPeriod'),
@@ -738,22 +758,16 @@ var EEO_CLASSES = {
   FL: 'race, color, religion, sex, pregnancy, national origin, age, handicap, and marital status, and other classes that law names'
 };
 function staffMix(c) {
-  var assigned = [];
+  var assigned = false;
   Object.keys(workPlaces).forEach(function (id) {
     var value = workPlaces[id];
-    if (value === 'field' || value === 'office' || value === 'both') assigned.push(value);
+    if (value === 'field' || value === 'office' || value === 'both') assigned = true;
   });
-  var fieldOn = !!c.fieldDress;
-  var officeOn = !!c.officeDress;
-  if (!assigned.length) return { field: fieldOn, office: officeOn, both: fieldOn && officeOn, assigned: false };
-  var fieldPeople = assigned.some(function (value) { return value === 'field' || value === 'both'; });
-  var officePeople = assigned.some(function (value) { return value === 'office' || value === 'both'; });
-  var bothPeople = assigned.some(function (value) { return value === 'both'; });
   return {
-    field: fieldOn && fieldPeople,
-    office: officeOn && officePeople,
-    both: fieldOn && officeOn && bothPeople,
-    assigned: true
+    field: !!c.fieldDress,
+    office: !!c.officeDress,
+    both: !!(c.fieldDress && c.officeDress),
+    assigned: assigned
   };
 }
 function phoneText(c) {
@@ -788,9 +802,7 @@ function fieldDressText(c) {
   if (c.boot === 'amount') {
     var amount = moneyAmount(c.bootAmount);
     var when = c.bootPeriod === 'year' ? ' once a year' : c.bootPeriod === 'hire' ? ' at hire' : '';
-    if (!amount) boot = '[FILL IN the boot allowance amount.]';
-    else if (!when) boot = 'The company pays a boot allowance of $' + amount + '. [FILL IN how often the allowance is paid.]';
-    else boot = 'The company pays a boot allowance of $' + amount + when + '.';
+    boot = amount && when ? 'The company pays a boot allowance of $' + amount + when + '.' : '';
   }
   var site = c.siteNote ? c.siteNote : 'On a customer site, wear clothes in good repair and do not wear a message that could offend a customer.';
   return 'Field work. ' + uniform + ' ' + boot + ' ' + site;
@@ -821,21 +833,21 @@ function dressBody(c) {
 function attireOwner(c) {
   var notes = ['Sending someone home to change can raise reporting-time or call-in pay. Have counsel confirm that before you rely on the pay sentence.'];
   if (c.ppeProvided === 'no') notes.push('OSHA generally expects the employer to pay for most required protective equipment. Confirm before you leave that equipment to employees.');
-  else notes.push('Protective equipment is covered in the safety section, once. The handbook says the company provides it.');
-  if (staffMix(c).assigned) notes.push('Field and office wording follows the per-person Field, Office, or Both choices. Names are not printed. Anyone left as Not set does not add a section.');
+  else notes.push('Protective equipment is covered in the safety section. The handbook says the company provides it, because that is the setting.');
+  if (c.fieldDress && c.boot === 'amount' && (!moneyAmount(c.bootAmount) || !c.bootPeriod)) notes.push('Boot allowance is set to a dollar amount, but the amount or the timing is blank, so that sentence is left out of the handbook.');
+  notes.push('Field and office sections print when those boxes are on. The per-person list does not remove a section. Names are not printed.');
   if (!c.fieldDress && !c.officeDress) notes.push('Turn on field staff, office staff, or both if you want those dress sections.');
   return notes.join(' ');
 }
+function ppeSentence(c) {
+  if (c.ppeProvided === 'no') return 'You provide the protective equipment the job requires, unless a law says the company must provide it.';
+  return 'The company provides the protective equipment the job requires.';
+}
 function safetyBody(c) {
-  var lead = 'Threats, violence, and bullying are not allowed. Weapons are not allowed on company property or vehicles, except as state law requires. Report a threat, a hazard, or an injury immediately. Follow posted emergency steps. ' + equipmentText(c);
+  var lead = 'Threats, violence, and bullying are not allowed. Weapons are not allowed on company property or vehicles, except as state law requires. Report a threat, a hazard, or an injury immediately. Follow posted emergency steps. ' + equipmentText(c) + ' ' + ppeSentence(c);
   var mix = staffMix(c);
   var extra = [];
-  if (mix.field) {
-    var ppe = c.ppeProvided === 'no'
-      ? 'You provide the protective equipment the job requires, unless a law says the company must provide it.'
-      : 'The company provides the protective equipment the job requires.';
-    extra.push('In the field, wear the protective equipment the job requires, including on a customer site. ' + ppe);
-  }
+  if (mix.field) extra.push('In the field, wear the protective equipment the job requires, including on a customer site.');
   if (mix.office) extra.push('In the office, daily work does not require job-site protective equipment. Wear it when a task requires it.');
   return extra.length ? lead + '\n\n' + extra.join('\n\n') : lead;
 }
@@ -853,7 +865,7 @@ function eeoStateText(code, c) {
       laws += ' and the New York City Human Rights Law';
       classes += '. The city law also includes ' + EEO_CLASSES.NYC;
     }
-    return 'You are also protected under ' + laws + ', which include ' + classes + '.';
+    return 'You are also protected under ' + laws + ', which ' + (one.nyc ? 'include' : 'includes') + ' ' + classes + '.';
   }
   if (code === 'NJ') return 'You are also protected under the New Jersey Law Against Discrimination, which includes ' + EEO_CLASSES.NJ + '.';
   if (code === 'CT') return 'You are also protected under the Connecticut Fair Employment Practices Act, which includes ' + EEO_CLASSES.CT + '.';
@@ -872,7 +884,7 @@ function eeoWorker(c) {
   parts.push('Federal, state, and local laws protect you from discrimination. The company prohibits discrimination and harassment based on race, color, religion, sex (including pregnancy, childbirth, related medical conditions, sexual orientation, and transgender status), national origin, age (40 or older), disability, genetic information (including family medical history), and any other status the law protects. Retaliation for reporting, participating, or opposing unlawful practices is prohibited. Where required, the company will provide a reasonable accommodation for a known disability, a sincerely held religious belief, or a pregnancy-related limitation, unless that would cause an undue hardship.');
   var state = stateBits(c, eeoStateText);
   if (state) parts.push(state);
-  parts.push('The federal "Know Your Rights: Workplace Discrimination Is Illegal" poster is displayed at ' + c.poster + '. You can also read it at eeoc.gov.');
+  parts.push('The federal "Know Your Rights: Workplace Discrimination Is Illegal" poster is displayed in ' + c.poster + '. You can also read it at eeoc.gov.');
   parts.push('To report discrimination or harassment, tell ' + ask + '. The anti-harassment section explains how a report is handled.');
   return parts.join('\n\n');
 }
@@ -980,7 +992,7 @@ function mealSentence(c) {
   return 'You get a ' + mins + '-minute meal break. ' + pay + ' A short rest break of 20 minutes or less is paid.';
 }
 function breakWorkerOne(code) {
-  if (code === 'NY') return 'If you work more than six hours across 11 a.m. to 2 p.m., you get an uninterrupted 30-minute meal break between 11 and 2.';
+  if (code === 'NY') return '';
   if (code === 'NJ') return 'If you are under 18, you get a 30-minute meal period after five hours in a row. If you are 18 or older, you get the company meal break in this section.';
   if (code === 'PA') return 'If you are 14 through 17 and you work five or more hours in a row, you get at least 30 minutes. If you are 18 or older, you get the company meal break in this section.';
   return '';
@@ -988,7 +1000,7 @@ function breakWorkerOne(code) {
 function breaksOwner(c) {
   var notes = [];
   if (!statesOf(c).length) notes.push('Choose a state and confirm the adult meal-period rule before you promise or deny a break.');
-  if (hasCode(c, 'NY')) notes.push('New York has more than one meal-period rule. This handbook states the daytime rule for a shift that covers 11 a.m. to 2 p.m. Confirm the rule for other shifts.');
+  if (hasCode(c, 'NY')) notes.push('New York has more than one meal-period rule. This template only has the daytime rule: a shift of more than six hours that covers 11 a.m. to 2 p.m. calls for an uninterrupted 30-minute meal break between 11 and 2. Other shifts are not in this template. Confirm those rules with counsel before you add them. The handbook states the company meal break only.');
   if (hasCode(c, 'CT')) notes.push('Connecticut has a meal-period rule for many adult workers. Confirm the current rule before you issue the handbook.');
   if (hasCode(c, 'FL') || hasCode(c, 'OTHER')) notes.push('Confirm the current adult meal-period rule for this state before you promise or deny a break.');
   return notes.join(' ');
@@ -1002,7 +1014,7 @@ function payWorkerOne(code, c) {
 function payWorker(c) {
   var freq = { weekly: 'every week', biweekly: 'every other week', semimonthly: 'twice a month', monthly: 'once a month' }[c.payFreq] || 'every other week';
   var parts = ['You are paid ' + freq + ', on ' + c.payday + '.'];
-  parts.push('The company will give you a wage statement showing hours, rate, gross pay, and deductions, as the law requires. If you are non-exempt, you receive overtime of at least one and one-half times your regular rate after 40 hours worked in a workweek. Paid time off that is not hours worked does not count toward overtime unless the company or the law says it does.');
+  parts.push('The company will give you a wage statement showing hours, rate, gross pay, and deductions, as the law requires. If you are non-exempt, you receive overtime of at least one and one-half times your regular rate for hours worked over 40 in a workweek, or as state law requires. Paid time off that is not hours worked does not count toward overtime unless the company or the law says it does.');
   var state = stateBits(c, payWorkerOne);
   if (state) parts.push(multiState(c) ? 'Pay follows the law where you work.\n\n' + state : state);
   var needsGeneral = !statesOf(c).length || statesOf(c).some(function (code) { return code === 'CT' || code === 'FL' || code === 'OTHER'; });
@@ -1012,7 +1024,7 @@ function payWorker(c) {
   return parts.join('\n\n');
 }
 function payOwner(c) {
-  var notes = ['Confirm any state overtime rule that is not the federal 40-hour week before you issue the handbook. Do not repeat these pay rules in the vacation or separation sections.'];
+  var notes = ['This template has no state overtime hour figure besides the federal 40-hour workweek. The handbook says overtime is over 40 hours in a workweek, or as state law requires. Confirm any different state rule before you issue the handbook. Do not repeat these pay rules in the vacation or separation sections.'];
   if (!statesOf(c).length) notes.push('Choose a state to confirm pay frequency, final pay, and pay-transparency rules.');
   if (hasCode(c, 'NY')) notes.push('Employers with four or more employees in New York must include a good-faith pay range in job ads. New York City postings may also be covered by the city pay transparency law. Those posting duties are not printed in the handbook.');
   if (hasCode(c, 'NJ')) notes.push('Confirm current New Jersey posting and salary-history rules before you write them into a job ad.');
@@ -1047,13 +1059,13 @@ function leaveOwner(c) {
 }
 function fmlaWorker(c) {
   if (c.head == null) return '';
-  if (c.head < 50) return 'If federal family and medical leave applies to you, ask ' + c.hr + '. The company will follow that law and will not retaliate for asking.';
-  return 'The Family and Medical Leave Act (FMLA) applies at ' + midName() + '. If you are eligible, you may take up to 12 weeks of unpaid, job-protected leave in a 12-month period for a qualifying reason, and up to 26 weeks of military caregiver leave. You are generally eligible after 12 months of employment and 1,250 hours in the prior 12 months, at a worksite with 50 employees within 75 miles. Ask ' + c.hr + '. When you can plan the leave, tell the company at least 30 days ahead. The company may ask for a certification. Group health benefits continue on the same terms. The company will give the required notices and will not retaliate for requesting or using this leave. A state law may give more.';
+  if (c.head < 50) return 'If you are eligible under the Family and Medical Leave Act (FMLA), ask ' + c.hr + '. The company will follow that law and will not retaliate for asking.';
+  return 'If you are eligible under the Family and Medical Leave Act (FMLA), you may take up to 12 weeks of unpaid, job-protected leave in a 12-month period for a qualifying reason, and up to 26 weeks of military caregiver leave. Ask ' + c.hr + ' whether it applies to you. When you can plan the leave, tell the company at least 30 days ahead. The company may ask for a certification. Group health benefits continue on the same terms during leave the law protects. The company will not retaliate for asking or for taking this leave. A state law may give more.';
 }
 function fmlaOwner(c) {
   if (c.head == null) return 'Enter the employee count. Federal FMLA generally covers a private employer with 50 or more employees in 20 or more workweeks in the current or previous calendar year. This section is left out of the handbook until the count is set. A blank count is not zero.';
-  if (c.head < 50) return 'At this headcount the general federal size test is not met. Coverage also depends on the 20-workweek test and on joint employers. Do not promise 12 weeks of FMLA leave until counsel confirms that the law applies. The handbook does not say the law is absent.';
-  return 'The handbook states FMLA because the headcount is 50 or more. Also confirm the 20-workweek test and any joint-employer issue before you rely on coverage.';
+  if (c.head < 50) return 'At this headcount the general federal size test is not met. Coverage also depends on 20 or more workweeks in the current or previous year, and on the worksite test of 50 employees within 75 miles. Do not promise 12 weeks of FMLA leave until counsel confirms that the law applies. The handbook does not say the Act applies.';
+  return 'Headcount is 50 or more, which is only part of the federal coverage test. Coverage also depends on 20 or more workweeks in the current or previous year, and on the worksite test of 50 employees within 75 miles. An employee is generally eligible after 12 months and 1,250 hours in the prior 12 months. Do not tell employees the Act applies until counsel confirms those tests. The handbook stays conditional.';
 }
 function ptoWorker() {
   var parts = [];
@@ -1249,11 +1261,11 @@ function clauses() {
     pack('background', 18, 'Background checks', ['State', 'Policy'], 'hiring',
       'When the job calls for it, and where the law allows, the company may check references, your background, or a driving record. The company does not run this check on every applicant. Any check follows the Fair Credit Reporting Act and your state and city fair-chance rules. You will get the required notices and a chance to respond.',
       'Do not promise a background check on every applicant until counsel confirms the timing and the notices for each hiring location. Rules on criminal-record questions, salary history, and timing differ by state and city, including New York, New York City, New Jersey, and Philadelphia.', true),
-    pack('nepotism', 19, 'Personal relationships', ['Policy'], 'how', relationsWorker(c),
-      'This section sits with how we work, not with hiring. The choice above supplies the reporting-line rule.', false),
+    pack('nepotism', 19, 'Personal relationships', ['Policy'], 'hiring', relationsWorker(c),
+      'The reporting-line choice is the field in How work happens. This section stays numbered with hiring so the printed handbook stays in order.', false),
     pack('class', 20, 'Classifications and hours', ['Standard', 'Policy'], 'pay',
-      'You are exempt or non-exempt under the Fair Labor Standards Act and state wage law. Being paid a salary does not, by itself, make a job exempt. If you are non-exempt, you are paid at least the applicable minimum wage and overtime of at least one and one-half times your regular rate for hours worked over 40 in a workweek, unless a narrower legal exception applies. Record all of the time you work. Do not work off the clock. Full-time means ' + c.ftHours + ' hours a week or more. Part-time means fewer hours than that. If you are temporary or casual, you receive the benefits the law requires, plus any benefit the company expressly provides.',
-      'Confirm any state overtime rule that is not the federal 40-hour week. Where you work is stated in the phones and systems section, not here.', false),
+      'You are exempt or non-exempt under the Fair Labor Standards Act and state wage law. Being paid a salary does not, by itself, make a job exempt. If you are non-exempt, you are paid at least the applicable minimum wage and overtime of at least one and one-half times your regular rate for hours worked over 40 in a workweek, or as state law requires. Record all of the time you work. Do not work off the clock. Full-time means ' + c.ftHours + ' hours a week or more. Part-time means fewer hours than that. If you are temporary or casual, you receive the benefits the law requires, plus any benefit the company expressly provides.',
+      'This template has no state overtime hour figure besides the federal 40-hour workweek. The handbook says overtime is over 40 hours in a workweek, or as state law requires. Confirm any different state rule before you issue the handbook. Where you work is stated in the phones and systems section, not here.', false),
     pack('breaks', 21, 'Meal and rest breaks', ['State', 'Policy'], 'pay',
       (function () { var extra = stateBits(c, breakWorkerOne); return extra ? mealSentence(c) + '\n\n' + extra : mealSentence(c); })(),
       breaksOwner(c), !statesOf(c).length || hasCode(c, 'CT') || hasCode(c, 'FL') || hasCode(c, 'OTHER')),
@@ -1261,9 +1273,9 @@ function clauses() {
     pack('travel', 23, 'Travel and reimbursement', ['Policy'], 'pay',
       'Work travel is approved in advance. Submit out-of-pocket business expenses with receipts. ' + vehicleSentence(c),
       'If the mileage box is blank, the handbook says the company sets the rate for the year. It does not invent a cents-per-mile figure.', false),
-    pack('introperiod', 24, 'Introductory period', ['Policy', 'State'], 'hiring',
+    pack('introperiod', 24, 'Introductory period', ['Policy', 'State'], 'pay',
       'The company uses a ' + c.introDays + '-day introductory period so you and the company can see how the work is going. You will get training and feedback during this period. Finishing the period does not change at-will employment and is not a promise that employment will continue. The period does not delay sick, safe, family, disability, voting, jury, military, or other protected leave beyond any wait the law itself allows.',
-      'Do not say that people are unpaid for every absence during this period. Required sick leave can apply sooner. The 30/60/90 plan lives in the onboarding tool, not in this handbook. This section is grouped with hiring.', false),
+      'Do not say that people are unpaid for every absence during this period. Required sick leave can apply sooner. The 30/60/90 plan lives in the onboarding tool, not in this handbook.', false),
     pack('pto', 27, 'Vacation or paid time off', ['Policy', 'State'], 'time', ptoWorker(), ptoOwner(), false),
     pack('pfl', 28, 'Paid family leave and disability', ['State'], 'time', leaveWorker(c), leaveOwner(c), hasCode(c, 'CT') || hasCode(c, 'NJ')),
     pack('fmla', 29, 'Federal family and medical leave', ['Standard'], 'time', fmlaWorker(c), fmlaOwner(c), c.head != null && c.head >= 50),
@@ -1276,7 +1288,7 @@ function clauses() {
       'State jury-pay rules differ. New York requires some employers to pay for jury service. Confirm the amount and the days before you promise or deny wage replacement.', true),
     pack('voting', 33, 'Voting leave', ['State'], 'time', votingWorker(c), votingOwner(c), !(statesOf(c).length === 1 && statesOf(c)[0] === 'NY')),
     pack('military', 34, 'Military leave', ['Standard'], 'time',
-      'The company follows the Uniformed Services Employment and Reemployment Rights Act and applicable state military-leave laws, whatever the company\'s size. The company will not discriminate or retaliate because of your past, present, or future uniformed service. If you leave for qualifying service, give notice when you can, have five years or less of cumulative service with the company (subject to legal exceptions), are separated under honorable conditions, and report back on time, you have the reemployment and benefit rights that law provides. The USERRA notice is posted at ' + c.poster + '. Contact ' + c.hr + ' as soon as you know you need leave.',
+      'The company follows the Uniformed Services Employment and Reemployment Rights Act and applicable state military-leave laws, whatever the company\'s size. The company will not discriminate or retaliate because of your past, present, or future uniformed service. If you leave for qualifying service, give notice when you can, have five years or less of cumulative service with the company (subject to legal exceptions), are separated under honorable conditions, and report back on time, you have the reemployment and benefit rights that law provides. The USERRA notice is posted in ' + c.poster + '. Contact ' + c.hr + ' as soon as you know you need leave.',
       'Post the USERRA notice at the poster location named above.', false),
     pack('lactation', 35, 'Lactation breaks', ['Standard', 'State'], 'time', lactationWorker(c), lactationOwner(c), hasCode(c, 'NY')),
     pack('benefits', 36, 'Benefits', ['Policy'], 'benefits',
@@ -1362,7 +1374,27 @@ function renderClauses() {
   var c = ctx();
   var host = document.getElementById('clauses');
   if (!host) return;
+  host.querySelectorAll('details[data-part]').forEach(function (details) {
+    openParts[details.getAttribute('data-part')] = details.open;
+  });
   host.innerHTML = '';
+  var buckets = {};
+  function bucketFor(partId) {
+    if (buckets[partId]) return buckets[partId];
+    var title = 'Sections';
+    PARTS.forEach(function (part) { if (part.id === partId) title = part.kicker + '. ' + part.title; });
+    if (partId === 'close') title = 'Close. Acknowledgment';
+    var details = document.createElement('details');
+    details.className = 'more part-block';
+    details.setAttribute('data-part', partId);
+    details.open = openParts[partId] == null ? true : !!openParts[partId];
+    var summary = document.createElement('summary');
+    summary.textContent = title;
+    details.appendChild(summary);
+    host.appendChild(details);
+    buckets[partId] = details;
+    return details;
+  }
   allClauses().forEach(function (clause) {
     if (isStockEdit(clause.id, edits[clause.id])) delete edits[clause.id];
     var art = document.createElement('article');
@@ -1469,7 +1501,7 @@ function renderClauses() {
       });
       art.appendChild(note);
     }
-    host.appendChild(art);
+    bucketFor(clause.part || 'how').appendChild(art);
   });
   var draft = document.getElementById('overviewDraft');
   if (draft && document.activeElement !== draft) draft.value = overviewValue();
@@ -1513,7 +1545,7 @@ function renderWorkPlaces() {
   host.appendChild(title);
   var hint = document.createElement('p');
   hint.className = 'hint';
-  hint.textContent = 'Field, office, or both. Names are not printed. These choices decide which dress and safety rules go in the handbook.';
+  hint.textContent = 'Field, office, or both. Names are not printed. A checked field or office box still prints that section.';
   host.appendChild(hint);
   roster.forEach(function (person) {
     var field = document.createElement('div');
@@ -1547,11 +1579,18 @@ function renderNameStatus() {
   if (!el) return;
   var short = val('shortName');
   el.textContent = 'Company name: ' + (companyName() || 'not set') + '. Legal name: ' + (legalName() || 'not set') + '. Short name: ' + (short || 'blank, so the handbook uses the legal name, then the company name') + '.';
+  var fileName = handbookFileName();
+  ['fileNameHint', 'fileNameHintReview'].forEach(function (id) {
+    var line = document.getElementById(id);
+    if (line) line.textContent = 'Save downloads ' + fileName + '.';
+  });
+  var legalInput = document.getElementById('legalNameInput');
+  if (legalInput && document.activeElement !== legalInput) legalInput.value = legalName();
 }
 function checklistItems() {
   var c = ctx();
   var items = [
-    { ok: !!legalName(), label: 'Legal name in Company branding', step: 'company', brand: true, focus: 'nameHelp' },
+    { ok: !!legalName(), label: 'Legal name', step: 'company', focus: 'legalNameInput' },
     { ok: !!val('hrContact'), label: 'Who employees ask', step: 'company', focus: 'hrContact' },
     { ok: statesOf(c).length > 0, label: 'States where people work', step: 'company', focus: 'statePicks' },
     { ok: c.head != null, label: 'Employee count', step: 'company', focus: 'headcount' },
@@ -1583,6 +1622,7 @@ function renderTodo() {
     host.appendChild(li);
   });
   renderNameStatus();
+  refreshPrintWarn();
 }
 function renderSickNote() {
   var c = ctx();
@@ -1776,7 +1816,8 @@ function tocHtml(sections) {
 }
 function printIssues() {
   var issues = [];
-  if (!legalName()) issues.push({ step: 'company', focus: 'nameHelp', brand: true, label: 'Legal name is empty. Open Company branding and enter it. The cover will not invent one.' });
+  if (!legalName()) issues.push({ step: 'company', focus: 'legalNameInput', label: 'Legal name is empty. Enter it in Company and states. The cover will not invent one.' });
+  if (on('fieldDress') && val('bootAllowance') === 'amount' && (!moneyAmount(val('bootAmount')) || !val('bootPeriod'))) issues.push({ step: 'work', focus: 'bootAmount', label: 'Boot allowance is missing an amount or a timing, so that sentence is left out of Attire.' });
   if (!val('hrContact')) issues.push({ step: 'company', focus: 'hrContact', label: 'Who employees ask is blank, so the handbook says your manager.' });
   if (!val('updated')) issues.push({ step: 'company', focus: 'updated', label: 'Handbook date is not set, so the cover leaves the effective date off.' });
   if (num('headcount') == null) issues.push({ step: 'company', focus: 'headcount', label: 'Employee count is blank. It is not treated as zero. Family and medical leave, and some sick-leave amounts, stay out until you set it.' });
@@ -1802,13 +1843,18 @@ function goTo(issue) {
     if (panel && btn && !panel.classList.contains('on')) btn.click();
   }
   var el = issue.focus ? document.getElementById(issue.focus) : null;
+  if (el) {
+    var details = el.closest ? el.closest('details') : null;
+    if (details) details.open = true;
+  }
   if (el && el.focus) { try { el.focus(); } catch (err) {} }
   if (el && el.scrollIntoView) el.scrollIntoView({ block: 'center' });
 }
-function showIssues(issues) {
+function fillPrintWarn(issues, scroll) {
   var box = document.getElementById('printWarn');
   var list = document.getElementById('printWarnList');
   var anyway = document.getElementById('printAnyway');
+  if (!box || !list) return;
   list.innerHTML = '';
   issues.forEach(function (issue) {
     var li = document.createElement('li');
@@ -1824,8 +1870,18 @@ function showIssues(issues) {
   });
   anyway.hidden = issues.some(function (issue) { return issue.block; });
   box.hidden = false;
-  showStep('review');
-  if (box.scrollIntoView) box.scrollIntoView({ block: 'center' });
+  if (scroll) {
+    showStep('review');
+    if (box.scrollIntoView) box.scrollIntoView({ block: 'center' });
+  }
+}
+function showIssues(issues) { fillPrintWarn(issues, true); }
+function refreshPrintWarn() {
+  var box = document.getElementById('printWarn');
+  if (!box || box.hidden) return;
+  var issues = printIssues();
+  if (!issues.length) { box.hidden = true; return; }
+  fillPrintWarn(issues, false);
 }
 function hideIssues() {
   var box = document.getElementById('printWarn');
@@ -1883,6 +1939,7 @@ function printDoc(force) {
     window.print();
   });
 }
+var openParts = {};
 var STEP_IDS = ['company', 'work', 'time', 'holidays', 'review'];
 var currentStep = 'company';
 var applying = false;
@@ -1957,6 +2014,7 @@ function onForm(event) {
     if (target.value.trim()) edits.overview = target.value;
     else delete edits.overview;
   }
+  if (target.id === 'legalNameInput' && companyApi && companyApi.patch) companyApi.patch({ legalName: target.value.trim() });
   syncVisibility();
   renderClauses();
   renderDressPreview();
@@ -2035,10 +2093,7 @@ function init() {
       }
     },
     onSave: function () { dirty = false; saveDraftNow(); },
-    fileName: function (copy) {
-      var name = (copy.company && (copy.company.legalName || copy.company.name)) || 'employee';
-      return StructureCompany.slug(name) + '-employee-handbook.json';
-    },
+    fileName: function (copy) { return handbookFileName(copy.company || {}); },
     toolData: readDoc
   });
   var nameInput = document.querySelector('.sc-company input');
