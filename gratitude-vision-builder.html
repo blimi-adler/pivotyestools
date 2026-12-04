@@ -7,34 +7,39 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
 <style>
-/* VOICE: warm, direct, calm — a coach's notebook, not a dashboard
-   IDEA: a morning journal page — what's wrong gets crossed out, what's true gets written in
-   PICTURE: the working tool itself; each worry visibly struck through and rewritten
-   COLOUR and TYPE: PivotYes brand — white, ink, #c8452a accent; Cormorant Garamond + Outfit
-   LAYOUT: one calm column, four steps across the top, stacks on phones */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#16110f);--ink:light-dark(#1d1a18,#f3ece8);--mut:light-dark(#6d6560,#b3a8a2);--line:light-dark(#e8e2de,#3a302c);--soft:light-dark(#faf6f4,#211a17);--acc:#c8452a;--acc2:light-dark(#fbeae5,#3a1e16)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+/* Screen is the warm beige page. Print is one white sheet: the picture and the gratitude list. */
+:root{--bg:#F6F1E8;--ink:#292D30;--mut:#6B6560;--line:#E3D9CA;--card:#fff;--acc:#c8452a;--acc2:#fbeae5}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Outfit,system-ui,sans-serif;overflow-x:clip}
 .wrap{max-width:900px;margin:0 auto;padding:clamp(24px,4vw,56px) max(5vw,16px) 64px}
 h1,h2{font-family:"Cormorant Garamond",Georgia,serif;font-weight:600;line-height:1.05;text-wrap:balance;margin:0}
 h1{font-size:clamp(34px,5vw,50px)}h2{font-size:32px;margin-bottom:6px}
 .lede{color:var(--mut);max-width:62ch;margin:12px 0 0}
-nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:28px 0 32px}
-nav a{display:block;padding:12px 10px;border-top:3px solid var(--line);color:var(--mut);text-decoration:none;font-size:14px;min-height:44px}
+.top{display:flex;justify-content:space-between;gap:16px;align-items:flex-start}
+.tools{display:flex;flex-direction:column;align-items:flex-end;gap:6px;padding-top:6px;flex-shrink:0}
+.tools button{white-space:nowrap}
+.modebar{font-size:14px;color:var(--mut);margin:14px 0 0}
+.modebar button{margin-left:8px}
+.device{font-size:13px;color:var(--mut);margin:8px 0 0}
+nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:28px 0 32px}
+nav a{display:block;padding:12px 10px;border-top:3px solid var(--line);color:var(--mut);text-decoration:none;font-size:13px;min-height:44px}
 nav a b{display:block;font-weight:500;color:var(--ink);font-size:15px}
 nav a.on{border-color:var(--acc)}nav a.on b{color:var(--acc)}
 nav a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .step{display:none}.step.on{display:block}
+body.choosing nav,body.choosing .modebar{display:none}
 .sub{color:var(--mut);margin:0 0 20px;max-width:64ch}
-input,select,textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px;min-height:44px;width:100%}
+input,select,textarea{font:inherit;font-size:16px;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:8px;padding:10px 12px;min-height:44px;width:100%}
 textarea{resize:vertical;min-height:72px;line-height:1.5}
 button{font:inherit;font-size:15px;font-weight:500;min-height:44px;padding:10px 18px;border-radius:8px;border:1px solid var(--acc);background:var(--acc);color:#fff;cursor:pointer}
-button.ghost{background:transparent;color:var(--acc)}button.plain{background:transparent;border-color:var(--line);color:var(--ink)}
+button.ghost{background:transparent;color:var(--acc)}button.plain{background:#fff;border-color:var(--line);color:var(--ink)}
 button:disabled{opacity:.5;cursor:default}
-.add{display:grid;grid-template-columns:150px 130px minmax(0,1fr) auto;gap:8px;margin-bottom:22px}
+.pick{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:22px}
+.pick button{min-height:96px;font-family:"Cormorant Garamond",Georgia,serif;font-size:28px;font-weight:600;background:#fff;color:var(--ink);border-color:var(--line)}
+.pick button:hover,.pick button:focus-visible{border-color:var(--acc);color:var(--acc)}
+.add{display:grid;grid-template-columns:150px 150px minmax(0,1fr) auto;gap:8px;margin-bottom:22px}
 .cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
-.col{background:var(--soft);border-radius:12px;padding:16px}
+.col{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
 .col h3{font-size:15px;font-weight:600;margin:0 0 2px}.col p{font-size:13px;color:var(--mut);margin:0 0 10px}
 .col ul{list-style:none;margin:0;padding:0}
 .col li{display:flex;gap:8px;align-items:flex-start;padding:9px 0;border-top:1px solid var(--line);font-size:15px}
@@ -47,79 +52,121 @@ button:disabled{opacity:.5;cursor:default}
 .from{font-size:15px}.from s{color:var(--mut);text-decoration-color:var(--acc);text-decoration-thickness:2px}
 .from .k{display:block;font-size:12px;color:var(--acc);margin-bottom:4px}
 .to label{display:block;font-size:13px;color:var(--mut);margin-bottom:6px}
-.to .ctl{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}.to .ctl select{width:auto}
+.to .ctl{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;align-items:center}
+.to .ctl select{width:auto}
 .meter{height:8px;background:var(--line);border-radius:8px;overflow:hidden;margin:4px 0 6px}.meter i{display:block;height:100%;background:var(--acc);transition:width .4s}
-.page{background:var(--soft);border-radius:14px;padding:clamp(20px,3vw,36px);margin-top:16px}
+.page{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:clamp(20px,3vw,36px);margin-top:16px}
 .page h4{font-family:"Cormorant Garamond",Georgia,serif;font-size:24px;font-weight:600;margin:22px 0 6px}.page h4:first-child{margin-top:0}
 .aff{font-family:"Cormorant Garamond",Georgia,serif;font-size:21px;line-height:1.35;margin:0 0 8px}
 .north{font-family:"Cormorant Garamond",Georgia,serif;font-style:italic;font-size:26px;line-height:1.25;margin:0 0 6px}
 .field{margin-top:20px}.field label{display:block;font-weight:500;margin-bottom:6px}
-.today{display:grid;grid-template-columns:minmax(0,1fr) 220px;gap:20px;align-items:start}
+.today{display:grid;grid-template-columns:minmax(0,1fr) 240px;gap:20px;align-items:start}
 .timer{background:var(--acc2);border-radius:14px;padding:20px;text-align:center}
 .timer .n{font-family:"Cormorant Garamond",Georgia,serif;font-size:56px;line-height:1;color:var(--acc)}
 .timer p{font-size:13px;color:var(--mut);margin:8px 0 12px}
 .streak{font-size:14px;color:var(--mut);margin-top:16px;text-align:center}.streak b{color:var(--ink);font-size:20px}
 .hist{margin-top:28px}.hist details{border-top:1px solid var(--line);padding:12px 0}
 .hist summary{cursor:pointer;font-weight:500;min-height:28px}.hist pre{white-space:pre-wrap;font:inherit;margin:8px 0 0;color:var(--mut)}
-.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:8px;font-size:14px;opacity:0;transition:opacity .3s;pointer-events:none}.toast.on{opacity:1}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:8px;font-size:14px;opacity:0;transition:opacity .3s;pointer-events:none}.toast.on{opacity:1}
 .ai{display:none}.ai.on{display:inline-flex}
-@media(max-width:700px){.cols{grid-template-columns:minmax(0,1fr)}.add{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.add input{grid-column:1/-1}.add button{grid-column:1/-1}.flip{grid-template-columns:minmax(0,1fr);gap:10px}.today{grid-template-columns:minmax(0,1fr)}}
+.sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);border:0}
+#sheet{display:none;background:#fff;color:#1d1a18;border:1px solid var(--line);border-radius:14px;padding:clamp(22px,4vw,40px);margin-top:18px}
+body.on-finish #sheet{display:block}
+#sheet h2{font-size:clamp(32px,4vw,42px);margin:0 0 8px}
+#sheet .when{color:#6B6560;font-size:14px;margin:0 0 16px}
+#sheet .vision{margin:10px 0 0;white-space:pre-wrap}
+#sheet h3{font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:#6B6560;margin:18px 0 6px;font-weight:600}
+@media(max-width:700px){
+  .top{flex-direction:column}
+  .tools{align-items:flex-start}
+  .cols{grid-template-columns:minmax(0,1fr)}
+  .add{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .add input{grid-column:1/-1}.add button{grid-column:1/-1}
+  .flip{grid-template-columns:minmax(0,1fr);gap:10px}
+  .today{grid-template-columns:minmax(0,1fr)}
+  .pick{grid-template-columns:minmax(0,1fr)}
+}
 @media(max-width:480px){nav{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
-@media print{nav,.timer,.ctl,button,.toast,.add,.row,.note{display:none!important}body,.page{background:#fff!important;color:#1d1a18!important}.step{display:block!important}}
+@media print{
+  @page{size:letter;margin:0.65in}
+  body{background:#fff!important;color:#1d1a18!important}
+  .wrap{max-width:none;padding:0}
+  .wrap > *:not(#sheet),.toast{display:none!important}
+  #sheet,body.on-finish #sheet,body:not(.on-finish) #sheet{display:block!important;border:0;border-radius:0;margin:0;padding:0;background:#fff!important;color:#1d1a18!important}
+  #sheet .aff{font-size:18px}
+}
 </style>
 </head>
-<body>
+<body class="choosing">
 <div class="wrap">
-  <h1>Turn what's wrong into what you're grateful for</h1>
-  <p class="lede">Empty out the fears, wants and complaints about your business and your team. Rewrite each one as if it's already true. Then read it, picture it and write it every morning, starting with "I am grateful."</p>
+  <div class="top">
+    <div>
+      <h1 id="title">Is this for your life, or your business?</h1>
+      <p class="lede" id="lede">Same steps either way. Only the words and examples change.</p>
+      <p class="modebar" id="modebar"><span id="modeLabel"></span><button type="button" class="plain" id="switchMode">Switch</button></p>
+      <p class="device">Saved on this device only.</p>
+    </div>
+    <div class="tools">
+      <button type="button" class="plain" id="startOver">Start over</button>
+    </div>
+  </div>
 
   <nav id="nav">
     <a href="#unload" data-s="unload"><b>1. Unload</b>Get it all out</a>
     <a href="#flip" data-s="flip"><b>2. Flip</b>Write the opposite</a>
-    <a href="#vision" data-s="vision"><b>3. Vision</b>See the whole business</a>
-    <a href="#morning" data-s="morning"><b>4. Morning</b>Read, picture, write</a>
+    <a href="#vision" data-s="vision"><b>3. Picture it</b><span id="navVision">See the whole picture</span></a>
+    <a href="#morning" data-s="morning"><b>4. Morning read</b>Read, picture, write</a>
+    <a href="#finish" data-s="finish"><b>5. Finish</b>Print your sheet</a>
   </nav>
 
+  <section class="step on" id="s-choose">
+    <div class="pick">
+      <button type="button" id="pickLife">My life</button>
+      <button type="button" id="pickBiz">My business</button>
+    </div>
+    <p class="note">My life uses everyday words, and the areas are optional. My business keeps the team, product and process version.</p>
+  </section>
+
   <section class="step" id="s-unload">
-    <h2>What's keeping you up at night?</h2>
-    <p class="sub">Don't filter. Write what you'd never say to your team. Tag each one Product (what you sell), Process (how work gets done) or People (who does it).</p>
+    <h2 id="s1h">What's weighing on you?</h2>
+    <p class="sub" id="s1sub"></p>
     <form class="add" id="addForm">
       <select id="aType" aria-label="Type"><option value="fear">Fear</option><option value="want">Want</option><option value="complaint">Complaint</option></select>
-      <select id="aP" aria-label="Area"><option>People</option><option>Process</option><option>Product</option></select>
-      <input id="aText" placeholder="e.g. My team waits for me to make every decision" aria-label="What's on your mind">
+      <select id="aP" aria-label="Area"></select>
+      <input id="aText" placeholder="" aria-label="What's on your mind">
       <button type="submit">Add</button>
     </form>
     <div class="cols" id="cols"></div>
     <p class="note" id="exNote">This page is loaded with an example so you can see how it works. <button class="plain" id="clearEx" type="button" style="min-height:36px;padding:6px 12px;margin-left:6px">Clear and start mine</button></p>
-    <div class="row"><button type="button" data-go="flip">Next: flip them →</button></div>
+    <div class="row"><button type="button" data-go="flip">Next: flip them</button></div>
   </section>
 
   <section class="step" id="s-flip">
-    <h2>Write what's true when it's solved</h2>
-    <p class="sub">Present tense, as if it already happened. Not "I want a team that…" but "My team…". Be specific enough to picture it.</p>
+    <h2 id="s2h">Write what's true now</h2>
+    <p class="sub" id="s2sub"></p>
     <div class="meter"><i id="meterBar" style="width:0"></i></div>
     <p class="note" id="meterTxt" style="margin:0 0 8px"></p>
     <div id="flips"></div>
-    <div class="row"><button type="button" class="plain" data-go="unload">← Back</button><button type="button" data-go="vision">Next: see the vision →</button></div>
+    <div class="row"><button type="button" class="plain" data-go="unload">Back</button><button type="button" data-go="vision">Next: picture it</button></div>
   </section>
 
   <section class="step" id="s-vision">
-    <h2>The business you're building</h2>
-    <p class="sub">Your flipped statements, grouped by Product, Process and People. Add a one-line north star and a short vision paragraph to read each morning.</p>
-    <div class="field"><label for="north">In one sentence, the business I'm building is…</label>
-      <input id="north" placeholder="A company that runs without me in every room"></div>
-    <div class="field"><label for="visionTxt">My vision (a short paragraph, present tense)</label>
-      <textarea id="visionTxt" rows="5" placeholder="It's a Monday morning and I walk in to a team that already knows the plan…"></textarea>
-      <div class="row" style="margin-top:10px"><button type="button" class="ghost ai" id="aiVision">Draft my vision from my statements</button><span class="note" id="aiMsg" style="margin:0"></span></div>
+    <h2 id="s3h">The life I'm building</h2>
+    <p class="sub" id="s3sub"></p>
+    <div class="field"><label for="north" id="northLabel"></label>
+      <input id="north" placeholder=""></div>
+    <div class="field"><label for="visionTxt">A short picture, in the present tense</label>
+      <textarea id="visionTxt" rows="5" placeholder=""></textarea>
+      <div class="row" style="margin-top:10px"><button type="button" class="ghost ai" id="aiVision">Draft my picture from my statements</button><span class="note" id="aiMsg" style="margin:0"></span></div>
     </div>
     <div class="page" id="visionPage"></div>
-    <div class="row"><button type="button" class="plain" data-go="flip">← Back</button><button type="button" class="ghost" id="copyVision">Copy all</button><button type="button" data-go="morning">Start my morning practice →</button></div>
+    <div class="row"><button type="button" class="plain" data-go="flip">Back</button><button type="button" class="ghost" id="copyVision">Copy all</button><button type="button" data-go="morning">Morning read</button></div>
   </section>
 
   <section class="step" id="s-morning">
     <h2 id="todayH">This morning</h2>
-    <p class="sub">Three steps, about ten minutes. Read it out loud. Close your eyes and see it. Then write it in your own hand, starting with "I am grateful."</p>
+    <p class="sub" id="mSub">Read it out loud. Close your eyes and see it. Then write it out, starting with "I'm so happy and grateful now that."</p>
     <div class="today">
       <div>
         <div class="page" id="readPage" style="margin-top:0"></div>
@@ -128,126 +175,557 @@ button:disabled{opacity:.5;cursor:default}
         <div class="row" style="margin-top:12px"><button type="button" id="saveEntry">Save today's entry</button><span class="note" id="savedMsg" style="margin:0"></span></div>
       </div>
       <div>
-        <div class="timer"><div class="n" id="tN">60</div><p>See it. Walk through a normal day in this business. Who's there? What are they doing without you?</p><button type="button" id="tBtn">Start 60 seconds</button></div>
+        <div class="timer">
+          <div class="n" id="tN">60</div>
+          <p id="timerCap"></p>
+          <p id="tLive" class="sr" aria-live="polite"></p>
+          <button type="button" id="tBtn">Start 60 seconds</button>
+        </div>
         <div class="streak" id="streak"></div>
       </div>
     </div>
     <div class="hist" id="hist"></div>
+    <div class="row"><button type="button" class="plain" data-go="vision">Back</button><button type="button" data-go="finish">See my sheet</button></div>
   </section>
+
+  <section class="step" id="s-finish">
+    <h2>Your sheet</h2>
+    <p class="sub">One page: your picture and your gratitude list. Print it, or save it as a PDF from the print window.</p>
+    <div class="row"><button type="button" id="printBtn">Print</button><button type="button" class="plain" data-go="morning">Back</button></div>
+  </section>
+
+  <article id="sheet" aria-label="Your sheet"></article>
 </div>
 <div class="toast" id="toast"></div>
 
 <script>
 {
-const KEY='gratitude-vision-v1';
-const TYPES={fear:{label:'Fears',one:'Fear',hint:'What\'s true when this fear is gone?'},want:{label:'Wants',one:'Want',hint:'Describe it as already done.'},complaint:{label:'Complaints',one:'Complaint',hint:'What happens instead?'}};
-const PS=['Product','Process','People'];
-const EXAMPLE={example:true,northStar:'A business that runs on clear roles and a team that owns the outcome.',vision:'',entries:[],items:[
- {type:'fear',p:'People',text:'Losing my best tech to a competitor',flip:'My best people stay because they see a future here and know exactly how to grow.'},
- {type:'fear',p:'Process',text:'Cash running out in slow season',flip:'We plan for slow season months ahead and always have three months of cash in the bank.'},
- {type:'want',p:'People',text:'A team that solves problems without calling me',flip:'My team handles problems on their own and tells me after it\'s fixed.'},
- {type:'want',p:'Process',text:'Weekends off',flip:''},
- {type:'complaint',p:'People',text:'Nobody follows the checklist',flip:'My crew uses the checklist because they helped build it and see why it matters.'},
- {type:'complaint',p:'Product',text:'Clients complain about callbacks',flip:''},
- {type:'complaint',p:'Process',text:'Jobs get double-booked',flip:''}]};
-let S;
-try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
-if(!S||!Array.isArray(S.items))S=JSON.parse(JSON.stringify(EXAMPLE));
-S.items.forEach((it,i)=>{if(!it.id)it.id='i'+Date.now().toString(36)+i});
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
-const $=id=>document.getElementById(id);
-const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const toast=m=>{const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),1800)};
-const todayKey=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
-const aff=f=>{let t=f.trim().replace(/[.!]+$/,'');if(!t)return '';if(/^i am grateful/i.test(t))return /[.]$/.test(t)?t:t+'.';if(/^(I\b|I'm|I've)/.test(t))return t+'.';const lead=t.match(/^([A-Z][A-Za-z0-9&'.-]*)/);const keep=lead && !/^(The|A|An|My|Our|We|This|That)$/.test(lead[1]);if(!keep)t=t.charAt(0).toLowerCase()+t.slice(1);return 'I am grateful that '+t+'.';};
-const flipped=()=>S.items.filter(i=>i.flip&&i.flip.trim());
+const KEY = 'gratitude-vision-v1';
+const STEM = "I'm so happy and grateful now that";
+const TYPES = {
+  fear: {label: 'Fears', one: 'Fear', hint: "What's true when this fear is gone?", col: 'What could go wrong'},
+  want: {label: 'Wants', one: 'Want', hint: 'Describe it as already done.', col: 'What you wish you had'},
+  complaint: {label: 'Complaints', one: 'Complaint', hint: 'What happens instead?', col: 'What drives you crazy'}
+};
+const COPY = {
+  life: {
+    name: 'My life',
+    lede: 'Empty out what is weighing on you. Rewrite each one as if it is already true. Then read it, picture it and write it every morning, starting with "I\'m so happy and grateful now that."',
+    nav3: 'See the whole picture',
+    s1h: "What's weighing on you?",
+    s1sub: "Don't filter. Write what you'd never say out loud. Tag an area if you want, or skip it.",
+    ph: "e.g. I'm always rushing",
+    areas: [
+      {v: '', label: 'Skip'},
+      {v: 'People', label: 'People'},
+      {v: 'Health', label: 'Health'},
+      {v: 'Family', label: 'Family'},
+      {v: 'Money', label: 'Money'},
+      {v: 'Work', label: 'Work'},
+      {v: 'Home', label: 'Home'}
+    ],
+    order: ['People', 'Health', 'Family', 'Money', 'Work', 'Home'],
+    s2h: "Write what's true now",
+    s2sub: 'Present tense, as if it already happened. Not "I want to feel calm" but "I start my mornings calm". Be specific enough to picture it.',
+    s3h: "The life I'm building",
+    s3sub: 'Your statements, grouped by the areas you chose. Add one sentence and a short picture to read each morning.',
+    north: "In one sentence, the life I'm building is…",
+    northPh: 'Calm mornings, time with the people I love, and energy left at the end of the day',
+    visionPh: "It's a Tuesday morning. I wake up rested, and the day ahead feels possible.",
+    timer: "See it. Walk through a normal day once this is true. Where are you? Who's with you?",
+    sheet: "The life I'm building",
+    aiItem: 'A person wrote this about their own life',
+    aiVision: 'a person to read aloud every morning about their own life. Paint an ordinary good day: where they are, who is with them, how the day feels. No business, no team, no clients.'
+  },
+  business: {
+    name: 'My business',
+    lede: 'Empty out the fears, wants and complaints about your business and your team. Rewrite each one as if it is already true. Then read it, picture it and write it every morning, starting with "I\'m so happy and grateful now that."',
+    nav3: 'See the whole business',
+    s1h: "What's keeping you up at night?",
+    s1sub: "Don't filter. Write what you'd never say to your team. Tag each one Product (what you sell), Process (how work gets done) or People (who does it).",
+    ph: 'e.g. My team waits for me to make every decision',
+    areas: [
+      {v: 'People', label: 'People'},
+      {v: 'Process', label: 'Process'},
+      {v: 'Product', label: 'Product'}
+    ],
+    order: ['Product', 'Process', 'People'],
+    s2h: "Write what's true when it's solved",
+    s2sub: 'Present tense, as if it already happened. Not "I want a team that…" but "My team…". Be specific enough to picture it.',
+    s3h: "The business you're building",
+    s3sub: 'Your flipped statements, grouped by Product, Process and People. Add a one-line north star and a short vision paragraph to read each morning.',
+    north: "In one sentence, the business I'm building is…",
+    northPh: 'A company that runs without me in every room',
+    visionPh: "It's a Monday morning and I walk in to a team that already knows the plan…",
+    timer: "See it. Walk through a normal day in this business. Who's there? What are they doing without you?",
+    sheet: "The business I'm building",
+    aiItem: 'A small business owner wrote this about their business',
+    aiVision: 'a small business owner to read aloud every morning. Paint an ordinary great day: the team, the clients, and the owner\'s own time.'
+  }
+};
+const EXAMPLES = {
+  life: {
+    example: true,
+    northStar: 'Calm days, close to the people I love, with energy left over.',
+    vision: '',
+    items: [
+      {type: 'fear', p: 'Health', text: "I'm always rushing", flip: 'I start my mornings calm'},
+      {type: 'fear', p: 'Money', text: 'Bills feel bigger than what I bring home', flip: 'My money covers what I need, and a little is left over'},
+      {type: 'want', p: 'Family', text: "Time that isn't all chores", flip: 'Our evenings are quiet enough to sit together'},
+      {type: 'want', p: 'Home', text: 'A home that feels peaceful', flip: ''},
+      {type: 'complaint', p: 'Work', text: 'I come home too tired to enjoy anything', flip: 'I have energy left for the people I love'},
+      {type: 'complaint', p: 'People', text: 'I go too long without calling people I miss', flip: ''},
+      {type: 'complaint', p: 'Health', text: 'I stay up too late and skip meals', flip: ''}
+    ]
+  },
+  business: {
+    example: true,
+    northStar: 'A business that runs on clear roles and a team that owns the outcome.',
+    vision: '',
+    items: [
+      {type: 'fear', p: 'People', text: 'Losing my best tech to a competitor', flip: 'My best people stay because they see a future here and know exactly how to grow.'},
+      {type: 'fear', p: 'Process', text: 'Cash running out in slow season', flip: 'We plan for slow season months ahead and always have three months of cash in the bank.'},
+      {type: 'want', p: 'People', text: 'A team that solves problems without calling me', flip: "My team handles problems on their own and tells me after it's fixed."},
+      {type: 'want', p: 'Process', text: 'Weekends off', flip: ''},
+      {type: 'complaint', p: 'People', text: 'Nobody follows the checklist', flip: 'My crew uses the checklist because they helped build it and see why it matters.'},
+      {type: 'complaint', p: 'Product', text: 'Clients complain about callbacks', flip: ''},
+      {type: 'complaint', p: 'Process', text: 'Jobs get double-booked', flip: ''}
+    ]
+  }
+};
 
-/* Step 1 */
-function renderCols(){
-  $('cols').innerHTML=Object.keys(TYPES).map(k=>{
-    const list=S.items.filter(i=>i.type===k);
-    return `<div class="col"><h3>${TYPES[k].label}</h3><p>${k==='fear'?'What could go wrong':k==='want'?'What you wish you had':'What drives you crazy'}</p><ul>${list.length?list.map(i=>`<li><span>${esc(i.text)}</span><em class="tag">${esc(i.p)}</em><button class="x" type="button" data-del="${esc(i.id)}" aria-label="Remove">×</button></li>`).join(''):'<li class="empty">Nothing yet</li>'}</ul></div>`}).join('');
-  $('exNote').style.display=S.example?'':'none';
+let S = load();
+stamp();
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+const toast = m => { const t = $('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), 1800); };
+const todayKey = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const copy = () => COPY[S.mode] || COPY.life;
+const flipped = () => S.items.filter(i => i.flip && i.flip.trim() && aff(i.flip));
+
+function load() {
+  let saved;
+  try { saved = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
+  if (!saved || !Array.isArray(saved.items)) saved = {example: false, northStar: '', vision: '', entries: [], items: []};
+  if (!Array.isArray(saved.entries)) saved.entries = [];
+  if (saved.mode !== 'life' && saved.mode !== 'business') saved.mode = '';
+  return saved;
 }
-$('addForm').addEventListener('submit',e=>{e.preventDefault();const t=$('aText').value.trim();if(!t)return;
-  S.items.push({id:'i'+Date.now().toString(36),type:$('aType').value,p:$('aP').value,text:t,flip:''});S.example=false;$('aText').value='';save();renderCols();$('aText').focus()});
-$('cols').addEventListener('click',e=>{const id=e.target.dataset.del;if(!id)return;S.items=S.items.filter(i=>i.id!==id);save();renderCols()});
-$('clearEx').addEventListener('click',()=>{S={example:false,northStar:'',vision:'',entries:S.example?[]:S.entries,items:[]};save();renderAll();$('aText').focus()});
+function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+function stamp() { S.items.forEach((it, i) => { if (!it.id) it.id = 'i' + Date.now().toString(36) + i; }); }
+function blank(mode) {
+  return {mode: mode || '', example: false, cleared: true, northStar: '', vision: '', entries: [], items: []};
+}
+function hasUserWork() {
+  if (S.example) return false;
+  return S.items.length > 0 || !!(S.northStar && S.northStar.trim()) || !!(S.vision && S.vision.trim()) || S.entries.length > 0;
+}
+function loadExample(mode) {
+  const ex = JSON.parse(JSON.stringify(EXAMPLES[mode]));
+  ex.mode = mode;
+  ex.entries = [];
+  ex.cleared = false;
+  S = ex;
+  stamp();
+  save();
+}
+function remapLife() {
+  const ok = new Set(COPY.life.order);
+  S.items.forEach(it => { if (!ok.has(it.p)) it.p = ''; });
+}
+function modeFromUrl() {
+  try {
+    const q = new URLSearchParams(location.search).get('mode');
+    if (q === 'life' || q === 'business') return q;
+  } catch (e) {}
+  return '';
+}
+function setUrlMode(mode) {
+  try {
+    const u = new URL(location.href);
+    if (mode) u.searchParams.set('mode', mode); else u.searchParams.delete('mode');
+    history.replaceState(null, '', u.pathname + u.search + u.hash);
+  } catch (e) {}
+}
+function adoptUrlMode() {
+  const forced = modeFromUrl();
+  if (!forced || S.mode === forced) return;
+  if (S.cleared || hasUserWork()) {
+    S.mode = forced;
+    if (forced === 'life') remapLife();
+    save();
+    return;
+  }
+  loadExample(forced);
+}
 
-/* Step 2 */
-function renderFlips(){
-  if(!S.items.length){$('flips').innerHTML='<p class="empty">Add a few fears, wants or complaints in step 1 first.</p>';meter();return}
-  $('flips').innerHTML=S.items.map(i=>`<div class="flip"><div class="from"><span class="k">${TYPES[i.type].one} · ${esc(i.p)}</span><s>${esc(i.text)}</s></div>
-   <div class="to"><label for="f-${esc(i.id)}">${TYPES[i.type].hint}</label><textarea id="f-${esc(i.id)}" data-flip="${esc(i.id)}" rows="2" placeholder="Write it as if it's already true">${esc(i.flip)}</textarea>
-   <div class="ctl"><select data-p="${esc(i.id)}" aria-label="Area">${PS.map(p=>`<option${p===i.p?' selected':''}>${p}</option>`).join('')}</select><button type="button" class="plain ai${AI?' on':''}" data-sug="${esc(i.id)}">Suggest a flip</button></div></div></div>`).join('');
+/* Every line starts with the same words. A name such as Sample Co keeps its capital letter. */
+function aff(raw) {
+  let t = String(raw || '').trim().replace(/[.!?]+$/, '').trim();
+  if (!t) return '';
+  const lead = /^(i['’]m so happy and grateful now that|i am so happy and grateful now that|i['’]m grateful that|i am grateful that|i['’]m grateful for|i am grateful for|i am grateful)\s+/i;
+  let prev;
+  do { prev = t; t = t.replace(lead, '').trim(); } while (t && t !== prev);
+  if (!t) return '';
+  if (/^i'm\b/i.test(t)) t = "I'm" + t.slice(t.match(/^i'm/i)[0].length);
+  else if (/^i've\b/i.test(t)) t = "I've" + t.slice(t.match(/^i've/i)[0].length);
+  else if (/^i am\b/i.test(t)) t = 'I am' + t.slice(t.match(/^i am/i)[0].length);
+  else if (/^i\b/i.test(t)) t = 'I' + t.slice(1);
+  else if (/^(the|a|an|my|our|we|this|that)\b/i.test(t)) t = t.charAt(0).toLowerCase() + t.slice(1);
+  return STEM + ' ' + t + '.';
+}
+function groups(list) {
+  const c = copy();
+  const used = new Set();
+  const blocks = [];
+  c.order.forEach(p => {
+    const g = list.filter(i => i.p === p);
+    if (g.length) { blocks.push({p, g}); used.add(p); }
+  });
+  const extra = [];
+  list.forEach(i => { if (i.p && !used.has(i.p) && extra.indexOf(i.p) < 0) extra.push(i.p); });
+  extra.forEach(p => blocks.push({p, g: list.filter(i => i.p === p)}));
+  const none = list.filter(i => !i.p);
+  if (none.length) blocks.push({p: '', g: none});
+  return blocks;
+}
+function statementsHtml(list) {
+  return groups(list).map(b => (b.p ? `<h4>${esc(b.p)}</h4>` : '') + b.g.map(i => `<p class="aff">${esc(aff(i.flip))}</p>`).join('')).join('');
+}
+function allText() {
+  const f = flipped();
+  let t = '';
+  if (S.northStar && S.northStar.trim()) t += S.northStar.trim() + '\n\n';
+  if (S.vision && S.vision.trim()) t += S.vision.trim() + '\n\n';
+  groups(f).forEach(b => {
+    if (b.p) t += b.p + '\n';
+    t += b.g.map(i => aff(i.flip)).join('\n') + '\n\n';
+  });
+  return t.trim();
+}
+
+let applied = '';
+function applyCopy() {
+  const c = copy();
+  $('title').textContent = "Turn what's wrong into what you're grateful for";
+  $('lede').textContent = c.lede;
+  $('navVision').textContent = c.nav3;
+  $('modeLabel').textContent = c.name;
+  $('s1h').textContent = c.s1h;
+  $('s1sub').textContent = c.s1sub;
+  $('aText').placeholder = c.ph;
+  $('s2h').textContent = c.s2h;
+  $('s2sub').textContent = c.s2sub;
+  $('s3h').textContent = c.s3h;
+  $('s3sub').textContent = c.s3sub;
+  $('northLabel').textContent = c.north;
+  $('north').placeholder = c.northPh;
+  $('visionTxt').placeholder = c.visionPh;
+  $('timerCap').textContent = c.timer;
+  if (applied !== S.mode) {
+    $('aP').innerHTML = c.areas.map(a => `<option value="${esc(a.v)}">${esc(a.label)}</option>`).join('');
+    applied = S.mode;
+  }
+}
+
+function renderCols() {
+  $('cols').innerHTML = Object.keys(TYPES).map(k => {
+    const list = S.items.filter(i => i.type === k);
+    const rows = list.length ? list.map(i => `<li><span>${esc(i.text)}</span>${i.p ? `<em class="tag">${esc(i.p)}</em>` : ''}<button class="x" type="button" data-del="${esc(i.id)}" aria-label="Remove">×</button></li>`).join('') : '<li class="empty">Nothing yet</li>';
+    return `<div class="col"><h3>${TYPES[k].label}</h3><p>${TYPES[k].col}</p><ul>${rows}</ul></div>`;
+  }).join('');
+  $('exNote').style.display = S.example ? '' : 'none';
+}
+function areaSelect(id, selected) {
+  const c = copy();
+  return `<select data-p="${esc(id)}" aria-label="Area">${c.areas.map(a => `<option value="${esc(a.v)}"${a.v === (selected || '') ? ' selected' : ''}>${esc(a.label)}</option>`).join('')}</select>`;
+}
+function renderFlips() {
+  if (!S.items.length) { $('flips').innerHTML = '<p class="empty">Add a few fears, wants or complaints in step 1 first.</p>'; meter(); return; }
+  $('flips').innerHTML = S.items.map(i => {
+    const kind = i.p ? `${TYPES[i.type].one} · ${esc(i.p)}` : TYPES[i.type].one;
+    return `<div class="flip"><div class="from"><span class="k">${kind}</span><s>${esc(i.text)}</s></div>
+      <div class="to"><label for="f-${esc(i.id)}">${TYPES[i.type].hint}</label>
+      <textarea id="f-${esc(i.id)}" data-flip="${esc(i.id)}" rows="2" placeholder="Write it as if it's already true">${esc(i.flip)}</textarea>
+      <div class="ctl"><label>Area ${areaSelect(i.id, i.p)}</label>
+      <button type="button" class="plain ai${AI ? ' on' : ''}" data-sug="${esc(i.id)}">Suggest a flip</button></div></div></div>`;
+  }).join('');
   meter();
 }
-function meter(){const n=S.items.length,d=flipped().length;$('meterBar').style.width=(n?d/n*100:0)+'%';$('meterTxt').textContent=n?`${d} of ${n} flipped`:''}
-$('flips').addEventListener('input',e=>{const id=e.target.dataset.flip;if(!id)return;const it=S.items.find(i=>i.id===id);it.flip=e.target.value;S.example=false;save();meter()});
-$('flips').addEventListener('change',e=>{const id=e.target.dataset.p;if(!id)return;S.items.find(i=>i.id===id).p=e.target.value;save()});
-$('flips').addEventListener('click',async e=>{const id=e.target.dataset.sug;if(!id||!AI)return;const it=S.items.find(i=>i.id===id);const b=e.target;b.disabled=true;b.textContent='Thinking…';
-  try{const r=await AI(`A small business owner wrote this ${TYPES[it.type].one.toLowerCase()} about their business (area: ${it.p}): "${it.text}"\n\nRewrite it as the positive outcome they want, stated in present tense as if it is already true. One sentence, under 22 words, plain language a business owner would say. Start with "My", "Our", "We" or "I". Reply with the sentence only.`,{modelTier:'quick'});
-    const t=(r.text||'').trim().replace(/^"|"$/g,'');if(t){it.flip=t;$('f-'+id).value=t;save();meter()}}
-  catch(err){toast(err&&err.code==='rate_limited'?'Too many requests, try again in a minute':'Couldn\'t get a suggestion')}
-  b.disabled=false;b.textContent='Suggest a flip'});
-
-/* Step 3 */
-function affBlock(withNorth){
-  const f=flipped();let h='';
-  if(withNorth&&S.northStar.trim())h+=`<p class="north">${esc(S.northStar.trim())}</p>`;
-  if(withNorth&&S.vision.trim())h+=`<p style="margin:10px 0 0;white-space:pre-wrap">${esc(S.vision.trim())}</p>`;
-  PS.forEach(p=>{const g=f.filter(i=>i.p===p);if(g.length)h+=`<h4>${p}</h4>`+g.map(i=>`<p class="aff">${esc(aff(i.flip))}</p>`).join('')});
-  return h||'<p class="empty">Your "I am grateful" statements will appear here once you flip a few items in step 2.</p>';
+function meter() {
+  const n = S.items.length, d = S.items.filter(i => i.flip && i.flip.trim()).length;
+  $('meterBar').style.width = (n ? d / n * 100 : 0) + '%';
+  $('meterTxt').textContent = n ? `${d} of ${n} flipped` : '';
 }
-function renderVision(){$('north').value=S.northStar||'';$('visionTxt').value=S.vision||'';$('visionPage').innerHTML=affBlock(false)}
-$('north').addEventListener('input',e=>{S.northStar=e.target.value;save()});
-$('visionTxt').addEventListener('input',e=>{S.vision=e.target.value;save()});
-const allText=()=>{const f=flipped();let t='';if(S.northStar.trim())t+=S.northStar.trim()+'\n\n';if(S.vision.trim())t+=S.vision.trim()+'\n\n';
-  PS.forEach(p=>{const g=f.filter(i=>i.p===p);if(g.length)t+=p.toUpperCase()+'\n'+g.map(i=>aff(i.flip)).join('\n')+'\n\n'});return t.trim()};
-$('copyVision').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(allText());toast('Copied')}catch(e){toast('Copy not allowed here, select and copy the text instead')}});
-$('aiVision').addEventListener('click',async()=>{if(!AI)return;const f=flipped();if(!f.length){$('aiMsg').textContent='Flip a few items first.';return}
-  const b=$('aiVision');b.disabled=true;$('aiMsg').textContent='Writing…';
-  const list=PS.map(p=>{const g=f.filter(i=>i.p===p);return g.length?p+':\n'+g.map(i=>'- '+i.flip).join('\n'):''}).filter(Boolean).join('\n');
-  try{const r=await AI(`Write a vision statement for a small business owner to read aloud every morning.\n\nTheir north star: ${S.northStar||'(none given)'}\nWhat is true in their ideal business:\n${list}\n\nRules: first person, present tense, as if it's already real. 100 to 140 words, one paragraph. Warm and direct, plain language, no jargon, no hype words. Paint a concrete picture of an ordinary great day: the team, the clients, the owner's own time. Reply with the paragraph only.`,{modelTier:'default',onText:({text})=>{$('visionTxt').value=text}});
-    S.vision=(r.text||'').trim();$('visionTxt').value=S.vision;save();$('aiMsg').textContent='Edit it until it sounds like you.'}
-  catch(err){$('aiMsg').textContent=err&&err.code==='rate_limited'?'Too many requests, try again in a minute.':'Couldn\'t write it right now.'}
-  b.disabled=false});
-
-/* Step 4 */
-function renderMorning(){
-  const d=new Date();$('todayH').textContent='This morning, '+d.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'});
-  $('readPage').innerHTML='<h4 style="margin-top:0">Read it out loud</h4>'+affBlock(true);
-  const ex=S.entries.find(x=>x.date===todayKey());
-  $('entry').value=ex?ex.text:'I am grateful ';
-  $('savedMsg').textContent=ex?'Saved for today. You can keep editing.':'';
-  const dates=new Set(S.entries.map(x=>x.date));let n=0;const c=new Date();
-  if(!dates.has(todayKey()))c.setDate(c.getDate()-1);
-  while(true){const k=c.getFullYear()+'-'+String(c.getMonth()+1).padStart(2,'0')+'-'+String(c.getDate()).padStart(2,'0');if(!dates.has(k))break;n++;c.setDate(c.getDate()-1)}
-  $('streak').innerHTML=`<b>${n}</b> day${n===1?'':'s'} in a row`;
-  const past=S.entries.filter(x=>x.date!==todayKey()).slice(-14).reverse();
-  $('hist').innerHTML=past.length?'<h4 style="font-family:Cormorant Garamond,Georgia,serif;font-size:24px;margin:0 0 4px">Past mornings</h4>'+past.map(x=>`<details><summary>${esc(new Date(x.date+'T12:00').toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'}))}</summary><pre>${esc(x.text)}</pre></details>`).join(''):'';
+function renderVision() {
+  $('north').value = S.northStar || '';
+  $('visionTxt').value = S.vision || '';
+  const body = statementsHtml(flipped());
+  $('visionPage').innerHTML = body || '<p class="empty">Your gratitude list will appear here once you flip a few items.</p>';
 }
-$('saveEntry').addEventListener('click',()=>{const t=$('entry').value.trim();if(!t||t==='I am grateful')return;const k=todayKey();
-  const ex=S.entries.find(x=>x.date===k);if(ex)ex.text=t;else S.entries.push({date:k,text:t});S.example=false;save();renderMorning();toast('Saved')});
-let tH=null;
-$('tBtn').addEventListener('click',()=>{if(tH){clearInterval(tH);tH=null;$('tN').textContent='60';$('tBtn').textContent='Start 60 seconds';return}
-  let s=60;$('tBtn').textContent='Stop';tH=setInterval(()=>{s--;$('tN').textContent=s;if(s<=0){clearInterval(tH);tH=null;$('tN').textContent='✓';$('tBtn').textContent='Again';$('entry').focus()}},1000)});
-
-/* Routing */
-const steps=['unload','flip','vision','morning'];
-function show(){const h=location.hash.slice(1);const s=steps.includes(h)?h:'unload';
-  steps.forEach(x=>{$('s-'+x).classList.toggle('on',x===s)});
-  document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.s===s));
-  if(s==='unload')renderCols();if(s==='flip')renderFlips();if(s==='vision')renderVision();if(s==='morning')renderMorning()}
-document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>{location.hash=b.dataset.go;window.scrollTo({top:0})}));
-window.addEventListener('hashchange',show);
-function renderAll(){show()}
-
-/* Optional Claude help (only where available) */
-let AI=null;
-if(window.claude&&typeof window.claude.use==='function'){
-  window.claude.use('sample').then(s=>{if(!s)return;AI=s;document.querySelectorAll('.ai').forEach(b=>b.classList.add('on'))}).catch(()=>{});
+function renderMorning() {
+  const d = new Date();
+  $('todayH').textContent = 'This morning, ' + d.toLocaleDateString(undefined, {weekday: 'long', month: 'long', day: 'numeric'});
+  const head = (S.northStar && S.northStar.trim() ? `<p class="north">${esc(S.northStar.trim())}</p>` : '') + (S.vision && S.vision.trim() ? `<p class="vision">${esc(S.vision.trim())}</p>` : '');
+  const body = statementsHtml(flipped());
+  $('readPage').innerHTML = '<h4 style="margin-top:0">Read it out loud</h4>' + (head || body ? head + body : '<p class="empty">Flip a few items first, then come back and read them.</p>');
+  const ex = S.entries.find(x => x.date === todayKey());
+  if (document.activeElement !== $('entry')) $('entry').value = ex ? ex.text : STEM + ' ';
+  $('savedMsg').textContent = ex ? 'Saved for today. You can keep editing.' : '';
+  const dates = new Set(S.entries.map(x => x.date));
+  let n = 0;
+  const c = new Date();
+  if (!dates.has(todayKey())) c.setDate(c.getDate() - 1);
+  while (true) {
+    const k = c.getFullYear() + '-' + String(c.getMonth() + 1).padStart(2, '0') + '-' + String(c.getDate()).padStart(2, '0');
+    if (!dates.has(k)) break;
+    n++;
+    c.setDate(c.getDate() - 1);
+  }
+  $('streak').innerHTML = `<b>${n}</b> day${n === 1 ? '' : 's'} in a row`;
+  const past = S.entries.filter(x => x.date !== todayKey()).slice(-14).reverse();
+  $('hist').innerHTML = past.length ? '<h4 style="font-family:Cormorant Garamond,Georgia,serif;font-size:24px;margin:0 0 4px">Past mornings</h4>' + past.map(x => `<details><summary>${esc(new Date(x.date + 'T12:00').toLocaleDateString(undefined, {weekday: 'short', month: 'short', day: 'numeric'}))}</summary><pre>${esc(x.text)}</pre></details>`).join('') : '';
 }
+function renderSheet() {
+  if (!S.mode) { $('sheet').innerHTML = ''; return; }
+  const c = copy();
+  const d = new Date();
+  const when = d.toLocaleDateString(undefined, {weekday: 'long', month: 'long', day: 'numeric', year: 'numeric'});
+  const north = S.northStar && S.northStar.trim() ? `<p class="north">${esc(S.northStar.trim())}</p>` : '';
+  const vision = S.vision && S.vision.trim() ? `<p class="vision">${esc(S.vision.trim())}</p>` : '';
+  const list = groups(flipped()).map(b => (b.p ? `<h3>${esc(b.p)}</h3>` : '') + b.g.map(i => `<p class="aff">${esc(aff(i.flip))}</p>`).join('')).join('');
+  const empty = !north && !vision && !list ? '<p class="empty">Your picture and your gratitude list will show here.</p>' : '';
+  $('sheet').innerHTML = `<p class="when">${esc(when)}</p><h2>${esc(c.sheet)}</h2>${north}${vision}${list}${empty}`;
+}
+
+$('addForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const t = $('aText').value.trim();
+  if (!t) { toast('Type something first'); return; }
+  S.items.push({id: 'i' + Date.now().toString(36), type: $('aType').value, p: $('aP').value, text: t, flip: ''});
+  S.example = false;
+  S.cleared = false;
+  $('aText').value = '';
+  save();
+  renderCols();
+  renderSheet();
+  $('aText').focus();
+});
+$('cols').addEventListener('click', e => {
+  const id = e.target.dataset.del;
+  if (!id) return;
+  S.items = S.items.filter(i => i.id !== id);
+  S.example = false;
+  save();
+  renderCols();
+  renderSheet();
+});
+$('clearEx').addEventListener('click', () => {
+  S = {mode: S.mode, example: false, cleared: false, northStar: '', vision: '', entries: [], items: []};
+  save();
+  renderAll();
+  $('aText').focus();
+});
+$('flips').addEventListener('input', e => {
+  const id = e.target.dataset.flip;
+  if (!id) return;
+  const it = S.items.find(i => i.id === id);
+  it.flip = e.target.value;
+  S.example = false;
+  save();
+  meter();
+  renderSheet();
+});
+$('flips').addEventListener('change', e => {
+  const id = e.target.dataset.p;
+  if (!id) return;
+  S.items.find(i => i.id === id).p = e.target.value;
+  S.example = false;
+  save();
+  renderFlips();
+  renderSheet();
+});
+$('north').addEventListener('input', e => { S.northStar = e.target.value; S.example = false; save(); renderSheet(); });
+$('visionTxt').addEventListener('input', e => { S.vision = e.target.value; S.example = false; save(); renderSheet(); });
+$('copyVision').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText(allText()); toast('Copied'); }
+  catch (e) { toast('Select the text and copy it'); }
+});
+$('saveEntry').addEventListener('click', () => {
+  const t = $('entry').value.trim();
+  if (!t || t === STEM) { toast('Write a line first'); return; }
+  const k = todayKey();
+  const ex = S.entries.find(x => x.date === k);
+  if (ex) ex.text = t; else S.entries.push({date: k, text: t});
+  S.example = false;
+  S.cleared = false;
+  save();
+  renderMorning();
+  toast('Saved');
+});
+
+let tH = null;
+let tLeft = 60;
+let tPaused = false;
+function paintTimer() {
+  $('tN').textContent = tLeft > 0 ? String(tLeft) : '✓';
+  $('tBtn').textContent = tH ? 'Pause' : (tLeft <= 0 ? 'Again' : (tPaused ? 'Resume' : 'Start 60 seconds'));
+}
+function stopTimer() {
+  if (tH) { clearInterval(tH); tH = null; }
+  tLeft = 60;
+  tPaused = false;
+  if ($('tN')) paintTimer();
+}
+$('tBtn').addEventListener('click', () => {
+  if (tH) {
+    clearInterval(tH);
+    tH = null;
+    tPaused = true;
+    paintTimer();
+    $('tLive').textContent = 'Paused.';
+    return;
+  }
+  if (tLeft <= 0) tLeft = 60;
+  tPaused = false;
+  $('tLive').textContent = tLeft < 60 ? 'Resumed.' : 'Started.';
+  tH = setInterval(() => {
+    tLeft--;
+    if (tLeft <= 0) {
+      clearInterval(tH);
+      tH = null;
+      tLeft = 0;
+      tPaused = false;
+      paintTimer();
+      $('tLive').textContent = '60 seconds is done.';
+      $('entry').focus();
+      return;
+    }
+    paintTimer();
+  }, 1000);
+  paintTimer();
+});
+
+$('pickLife').addEventListener('click', () => choose('life'));
+$('pickBiz').addEventListener('click', () => choose('business'));
+function choose(mode) {
+  if (S.cleared) {
+    S.mode = mode;
+    S.cleared = false;
+    S.example = false;
+    save();
+  } else if (!hasUserWork()) loadExample(mode);
+  else {
+    S.mode = mode;
+    if (mode === 'life') remapLife();
+    save();
+  }
+  if ((location.hash || '#') !== '#unload') location.hash = '#unload';
+  else show();
+}
+$('switchMode').addEventListener('click', () => {
+  stopTimer();
+  setUrlMode('');
+  S.mode = '';
+  save();
+  if (location.hash) location.hash = '';
+  else show();
+});
+$('startOver').addEventListener('click', () => {
+  if (!confirm('Start over? This clears your list, your picture, saved entries and your streak on this device.')) return;
+  stopTimer();
+  const forced = modeFromUrl();
+  S = blank(forced);
+  save();
+  applied = '';
+  if (location.hash) location.hash = '';
+  show();
+});
+$('printBtn').addEventListener('click', () => { renderSheet(); window.print(); });
+window.addEventListener('beforeprint', renderSheet);
+
+const steps = ['unload', 'flip', 'vision', 'morning', 'finish'];
+let lastStep = '';
+function show() {
+  const choosing = !S.mode;
+  document.body.classList.toggle('choosing', choosing);
+  const h = location.hash.slice(1);
+  const s = steps.includes(h) ? h : 'unload';
+  document.body.classList.toggle('on-finish', !choosing && s === 'finish');
+  if (choosing) {
+    $('title').textContent = 'Is this for your life, or your business?';
+    $('lede').textContent = 'Same steps either way. Only the words and examples change.';
+    $('s-choose').classList.add('on');
+    steps.forEach(id => $('s-' + id).classList.remove('on'));
+    document.querySelectorAll('#nav a').forEach(a => a.classList.remove('on'));
+    if (lastStep !== 'choose') { lastStep = 'choose'; stopTimer(); window.scrollTo(0, 0); }
+    return;
+  }
+  $('s-choose').classList.remove('on');
+  applyCopy();
+  steps.forEach(id => $('s-' + id).classList.toggle('on', id === s));
+  document.querySelectorAll('#nav a').forEach(a => a.classList.toggle('on', a.dataset.s === s));
+  if (s === 'unload') renderCols();
+  if (s === 'flip') renderFlips();
+  if (s === 'vision') renderVision();
+  if (s === 'morning') renderMorning();
+  renderSheet();
+  if (s !== lastStep) {
+    if (s !== 'morning') stopTimer();
+    lastStep = s;
+    window.scrollTo(0, 0);
+  }
+}
+function renderAll() { show(); }
+document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => { location.hash = b.dataset.go; }));
+window.addEventListener('hashchange', show);
+
+let AI = null;
+if (window.claude && typeof window.claude.use === 'function') {
+  window.claude.use('sample').then(s => { if (!s) return; AI = s; document.querySelectorAll('.ai').forEach(b => b.classList.add('on')); if (S.mode && location.hash === '#flip') renderFlips(); }).catch(() => {});
+}
+$('flips').addEventListener('click', async e => {
+  const id = e.target.dataset.sug;
+  if (!id || !AI) return;
+  const it = S.items.find(i => i.id === id);
+  const b = e.target;
+  b.disabled = true;
+  b.textContent = 'Thinking…';
+  const c = copy();
+  try {
+    const r = await AI(`${c.aiItem} (${TYPES[it.type].one.toLowerCase()}${it.p ? ', area: ' + it.p : ''}): "${it.text}"\n\nRewrite it as what is true now, in the present tense, as if it already happened. One sentence, under 22 words, plain language. Start with "I", "My", "Our" or "We". Do not start with "I'm so happy and grateful". Reply with the sentence only.`, {modelTier: 'quick'});
+    const t = (r.text || '').trim().replace(/^"|"$/g, '');
+    if (t) { it.flip = t; $('f-' + id).value = t; S.example = false; save(); meter(); renderSheet(); }
+  } catch (err) {
+    toast(err && err.code === 'rate_limited' ? 'Too many requests, try again in a minute' : "Couldn't get a suggestion");
+  }
+  b.disabled = false;
+  b.textContent = 'Suggest a flip';
+});
+$('aiVision').addEventListener('click', async () => {
+  if (!AI) return;
+  const f = flipped();
+  if (!f.length) { $('aiMsg').textContent = 'Flip a few items first.'; return; }
+  const b = $('aiVision');
+  b.disabled = true;
+  $('aiMsg').textContent = 'Writing…';
+  const c = copy();
+  const list = groups(f).map(g => (g.p || 'Other') + ':\n' + g.g.map(i => '- ' + i.flip).join('\n')).join('\n');
+  try {
+    const r = await AI(`Write one paragraph for ${c.aiVision}\n\nTheir one sentence: ${S.northStar || '(none given)'}\nWhat is already true:\n${list}\n\nRules: first person, present tense, as if it is already real. 100 to 140 words, one paragraph. Warm and plain. No jargon and no hype. Reply with the paragraph only.`, {modelTier: 'default', onText: ({text}) => { $('visionTxt').value = text; }});
+    S.vision = (r.text || '').trim();
+    $('visionTxt').value = S.vision;
+    S.example = false;
+    save();
+    renderSheet();
+    $('aiMsg').textContent = 'Edit it until it sounds like you.';
+  } catch (err) {
+    $('aiMsg').textContent = err && err.code === 'rate_limited' ? 'Too many requests, try again in a minute.' : "Couldn't write it right now.";
+  }
+  b.disabled = false;
+});
+
+adoptUrlMode();
 show();
 }
 </script>
