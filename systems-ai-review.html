@@ -267,8 +267,9 @@
   @media print {
     mark.placeholder { background: transparent !important; color: inherit !important; font-weight: inherit; padding: 0; }
     .prepared-for { break-inside: avoid; }
-    .paper td, .paper th, .paper td.name-cell, .report td, .report th { overflow: visible; white-space: normal; overflow-wrap: break-word; }
-    .paper .tablebox, .paper table { overflow: visible; max-width: 100%; }
+    .paper td, .paper th, .paper td.name-cell, .report td, .report th, #printMount td, #printMount th { overflow: visible; white-space: normal; overflow-wrap: anywhere; word-break: break-word; }
+    .paper .tablebox, .paper table, .report .tablebox, .report table, #printMount .tablebox, #printMount table { overflow: visible; max-width: 100%; width: 100%; min-width: 0 !important; table-layout: fixed; font-size: 10px; }
+    @page { size: letter landscape; margin: 10mm; }
   }
 </style>
 </head>
@@ -294,11 +295,11 @@
 <p class="footer-note no-print">Privacy: what you type stays in this browser. It is not sent to structure or to anyone else. Saved files come in only when you open them. Download a file if you want a copy. Remove the review when you are done on a shared computer.</p>
 <div id="printMount"></div>
 <input class="file-input" type="file" id="openFile" accept="application/json,.json" aria-label="Open a saved review file">
-<script src="systems-ai-review-logic.js"></script>
-<script src="structure-company.js?v=2026-12-03.5"></script>
+<script src="systems-ai-review-logic.js?v=2026-12-03.6"></script>
+<script src="structure-company.js?v=2026-12-03.6"></script>
 <script>
 (function () {
-  var need = "2026-12-03.5";
+  var need = "2026-12-03.6";
   var lib = window.StructureCompany;
   function older(have, want) {
     var a = String(have || "").split(/[.-]/).map(function (n) { return parseInt(n, 10) || 0; });
@@ -830,30 +831,28 @@ function reportBody(eng, forFile){
     ...eng.tasks.filter(t=>t.task && t.documented==="no").map(t=>({what:t.task, why:"No process written"}))
   ];
   const tbl = (head, rows) => rows.length ? `<div class="tablebox"><table style="min-width:520px"><thead><tr>${head.map(h=>`<th>${esc(h)}</th>`).join("")}</tr></thead><tbody>${rows.join("")}</tbody></table></div>` : `<p class="muted">Nothing entered yet.</p>`;
-  const gatesRows = [1,2,3,4,5,6,7,8].map(n=>{ const g=eng.gates[n]||{}; const ok=SystemsReview.signOffComplete(g); return `<tr><td>${n}. ${esc(STEPS[n-1].name)}</td><td>${esc(GATES[n])}</td><td>${ok?'Signed off':'Open'}</td><td>${esc(g.by||'')}</td><td>${esc(showDate(g.date))}</td></tr>`; });
-  const used = pathsInUse(eng);
+  const cell = v => { const s = String(v == null ? '' : v).trim(); return (!s || s === 'Not set') ? '' : esc(s); };
+  const gatesRows = [1,2,3,4,5,6,7,8].map(n=>{ const g=eng.gates[n]||{}; const ok=SystemsReview.signOffComplete(g); const gate = n===3 ? "Roadmap and ongoing costs approved" : GATES[n]; return `<tr><td>${n}. ${esc(STEPS[n-1].name)}</td><td>${esc(gate)}</td><td>${ok?'Signed off':'Open'}</td><td>${cell(g.by)}</td><td>${g.date?cell(showDate(g.date)):''}</td></tr>`; });
   const l=eng.launch;
   const owner = clientOwnerName(eng);
   const sessions = (eng.train.sessions||[]).filter(s=>s.date||s.employee||s.topic||s.summary);
   return `
   ${eng.aiSummary?`<h2>Summary</h2><div>${esc(eng.aiSummary).split(/\n+/).map(p=>`<p style="margin-bottom:8px">${p}</p>`).join("")}</div>`:''}
   <h2>Current software</h2>
-  ${tbl(["Software","Process","Users","Monthly cost","Working?","Health","Decision","Issues"], d.software.filter(s=>s.name).map(s=>{const h=toolHealth(eng,s.id);const dec=(eng.decide.toolDecisions||{})[s.id]||"";const users=SystemsReview.userCount(s);return `<tr><td class="name-cell">${esc(s.name)}</td><td>${esc(s.process)}</td><td>${users==null?(esc(s.userNote||s.users||"Not set")):esc(String(users)+(s.userNote?" ("+s.userNote+")":""))}</td><td>${s.cost?esc(showCost(s.cost)):"Not set"}</td><td>${esc(s.works||'')}</td><td>${h.pct==null?'Not set':h.pct+'%'}</td><td>${esc(TOOL_DEC[dec||recTool(eng,s)[0]]||'')}</td><td>${esc(s.issues)}</td></tr>`;}))}
+  ${tbl(["Software","Process","Users","Monthly cost","Working?","Health","Decision","Issues"], d.software.filter(s=>s.name).map(s=>{const h=toolHealth(eng,s.id);const dec=(eng.decide.toolDecisions||{})[s.id]||"";const users=SystemsReview.userCount(s);return `<tr><td class="name-cell">${esc(s.name)}</td><td>${cell(s.process)}</td><td>${users==null?cell(s.userNote||s.users):esc(String(users)+(s.userNote?" ("+s.userNote+")":""))}</td><td>${s.cost?esc(showCost(s.cost)):""}</td><td>${cell(s.works)}</td><td>${h.pct==null?'':h.pct+'%'}</td><td>${cell(TOOL_DEC[dec||recTool(eng,s)[0]]||'')}</td><td>${cell(s.issues)}</td></tr>`;}))}
   <h2>Source of truth</h2>
-  ${tbl(["Data","Lives now","Updated by","Typed twice?","Source of truth"], SystemsReview.sotRows(d.sot).map(r=>`<tr><td>${esc(r.type)}</td><td>${esc(r.lives)}</td><td>${esc(r.who)}</td><td>${r.twice==="yes"?"Yes":(r.twice==="no"?"No":"")}</td><td>${esc(SystemsReview.sotSourceLabel(r.owner)||"Not set")}</td></tr>`))}
+  ${tbl(["Data","Lives now","Updated by","Typed twice?","Source of truth"], SystemsReview.sotRows(d.sot).filter(r=>r.lives||r.who||r.owner).map(r=>`<tr><td>${esc(r.type)}</td><td>${cell(r.lives)}</td><td>${cell(r.who)}</td><td>${r.twice==="yes"?"Yes":(r.twice==="no"?"No":"")}</td><td>${cell(SystemsReview.sotSourceLabel(r.owner))}</td></tr>`))}
   <h2>Wants and needs</h2>
   ${tbl(["Need","Type","Process"], d.wants.filter(w=>w.feature).map(w=>`<tr><td>${esc(w.feature)}</td><td>${w.type==="nice"?"Negotiable":"Non-negotiable"}</td><td>${esc(w.process)}</td></tr>`))}
   <h2>Gap list</h2>
   ${tbl(["Gap","Why"], gaps.map(g=>`<tr><td>${esc(g.what)}</td><td>${esc(g.why)}</td></tr>`))}
   <h2>Roadmap</h2>
-  ${tbl(["#","Task","Path","Owner","Effort","Ongoing cost","Target"], rm.map((t,i)=>`<tr><td>${i+1}</td><td>${esc(t.task)}</td><td>${esc(PATHS[pathOf(t)].label)}</td><td>${esc(SystemsReview.named(t.buildOwner)||SystemsReview.named(t.owner)||"Not set")}</td><td>${esc(t.effort)}</td><td>${t.cost?esc(showCost(t.cost)):"Not set"}</td><td>${esc(showDate(t.target))}</td></tr>`))}
-  <h2>Build progress by path</h2>
-  ${tbl(["Path","Done","Open items"], used.map(k=>{const st=(eng.build.checks||{})[k]||{};const open=PATH_CHECKS[k].filter((_,i)=>!st[i]);return `<tr><td>${esc(PATHS[k].label)}</td><td>${PATH_CHECKS[k].length-open.length} of ${PATH_CHECKS[k].length}</td><td>${open.map(esc).join("; ")||'All done'}</td></tr>`;}))}
+  ${tbl(["#","Task","Path","Owner","Effort","Ongoing cost","Target"], rm.map((t,i)=>`<tr><td>${i+1}</td><td>${esc(t.task)}</td><td>${esc(PATHS[pathOf(t)].label)}</td><td>${cell(SystemsReview.named(t.buildOwner)||SystemsReview.named(t.owner))}</td><td>${cell(t.effort)}</td><td>${t.cost?esc(showCost(t.cost)):""}</td><td>${t.target?cell(showDate(t.target)):""}</td></tr>`))}
   <h2>Launch plan</h2>
-  <p>Launch date: <b style="font-weight:500">${esc(showDate(l.date))}</b> · Soft launch: ${esc(l.soft==="yes"?("Yes"+(l.softGroup?", "+l.softGroup:"")):(l.soft==="no"?"No":"Not set"))} · Client owner: ${esc(owner||"Not set")} · Person running it: ${esc(SystemsReview.named(l.integrator)||"Not set")} · Maintenance owner: ${esc(SystemsReview.named(l.maintOwner)||"Not set")}</p>
+  <p>${[["Launch date", l.date ? showDate(l.date) : ""], ["Soft launch", l.soft==="yes" ? ("Yes"+(l.softGroup?", "+l.softGroup:"")) : (l.soft==="no"?"No":"")], ["Client owner", owner||""], ["Person running it", SystemsReview.named(l.integrator)||""], ["Maintenance owner", SystemsReview.named(l.maintOwner)||""]].filter(pair => String(pair[1]||"").trim()).map(pair => esc(pair[0])+": <b style=\"font-weight:500\">"+esc(pair[1])+"</b>").join(" · ") || "Launch details are not filled in yet."}</p>
   ${tbl(["Date","What happens","Who","Done"], l.timeline.map(r=>`<tr><td>${esc(showDate(r.date))}</td><td>${esc(r.what)}</td><td>${esc(r.who)}</td><td>${r.done?'Yes':''}</td></tr>`))}
   <h2>Training sessions</h2>
-  ${tbl(["Date","Employee","Topic","Summary and follow-ups","Recording sent"], sessions.map(s=>`<tr><td>${esc(showDate(s.date))}</td><td>${esc(SystemsReview.named(s.employee)||"Not set")}</td><td>${esc(s.topic)}</td><td>${esc(s.summary)}</td><td>${s.recorded?"Yes":""}</td></tr>`))}
+  ${tbl(["Date","Employee","Topic","Summary and follow-ups","Recording sent"], sessions.map(s=>`<tr><td>${s.date?cell(showDate(s.date)):""}</td><td>${cell(SystemsReview.named(s.employee))}</td><td>${cell(s.topic)}</td><td>${cell(s.summary)}</td><td>${s.recorded?"Yes":""}</td></tr>`))}
   <h2>Feedback log</h2>
   ${tbl(["Date","Who","Item","What happened","Owner","Status"], eng.train.feedback.map(f=>`<tr><td>${esc(showDate(f.date))}</td><td>${esc(f.who)}</td><td>${esc(f.item)}</td><td>${esc(f.what)}</td><td>${esc(f.owner)}</td><td>${esc(f.status||'Open')}</td></tr>`))}
   <h2>Sign-offs</h2>
@@ -977,28 +976,30 @@ function docAIPlan(eng){
   const ai = tasksBy(eng,"ai"), auto = tasksBy(eng,"automate");
   const users = [...new Set(ai.map(t=>SystemsReview.named(t.owner)).filter(Boolean))];
   const risks = SystemsReview.collectAiRisks(eng.discover);
-  const st=(eng.build.checks||{}).ai||{};
-  const steps = PATH_CHECKS.ai.map((c,i)=>`<tr><td>${i+1}</td><td>${esc(c)}</td><td>${st[i]?"Done":"Open"}</td></tr>`);
   const specs = ai.map(t=>{
-    const sens = Number(t.sens)||0;
-    return `<div class="card" style="padding:16px;margin-top:12px"><div class="eyebrow">Skill spec</div><h3 style="margin:4px 0 8px">${esc(t.task)}</h3>
-    ${meta([["Name",esc(slug(t.task))],["Use when",`Someone asks to ${esc(t.task.charAt(0).toLowerCase()+t.task.slice(1))}`],["Who uses it",B(t.owner)],["Steps","1. Pull the data from the source of truth<br>2. Filter or check by the written rule<br>3. Format the answer as a table, bullets, or an email draft"],["Output","Show what the final answer looks like, with one example"],["Do not",(sens>=4?"Paste sensitive fields. ":"")+"Send or change anything without approval. Do not guess when data is missing."],["Ends with","“Check before using” and a line for the feedback log"],["Test","Run on 5 past jobs. It should be right at least 9 out of 10 times."]])}</div>`;
+    const rows = [["Task", esc(t.task)]];
+    if (SystemsReview.named(t.owner)) rows.push(["Who uses it", esc(SystemsReview.named(t.owner))]);
+    if (t.target) rows.push(["Target", esc(showDate(t.target))]);
+    return `<div class="card" style="padding:16px;margin-top:12px"><div class="eyebrow">Skill spec</div><h3 style="margin:4px 0 8px">${esc(t.task)}</h3>${meta(rows)}</div>`;
   }).join("");
-  return meta([["Client",esc(eng.name)],["Client owner",B(clientOwnerName(eng))],["Tasks moving to AI",String(ai.length)],["Tasks to automate",String(auto.length)],["Pilot users",users.length?esc(users.join(", ")):"Not set"],["Pilot","2 weeks, then roll out by function"]])+
+  const head = [["Client", esc(eng.name)], ["Client owner", SystemsReview.named(clientOwnerName(eng)) ? esc(SystemsReview.named(clientOwnerName(eng))) : ""], ["Tasks moving to AI", ai.length ? String(ai.length) : ""], ["Tasks to automate", auto.length ? String(auto.length) : ""], ["Pilot users", users.length ? esc(users.join(", ")) : ""]].filter(pair => String(pair[1]||"").replace(/<[^>]+>/g,"").trim());
+  return meta(head)+
   `<h2>Risks to fix first</h2>`+tblH(["Tool","Risk"], risks.map(r=>`<tr><td>${esc(r.tool)}</td><td>${esc(r.risk)}</td></tr>`), "No AI risks logged.")+
-  `<h2>Tasks moving to AI</h2>`+tblH(["#","Task","Owner","Priority","Sensitive data","Target"], ai.map((t,i)=>`<tr><td>${i+1}</td><td>${esc(t.task)}</td><td>${esc(SystemsReview.named(t.owner)||"Not set")}</td><td>${priority(t) ? priority(t) : "Not set"}</td><td>${t.sens ? esc(t.sens) : "Not set"}</td><td>${esc(showDate(t.target))}</td></tr>`), "No tasks on the AI path yet.")+
-  (auto.length?`<h2>Tasks to automate</h2>`+tblH(["Task","Owner","Trigger"], auto.map(t=>`<tr><td>${esc(t.task)}</td><td>${esc(SystemsReview.named(t.owner)||"Not set")}</td><td>${t.trigger==="yes"?"Yes, it starts on its own":"No, a person starts it"}</td></tr>`)):"")+
-  `<h2>Rollout steps</h2>`+tblH(["#","Step","Status"], steps)+
-  `<h2>Rules for the team</h2><ul><li>Business accounts only, never personal ones.</li><li>Never paste passwords, bank or card numbers, SSNs or payroll details.</li><li>One client per chat, in the right Project.</li><li>A person checks every output before it’s used. Anything with money needs approval.</li><li>Send feedback to the log every Friday.</li></ul>`+
+  `<h2>Tasks moving to AI</h2>`+tblH(["#","Task","Owner","Priority","Sensitive data","Target"], ai.map((t,i)=>`<tr><td>${i+1}</td><td>${esc(t.task)}</td><td>${esc(SystemsReview.named(t.owner)||"")}</td><td>${priority(t) ? priority(t) : ""}</td><td>${t.sens ? esc(t.sens) : ""}</td><td>${t.target?esc(showDate(t.target)):""}</td></tr>`), "No tasks on the AI path yet.")+
+  (auto.length?`<h2>Tasks to automate</h2>`+tblH(["Task","Owner","Trigger"], auto.map(t=>`<tr><td>${esc(t.task)}</td><td>${esc(SystemsReview.named(t.owner)||"")}</td><td>${t.trigger==="yes"?"Yes, it starts on its own":"No, a person starts it"}</td></tr>`)):"")+
   (specs?`<h2>Skill specs</h2>${specs}`:"");
 }
 function docBuild(eng){
-  const b = tasksBy(eng,"build"); const must = eng.discover.wants.filter(w=>w.feature && w.type!=="nice").map(w=>w.feature);
-  if(!b.length) return `<p class="muted">No tasks are on the Build custom path. Set a path to Build custom in Step 3 to create a spec.</p>`;
-  return b.map(t=>`<div class="card" style="padding:16px;margin-top:12px"><div class="eyebrow">Software spec</div><h3 style="margin:4px 0 8px">${esc(t.task)}</h3>
-  ${meta([["Problem it solves",esc(t.task)],["Who uses it",B(t.owner)],["What it does","List the 3 to 5 main jobs"],["Must-haves",listOr(must,"From the wants and needs list")],["Screens","List the screens"],["Data it stores","List the data, and flag anything sensitive"],["Connections",swNames(eng).length?swNames(eng).map(n=>esc(n)+": read or write").join("<br>"):"Name each tool and whether this reads or writes"],["Approvals","Name what needs a person before it happens"],["Accounts owned by",esc(eng.name)],["Owner",B(t.buildOwner || t.owner || clientOwnerName(eng))],["Target",esc(showDate(t.target))]])}
-  <h3 style="margin:12px 0 8px">Ongoing costs</h3>${tblH(["Cost","Who pays","Estimate"],[["Build","Client","To be priced"],["Hosting","Client", t.cost?esc(showCost(t.cost)):"To be priced"],["Support and changes","Client","Monthly or by the hour"]].map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`))}
-  <p class="muted" style="margin-top:8px">Signed by ${B(clientOwnerName(eng))}.</p></div>`).join("");
+  const b = tasksBy(eng,"build");
+  if(!b.length) return `<p class="muted">No tasks are on the Build custom path.</p>`;
+  return b.map(t=>{
+    const rows = [["Task", esc(t.task)]];
+    if (SystemsReview.named(t.owner)) rows.push(["Who uses it", esc(SystemsReview.named(t.owner))]);
+    if (SystemsReview.named(t.buildOwner)) rows.push(["Owner", esc(SystemsReview.named(t.buildOwner))]);
+    if (t.cost) rows.push(["Ongoing cost", esc(showCost(t.cost))]);
+    if (t.target) rows.push(["Target", esc(showDate(t.target))]);
+    return `<div class="card" style="padding:16px;margin-top:12px"><div class="eyebrow">Software spec</div><h3 style="margin:4px 0 8px">${esc(t.task)}</h3>${meta(rows)}</div>`;
+  }).join("");
 }
 function docHandoff(eng){
   const l=eng.launch, r=eng.review;
@@ -1097,6 +1098,7 @@ function viewPlaybook(){
 const STORE_KEY = "structure.systemsReview.v1";
 const APP_ID = "structure-systems-ai-review";
 let loadedCompanyName = "";
+let bannerOff = false;
 let DB = {reviews:[], activeId:null};
 let store = {}; let currentId = null; let currentStep = 0; // 0 = home
 let savedStep = null;
@@ -1575,6 +1577,7 @@ function viewHome(){
     </form>
     <p class="hint">Type the company name in the bar above, then start. Start creates a new review. It does not rename one you already have. Use Rename on a saved review to change its name. Download the company file from Activity Map or Team Assessment, then open it here.</p>
     ${nameClash ? `<div class="name-clash" role="status"><p>A review named ${esc(nameClash.name)} is already saved.</p><div class="btn-row" style="margin:0"><button type="button" class="btn-primary" data-act="openNamed" data-id="${esc(nameClash.id)}">Open the saved one</button><button type="button" class="btn-secondary" data-act="renameInstead">Start new with a different name</button></div></div>` : ""}
+    <div id="loadedSlot">${loadedCompanyName && !bannerOff ? `<div class="card" id="loadedCompany" role="status" style="display:flex;justify-content:space-between;gap:12px;align-items:center"><p style="margin:0">Loaded ${esc(loadedCompanyName)}.</p><span class="btn-row" style="margin:0"><button type="button" class="btn-secondary" data-act="changeCompany">Switch</button><button type="button" class="btn-secondary" data-act="dismissLoaded">Dismiss</button></span></div>` : ""}</div>
     <div class="card" id="nextStep">
       <h3>Next step</h3>
       <p>The process tool is not built yet. Download the company file if you need it on another computer. Activity Map and Team Assessment are the steps before this one.</p>
@@ -1594,7 +1597,7 @@ function viewHome(){
         if (pendingFreshId===id) return `<div class="saved-row"><div class="saved-item current"><strong>${label}</strong><span>${meta}</span><div class="delete-confirm" role="status"><p>Start fresh for ${label}? Scores, tasks, and notes in this review are cleared. The company file stays.</p><div class="btn-row" style="margin:0"><button type="button" class="btn-primary" data-act="confirmFresh" data-id="${esc(id)}">Start fresh</button><button type="button" class="btn-secondary" data-act="cancelFresh">Cancel</button></div></div></div></div>`;
         if (pendingDeleteId===id) return `<div class="saved-row"><div class="saved-item current"><strong>${label}</strong><span>${meta}</span><div class="delete-confirm" role="status"><p>Remove ${label}, last saved ${esc(when)}? Download a copy first if you still need it.</p><div class="btn-row" style="margin:0"><button type="button" class="btn-secondary" data-act="downloadSaved" data-id="${esc(id)}">Download</button><button type="button" class="btn-primary" data-act="confirmDelete" data-id="${esc(id)}">Remove</button><button type="button" class="btn-secondary" data-act="cancelDelete">Cancel</button></div></div></div></div>`;
         if (renamingId===id) return `<form class="saved-row" data-rename-form="${esc(id)}"><input type="text" name="rename" value="${esc(e.name)}" aria-label="New name for ${esc(e.name)}" required><button class="btn-secondary" type="submit">Save name</button><button class="btn-secondary" type="button" data-act="cancelRename">Cancel</button></form>`;
-        return `<div class="saved-row"><button type="button" class="saved-item ${id===currentId?'current':''}" data-open="${esc(id)}"><strong>${label}</strong><span>${meta}</span></button><button type="button" class="btn-secondary" data-act="askFresh" data-id="${esc(id)}">Start fresh</button><button type="button" class="btn-secondary" data-rename="${esc(id)}">Rename</button><button type="button" class="btn-secondary" data-act="askDelete" data-id="${esc(id)}">Remove</button></div>`; }).join("")
+        return `<div class="saved-row"><div class="saved-item"><strong>${label}</strong><span>${meta}</span></div><button type="button" class="btn-secondary" data-open="${esc(id)}">Open</button><button type="button" class="btn-secondary" data-act="askFresh" data-id="${esc(id)}">Start fresh</button><button type="button" class="btn-secondary" data-act="askDelete" data-id="${esc(id)}">Remove</button></div>`; }).join("")
         : `<p class="hint" style="margin-top:8px">No reviews in this browser yet.</p>`}
       <p class="hint" style="margin-top:10px">Outputs, after the 8 steps, holds the report, the agendas, the AI plan, and the handoff doc.</p>
     </div>
@@ -1608,12 +1611,11 @@ function viewHome(){
 function render(){
   if(currentStep!==0 && brandDetached && store[currentId]) showClientChrome(store[currentId]);
   renderHeader();
-  const banner = loadedCompanyName ? `<div class="card" id="loadedCompany" role="status" style="display:flex;justify-content:space-between;gap:12px;align-items:center"><p style="margin:0">Loaded ${esc(loadedCompanyName)}.</p><button type="button" class="btn-secondary" data-act="changeCompany">Change</button></div>` : "";
   const eng = store[currentId];
-  if(currentStep===10){ main.innerHTML = banner + viewPlaybook(); highlightPlaceholders(main); return; }
-  if(!eng || currentStep===0){ main.innerHTML = banner + viewHome(); highlightPlaceholders(main); return; }
+  if(currentStep===10){ main.innerHTML = viewPlaybook(); highlightPlaceholders(main); return; }
+  if(!eng || currentStep===0){ main.innerHTML = viewHome(); highlightPlaceholders(main); return; }
   const views={1:view1,2:view2,3:view3,4:view4,5:view5,6:view6,7:view7,8:view8,9:view9};
-  main.innerHTML = banner + views[currentStep](eng) + (currentStep<9?`<div class="btn-row no-print" style="justify-content:space-between;margin-top:20px">${currentStep>1?`<button class="btn-secondary" type="button" data-step="${currentStep-1}">Back</button>`:'<span></span>'}<button class="btn-primary" type="button" data-step="${currentStep+1}">${currentStep===8?'See the outputs':'Next step'}</button></div>`:'');
+  main.innerHTML = views[currentStep](eng) + (currentStep<9?`<div class="btn-row no-print" style="justify-content:space-between;margin-top:20px">${currentStep>1?`<button class="btn-secondary" type="button" data-step="${currentStep-1}">Back</button>`:'<span></span>'}<button class="btn-primary" type="button" data-step="${currentStep+1}">${currentStep===8?'See the outputs':'Next step'}</button></div>`:'');
   highlightPlaceholders(main);
   growNames(main);
 }
@@ -1850,6 +1852,7 @@ document.addEventListener("click", e=>{
   }
   if(b.dataset.act==="sample"){ const s=sampleReview(); store[s.id]=s; currentId=s.id; currentStep=1; showClientChrome(s); persistNow(); render(); window.scrollTo(0,0); setFileMsg(""); return; }
   if(b.dataset.act==="openFile" || b.dataset.act==="changeCompany"){ document.getElementById("openFile").click(); return; }
+  if(b.dataset.act==="dismissLoaded"){ bannerOff = true; try { sessionStorage.setItem("structure.systems.bannerOff", loadedCompanyName); } catch (err) {} render(); return; }
   const eng = store[currentId]; if(!eng) return;
   if(b.dataset.add){ const arr=getPath(eng,b.dataset.add)||[]; arr.push(rowTemplate(b.dataset.add)); setPath(eng,b.dataset.add,arr); markDirty(); rerenderKeepScroll(); return; }
   if(b.dataset.del){ const parts=b.dataset.del.split("."); const i=Number(parts.pop()); const arr=getPath(eng,parts.join(".")); if(Array.isArray(arr)){ arr.splice(i,1); markDirty(); rerenderKeepScroll(); } return; }
@@ -1904,6 +1907,7 @@ companyApi = StructureCompany.mount({
   choices: function(){ return []; },
   onBrand: function(company){ rememberBrand(company); },
   onFile: function(company, source){ adoptCompany(company, source); },
+  onNew: function(){ loadedCompanyName = ""; bannerOff = true; render(); },
   rosterFromTool: function(){
     const eng = store[currentId];
     return eng ? reviewPeople(eng).map(p => ({ name: p.name, role: p.role || "" })) : [];
@@ -1922,16 +1926,15 @@ try {
   const hasWork = stored && ((stored.map && stored.map.items && stored.map.items.length) || (stored.activities && stored.activities.length) || (stored.roster && stored.roster.length));
   const name = stored && stored.company && stored.company.name;
   if(hasWork && name){
+    try { bannerOff = sessionStorage.getItem("structure.systems.bannerOff") === name; } catch (err) { bannerOff = false; }
     loadedCompanyName = name;
-    if(companyApi && companyApi.set) companyApi.set(stored);
     const current = store[currentId];
     const same = current && !current.sampleKey && (current.name||"").toLowerCase()===name.toLowerCase();
     if(same){
       mergeActivityTasks(current, stored);
       persistNow();
       render();
-    } else adoptCompany(stored, "company", true);
-    setFileMsg("");
+    }
   }
 } catch (err) {}
 setSavePill("Saved in this browser","saved");
