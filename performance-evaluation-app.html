@@ -1636,7 +1636,9 @@
 
     <div class="card">
       <div class="card-title">Feedback</div>
-      <div class="feedback-pair">
+      <div class="field"><label for="fbShared">Shared with the employee</label><textarea id="fbShared" placeholder="What you will read to them, in words you would say out loud."></textarea><p class="hint">This is shared as written. It prints on the employee copy.</p></div>
+      <div class="field" style="margin-top:12px"><label for="fbPrivate">Private manager notes</label><textarea id="fbPrivate" placeholder="Coaching, HR notes, what you will not say in the meeting."></textarea><p class="hint">Only on the manager copy. The employee does not see this.</p></div>
+      <div class="feedback-pair" style="margin-top:12px">
         <div class="field"><label>General feedback</label><textarea id="fbGeneral" placeholder="Overall impression: what stands out most?"></textarea></div>
         <div class="field"><label>Positive feedback</label><textarea id="fbPositive" placeholder="What are they doing well? Be specific."></textarea></div>
       </div>
@@ -1791,10 +1793,10 @@
 </div><!-- /main -->
 <div id="evalPrint"></div>
 
-<script src="structure-company.js?v=2026-12-04.1"></script>
+<script src="structure-company.js?v=2026-12-04.2"></script>
 <script>
 (function () {
-  var need = "2026-12-04.1";
+  var need = "2026-12-04.2";
   var lib = window.StructureCompany;
   function older(have, want) {
     var a = String(have || "").split(/[.-]/).map(function (n) { return parseInt(n, 10) || 0; });
@@ -2043,6 +2045,9 @@ function updateEvalScores() {
   var vv = vvCount ? evalAvg('vv', vvCount) : null;
   var all = [cv, pf, rs, vv].filter(function(x){return x !== null;});
   var ov = all.length ? all.reduce(function(a,b){return a+b;},0) / all.length : null;
+  var gwcNo = [S.gwc.g, S.gwc.w, S.gwc.c].filter(function (x) { return String(x || '').toLowerCase() === 'no'; }).length;
+  if (gwcNo >= 2) ov = 0;
+  else if (gwcNo === 1 && ov !== null && ov >= 1.6) ov = 1;
 
   function apply(elId, v) {
     var l = scoreLabel(v);
@@ -2280,10 +2285,16 @@ function lineItems(text) {
   }).filter(Boolean);
 }
 
+function wordsDate(raw) {
+  var s = String(raw || '').trim();
+  var iso = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  var us = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  var d = iso ? new Date(Number(iso[1]), Number(iso[2]) - 1, Number(iso[3])) : us ? new Date(Number(us[3]), Number(us[1]) - 1, Number(us[2])) : null;
+  if (!d || isNaN(d.getTime())) return s;
+  return d.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+}
 function formatSignDate(iso) {
-  var m = String(iso || '').trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
-  if (!m) return String(iso || '').trim();
-  return m[2] + '/' + m[3] + '/' + m[1];
+  return wordsDate(iso);
 }
 
 function reportSection(title, inner) {
@@ -2324,7 +2335,7 @@ function letterhead(subtitle) {
   var bar = document.querySelector('.sc-company input');
   var typed = bar ? bar.value.trim() : '';
   var stored = String(DB.companyName || '').trim();
-  var name = typed || stored;
+  var name = typed;
   var logo = String(DB.companyLogo || '');
   if (typed && stored && typed.toLowerCase() !== stored.toLowerCase()) logo = '';
   var img = logo.indexOf('data:image/') === 0 ? '<img src="' + logo + '" alt="">' : '';
@@ -2352,13 +2363,13 @@ function reportFor(emp, mode) {
   var f = emp.fields || {};
   var manager = mode === 'manager';
   var name = String(f.empName || '').trim() || 'Employee';
-  var bits = [f.jobTitle, f.dept, f.reviewPeriod, f.evalDate].map(function(v){ return String(v || '').trim(); }).filter(Boolean);
+  var bits = [f.jobTitle, f.dept, f.reviewPeriod, wordsDate(f.evalDate)].map(function(v){ return String(v || '').trim(); }).filter(Boolean);
   var html = '<article class="report">';
   html += letterhead(manager ? 'Manager copy' : 'Employee copy');
   html += '<h1>' + esc(name) + '</h1>';
   if (bits.length) html += '<p class="meta">' + esc(bits.join(' · ')) + '</p>';
   if (String(f.reportsTo || '').trim() || String(f.startDate || '').trim()) {
-    html += '<p class="meta">' + esc(['Reports to ' + (f.reportsTo || ''), f.startDate ? 'Started ' + f.startDate : ''].filter(function(v){ return v && v !== 'Reports to '; }).join(' · ')) + '</p>';
+    html += '<p class="meta">' + esc(['Reports to ' + (f.reportsTo || ''), f.startDate ? 'Started ' + wordsDate(f.startDate) : ''].filter(function(v){ return v && v !== 'Reports to '; }).join(' · ')) + '</p>';
   }
   var purpose = String(f.rolePurpose || '').trim();
   var resps = ((emp.rows && emp.rows.respList) || []).map(function(r){ return String(r || '').trim(); }).filter(Boolean);
@@ -2407,15 +2418,15 @@ function reportFor(emp, mode) {
     }
     if (String(emp.analysis || '').trim()) html += reportSection('Analysis', proseBlock(emp.analysis));
   }
-  var managerNotes = [];
+  var shared = proseBlock(f.fbShared);
+  var privateNotes = proseBlock(f.fbPrivate);
+  if (shared) html += reportSection(manager ? 'Shared with the employee' : 'Manager comments', shared);
+  if (manager && privateNotes) html += reportSection('Private manager notes', privateNotes);
   [['fbGeneral','General feedback'],['fbPositive','What is going well'],['fbImprove','What to work on'],['fbComms','How you will work together'],['vision','Company direction'],['empSuccess','What success looks like']].forEach(function(pair){
-    if (!manager && pair[0] === 'fbComms') return;
+    if (!manager) return;
     var body = proseBlock(f[pair[0]]);
-    if (!body) return;
-    if (manager) html += reportSection(pair[1], body);
-    else managerNotes.push('<p><strong>' + esc(pair[1]) + '</strong></p>' + body);
+    if (body) html += reportSection(pair[1], body);
   });
-  if (!manager && managerNotes.length) html += reportSection('Manager comments', managerNotes.join(''));
   var goals = lineItems(f.qtrGoals);
   if (goals.length) html += reportSection('Goals', '<ul>' + goals.map(function(line){ return '<li>' + esc(line) + '</li>'; }).join('') + '</ul>');
   var metrics = ((emp.rows && emp.rows.metricList) || []).map(function(r){ return String(r || '').trim(); }).filter(Boolean);
@@ -2446,8 +2457,8 @@ function teamReport() {
     if (!String(f.empName || '').trim() && !String(f.jobTitle || '').trim() && !hasAnyScore(emp)) return;
     shown++;
     var score = scoreSummary(emp);
-    var strength = String(f.fbPositive || '').trim().split(/\n/)[0] || '';
-    var area = String(f.fbImprove || '').trim().split(/\n/)[0] || '';
+    var strength = String(f.fbShared || f.fbPositive || '').trim().split(/\n/)[0] || '';
+    var area = String(f.fbShared || '').trim().split(/\n/).slice(1).join(' ') || '';
     html += '<tr><td>' + esc(displayName(emp)) + '</td><td class="role">' + esc(String(f.jobTitle || '').trim()) + '</td><td>' + esc(score.text) + '</td><td class="note">' + esc(strength || '-') + '</td><td class="note">' + esc(area || '-') + '</td></tr>';
   });
   if (!shown) html += '<tr><td colspan="5">No employees are on this review yet.</td></tr>';
@@ -2498,7 +2509,7 @@ var saveTimer = null;
 var xlsxPromise = null;
 var STORE_KEY = 'structure.performanceEval.v1';
 var DB = { version: 1, activeSessionId: null, view: 'intro', sessions: [], companyName: '', companyLogo: '' };
-var FIELD_IDS = ['empName','jobTitle','dept','reportsTo','startDate','reviewPeriod','evalDate','rolePurpose','payType','currentPay','hoursWeek','weeksYear','mktLow','mktHigh','raiseAmt','yearsRole','fbGeneral','fbPositive','fbImprove','fbComms','vision','empSuccess','qtrGoals','signEmployee','signDate','signEmpComments','signManager'];
+var FIELD_IDS = ['empName','jobTitle','dept','reportsTo','startDate','reviewPeriod','evalDate','rolePurpose','payType','currentPay','hoursWeek','weeksYear','mktLow','mktHigh','raiseAmt','yearsRole','fbShared','fbPrivate','fbGeneral','fbPositive','fbImprove','fbComms','vision','empSuccess','qtrGoals','signEmployee','signDate','signEmpComments','signManager'];
 
 function uid(prefix) {
   return prefix + '_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
@@ -2745,11 +2756,6 @@ function blankEmployee(partial, seed) {
   fields.payType = 'salary';
   fields.hoursWeek = '40';
   fields.weeksYear = '52';
-  if (seed && seed.fields) {
-    ['reportsTo','reviewPeriod','evalDate'].forEach(function(k){
-      if (seed.fields[k]) fields[k] = seed.fields[k];
-    });
-  }
   var pf = partial.fields || {};
   Object.keys(pf).forEach(function(k){ if (pf[k]) fields[k] = pf[k]; });
   return normalizeEmployee({
@@ -2790,7 +2796,7 @@ function createSession(name, silent) {
 
 function hasNarrative(emp) {
   var f = emp.fields || {};
-  var keys = ['rolePurpose','currentPay','mktLow','mktHigh','raiseAmt','yearsRole','fbGeneral','fbPositive','fbImprove','fbComms','vision','empSuccess','qtrGoals'];
+  var keys = ['rolePurpose','currentPay','mktLow','mktHigh','raiseAmt','yearsRole','fbShared','fbPrivate','fbGeneral','fbPositive','fbImprove','fbComms','vision','empSuccess','qtrGoals'];
   for (var i = 0; i < keys.length; i++) if (String(f[keys[i]] || '').trim()) return true;
   var rows = emp.rows || {};
   if ((rows.respList || []).some(function(r){ return String(r).trim(); })) return true;
@@ -2877,6 +2883,10 @@ function scoreSummary(emp) {
   if (values) parts.push(avg('vv', values));
   parts = parts.filter(function(x){ return x !== null; });
   var ov = parts.length ? parts.reduce(function(a, b){ return a + b; }, 0) / parts.length : null;
+  var g = (emp.state && emp.state.gwc) || {};
+  var nos = [g.g, g.w, g.c].filter(function (x) { return String(x || '').toLowerCase() === 'no'; }).length;
+  if (nos >= 2) ov = 0;
+  else if (nos === 1 && ov !== null && ov >= 1.6) ov = 1;
   return scoreLabel(ov);
 }
 
@@ -3681,9 +3691,6 @@ if (window.StructureCompany) {
       return { reviewName: session ? (session.name || '') : '', people: people };
     }
   });
-  if (DB.companyName || DB.companyLogo) {
-    companyApi.patch({ name: DB.companyName || '', legalName: DB.companyName || '', logo: DB.companyLogo || '' });
-  }
   var companyNameInput = document.querySelector('.sc-company input');
   if (companyNameInput) companyNameInput.addEventListener('input', function () {
     rememberCompany({ name: companyNameInput.value, legalName: (StructureCompany.branding() || {}).legalName || '', logo: (StructureCompany.branding() || {}).logo || '' });
