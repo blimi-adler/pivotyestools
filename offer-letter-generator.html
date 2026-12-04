@@ -23520,6 +23520,7 @@ var __async = (__this, __arguments, generator) => {
             <option value="unlimited">Unlimited PTO</option>
             <option value="custom">Custom</option>
           </select>
+          <input id="vacDaysCustom" type="text" placeholder="Number of vacation days" oninput="updateVacClause()" hidden style="margin-top:8px">
         </div>
         <div class="field">
           <label>Sick days</label>
@@ -23530,6 +23531,7 @@ var __async = (__this, __arguments, generator) => {
             <option value="10">10 days / year</option>
             <option value="custom">Custom</option>
           </select>
+          <input id="sickDaysCustom" type="text" placeholder="Number of sick days" oninput="updateVacClause()" hidden style="margin-top:8px">
         </div>
       </div>
       <div class="field">
@@ -23796,10 +23798,10 @@ var __async = (__this, __arguments, generator) => {
 <style id="planPageCss"></style>
 <div id="printMount"></div>
 
-<script src="structure-company.js?v=2026-12-03.6"></script>
+<script src="structure-company.js?v=2026-12-04.1"></script>
 <script>
 (function () {
-  var need = "2026-12-03.6";
+  var need = "2026-12-04.1";
   var lib = window.StructureCompany;
   function older(have, want) {
     var a = String(have || "").split(/[.-]/).map(function (n) { return parseInt(n, 10) || 0; });
@@ -24259,26 +24261,71 @@ function buildSummary() {
 
   hideAllStatus();
 }
-function letterPreviewText() {
-  var data = collectData();
-  var name = [data.empFirst, data.empLast].filter(Boolean).join(' ');
-  var lines = [];
-  if (data.offerDate) lines.push(new Date(data.offerDate + 'T00:00:00').toLocaleDateString('en-US', {month:'long', day:'numeric', year:'numeric'}));
-  if (name) lines.push(name);
-  lines.push('Dear ' + (data.empFirst || name || '') + ',');
-  lines.push(data.openingMessage || ('We are pleased to offer you the position of ' + (data.jobTitle || 'the role') + (data.companyName ? ' at ' + data.companyName : '') + '.'));
-  lines.push('Position details');
-  [['Position', data.jobTitle], ['Department', data.dept], ['Reports to', data.reportsTo], ['Work schedule', data.workHours], ['Start date', data.startDate]].forEach(function (pair) {
-    if (pair[1]) lines.push(pair[0] + ': ' + pair[1]);
+function letterBlocks(data) {
+  var blocks = [];
+  function add(kind, text, label) {
+    if (text == null || String(text).trim() === '') return;
+    blocks.push({ kind: kind, text: String(text), label: label || '' });
+  }
+  var empFullName = ((data.empFirst || '') + ' ' + (data.empLast || '')).trim();
+  var letterName = data.legalName || data.companyName || '';
+  add('name', letterName);
+  add('meta', [data.companyAddress, data.companyPhone, data.companyEmail, data.companyWebsite].filter(Boolean).join('  |  '));
+  add('date', fmtDate(data.offerDate));
+  add('who', empFullName);
+  add('meta', data.empAddress);
+  add('meta', data.empEmail);
+  add('subject', 'Offer of Employment - ' + (data.jobTitle || 'the role'));
+  add('para', 'Dear ' + (data.empFirst || empFullName || 'there') + ',');
+  add('para', data.openingMessage || ('We are pleased to offer you the position of ' + (data.jobTitle || 'the role') + (data.companyName ? ' at ' + data.companyName : '') + '.'));
+  add('head', 'Position Details');
+  [['Position', data.jobTitle], ['Department', data.dept], ['Reports to', data.reportsTo], ['Employment type', data.empType], ['Work location', data.workLocation], ['Work schedule', data.workHours], ['Start date', fmtDate(data.startDate)]].forEach(function (pair) {
+    add('label', pair[1], pair[0]);
   });
-  if (data.roleDesc) lines.push('Role summary\n' + data.roleDesc);
-  if (data.responsibilities && data.responsibilities.length) lines.push('Key responsibilities\n' + data.responsibilities.map(function (line) { return '- ' + line; }).join('\n'));
-  if (data.payAmount) lines.push((data.payType === 'hourly' ? 'Hourly rate' : 'Annual salary') + ': $' + data.payAmount);
-  if (data.payFreq) lines.push('Pay frequency: ' + data.payFreq);
-  if (chk('inc-prob') && data.probDetails) lines.push('Introductory period\n' + data.probDetails);
-  if (chk('inc-atwill') && data.atwillClause) lines.push('At-will employment\n' + data.atwillClause);
-  if (chk('inc-noncompete') && data.noncompeteDetails) lines.push('Non-compete and confidentiality\n' + data.noncompeteDetails);
-  return lines.filter(Boolean).join('\n\n');
+  if (data.roleDesc) { add('subhead', 'Role summary'); add('para', data.roleDesc); }
+  if (data.responsibilities && data.responsibilities.length) {
+    add('subhead', 'Key Responsibilities:');
+    data.responsibilities.forEach(function (line) { add('bullet', line); });
+  }
+  add('head', 'Compensation');
+  var payStr = fmtPay(data);
+  if (payStr) add('label', payStr, data.payType === 'hourly' ? 'Hourly rate' : 'Annual salary');
+  if (data.payFreq) add('label', data.payFreq, 'Pay frequency');
+  if (data.incentiveDetails) { add('subhead', 'Incentive / Commission:'); add('para', data.incentiveDetails); }
+  if (data.vacDetails) { add('head', 'Time Off'); add('para', data.vacDetails); }
+  if (data.benefits) { add('head', 'Benefits'); add('para', data.benefits); }
+  if (data.probDetails) { add('head', 'Probationary Period'); add('para', data.probDetails); }
+  if (data.noncompeteDetails) {
+    add('head', 'Non-compete and confidentiality');
+    add('para', data.noncompeteDetails);
+    add('note', 'By accepting this offer, you agree to the non-compete and confidentiality terms stated above.');
+  }
+  if (data.atwillClause) { add('head', 'At-Will Employment'); add('para', data.atwillClause); }
+  if (data.additionalTerms && data.additionalTerms.length) {
+    add('head', 'Additional Terms');
+    data.additionalTerms.forEach(function (t, i) { add('para', (i + 1) + '.  ' + t); });
+  }
+  if (data.offerExpiry) add('para', 'This offer is valid until ' + fmtDate(data.offerExpiry) + '. Please sign and return by that date to confirm your acceptance.');
+  add('para', 'We are excited about the prospect of you joining our team and look forward to your acceptance. Please do not hesitate to reach out with any questions.');
+  add('para', 'Sincerely,');
+  var signer = data.signatoryName || data.companyName || '';
+  add('who', signer);
+  if (data.signatoryTitle) add('meta', data.signatoryTitle);
+  if (data.companyName && data.companyName !== signer) add('meta', data.companyName);
+  add('head', 'Candidate acceptance');
+  add('para', 'By signing below, I, ' + (empFullName || 'the candidate') + ', confirm that I have read, understood, and accept the terms of this offer of employment.');
+  add('sign', 'Candidate signature');
+  add('sign', 'Date');
+  return blocks;
+}
+function letterPreviewText() {
+  return letterBlocks(withLetterhead(collectData())).map(function (b) {
+    if (b.kind === 'label') return b.label + ': ' + b.text;
+    if (b.kind === 'subject') return 'RE: ' + b.text;
+    if (b.kind === 'bullet') return '- ' + b.text;
+    if (b.kind === 'sign') return '_________________  ' + b.text;
+    return b.text;
+  }).join('\n\n');
 }
 
 function v(id) { var el=document.getElementById(id); return el?el.value.trim():''; }
@@ -24329,8 +24376,19 @@ function updateVacClause() {
   var rollover = document.getElementById('vacRollover');
   if(!vacSel) return;
 
-  var vac = vacSel.value === 'unlimited' ? 'unlimited PTO' : vacSel.value + ' vacation days per year';
-  var sick = sickSel.value === 'custom' ? '[sick days] sick days per year' : sickSel.value + ' sick days per year';
+  function dayCount(select, customId, noun) {
+    var box = document.getElementById(customId);
+    if (select.value !== 'custom') {
+      if (box) box.hidden = true;
+      if (select.value === 'unlimited') return 'unlimited PTO';
+      return select.value + ' ' + noun;
+    }
+    if (box) box.hidden = false;
+    var n = box && box.value.trim();
+    return n ? n + ' ' + noun : '';
+  }
+  var vac = dayCount(vacSel, 'vacDaysCustom', 'vacation days per year');
+  var sick = sickSel ? dayCount(sickSel, 'sickDaysCustom', 'sick days per year') : '';
 
   var accrualText = {
     accrual: 'Vacation days accrue monthly from your start date.',
@@ -24345,7 +24403,8 @@ function updateVacClause() {
     full: 'Unused vacation days roll over to the following year with no cap.'
   }[rollover.value] || '';
 
-  var clause = 'You will be entitled to '+vac+' and '+sick+'. '+accrualText+' '+rolloverText;
+  var entitled = [vac, sick].filter(Boolean).join(' and ');
+  var clause = (entitled ? 'You will be entitled to '+entitled+'. ' : '') + accrualText+' '+rolloverText;
   var el = document.getElementById('vacDetails');
   if(el) el.value = clause.trim();
 }
@@ -24444,7 +24503,7 @@ function updateAtWillClause() {
 
   var clause;
   if(notSel.value === 'none') {
-    clause = 'Employment with the company is at-will, meaning either party may terminate the employment relationship at any time, for any reason or no reason, with or without notice.';
+    clause = 'Your employment is at-will. You or the company may end it at any time, for any reason or no reason, with or without notice.';
   } else {
     var n = notSel.value + ' week' + (notSel.value === '1' ? '' : 's');
     clause = 'Employment with the company is at-will. Either you or the company may end the employment at any time, for any reason, with or without cause. If you resign, we ask for '+n+' written notice so the handoff can be orderly. That request does not change at-will employment.';
@@ -24627,7 +24686,7 @@ async function buildDocx(data) {
         tabStops: [{ type: TabStopType.RIGHT, position: 10080 }],
         border: { top: { style: BorderStyle.SINGLE, size: 6, color: 'E3D9CA', space: 6 } },
         children: [
-          new TextRun({ text: 'Confidential, for employees of ' + (name || 'the company'), font: 'Arial', size: 16, color: '6B6560' }),
+          new TextRun({ text: 'Offer of employment', font: 'Arial', size: 16, color: '6B6560' }),
           new TextRun({ text: '\t', font: 'Arial', size: 16 }),
           new TextRun({ children: [PageNumber.CURRENT], font: 'Arial', size: 16, color: '292D30' })
         ]
@@ -24653,247 +24712,47 @@ async function buildDocx(data) {
       }));
     } catch(e) { /* name still prints below */ }
   }
-  if(letterName) {
-    children.push(new Paragraph({
-      spacing: { before: 0, after: 40 },
-      children: [new TextRun({ text: letterName, bold: true, size: 32, color: DARK, font: 'Arial' })]
-    }));
-  }
-  var addrParts = [data.companyAddress, data.companyPhone, data.companyEmail, data.companyWebsite].filter(Boolean);
-  if(addrParts.length) {
-    children.push(new Paragraph({
-      spacing: { before: 0, after: 200 },
-      children: [new TextRun({ text: addrParts.join('  |  '), size: 18, color: LGRAY, font: 'Arial' })]
-    }));
-  }
-
-  // Divider
-  children.push(new Paragraph({
-    spacing: { before: 0, after: 240 },
-    border: { bottom: { style: BorderStyle.SINGLE, size: 8, color: DARK, space: 4 } },
-    children: [new TextRun('')]
-  }));
-
-  if (offerDateFmt) {
-    children.push(new Paragraph({
-      spacing: { before: 0, after: 80 },
-      children: [new TextRun({ text: offerDateFmt, size: 22, color: LGRAY, font: 'Arial' })]
-    }));
-  }
-
-  // --- ADDRESSEE ---
-  children.push(new Paragraph({
-    spacing: { before: 0, after: 60 },
-    children: [new TextRun({ text: empFullName, bold: true, size: 24, color: DARK, font: 'Arial' })]
-  }));
-  if(data.empAddress) {
-    children.push(new Paragraph({
-      spacing: { before: 0, after: 40 },
-      children: [new TextRun({ text: data.empAddress, size: 22, color: GRAY, font: 'Arial' })]
-    }));
-  }
-  if(data.empEmail) {
-    children.push(new Paragraph({
-      spacing: { before: 0, after: 200 },
-      children: [new TextRun({ text: data.empEmail, size: 22, color: GRAY, font: 'Arial' })]
-    }));
-  }
-
-  // --- SUBJECT LINE ---
-  children.push(new Paragraph({
-    spacing: { before: 0, after: 240 },
-    children: [
-      new TextRun({ text: 'RE: ', bold: true, size: 24, color: DARK, font: 'Arial' }),
-      new TextRun({ text: 'Offer of Employment - '+data.jobTitle, size: 24, color: DARK, font: 'Arial' })
-    ]
-  }));
-
-  // --- SALUTATION ---
-  children.push(new Paragraph({
-    spacing: { before: 0, after: 160 },
-    children: [new TextRun({ text: 'Dear '+(data.empFirst||empFullName)+',', size: 22, color: DARK, font: 'Arial' })]
-  }));
-
-  // --- OPENING ---
-  var openingText = data.openingMessage ||
-    'We are pleased to offer you the position of '+data.jobTitle+(data.companyName?' at '+data.companyName:'')+'.';
-  children.push(new Paragraph({
-    spacing: { before: 0, after: 240 },
-    children: [new TextRun({ text: openingText, size: 22, color: DARK, font: 'Arial' })]
-  }));
-
-  // --- POSITION DETAILS ---
-  children.push(sectionHead('Position Details'));
-  var posDetails = [
-    ['Position', data.jobTitle],
-    ['Department', data.dept],
-    ['Reports to', data.reportsTo],
-    ['Employment type', data.empType],
-    ['Work location', data.workLocation],
-    ['Work schedule', data.workHours],
-    ['Start date', startDateFmt]
-  ];
-  posDetails.forEach(function(pair){
-    var p = labelValue(pair[0], pair[1]);
-    if(p) children.push(p);
-  });
-
-  if(data.roleDesc) {
-    children.push(spacer(120));
-    children.push(new Paragraph({
-      spacing: { before: 120, after: 60 },
-      children: [new TextRun({ text: 'Role summary', bold: true, size: 22, color: DARK, font: 'Arial' })]
-    }));
-    children.push(new Paragraph({
-      spacing: { before: 0, after: 120 },
-      children: [new TextRun({ text: data.roleDesc, size: 22, color: GRAY, font: 'Arial', italics: true })]
-    }));
-  }
-
-  if(data.responsibilities.length) {
-    children.push(new Paragraph({
-      spacing: { before: 120, after: 60 },
-      children: [new TextRun({ text: 'Key Responsibilities:', bold: true, size: 22, color: DARK, font: 'Arial' })]
-    }));
-    data.responsibilities.forEach(function(r){ children.push(bulletItem(r)); });
-  }
-
-  // --- COMPENSATION ---
-  children.push(spacer());
-  children.push(sectionHead('Compensation'));
-  var payStr = fmtPay(data);
-  if(payStr) {
-    children.push(labelValue(data.payType==='salary'?'Annual salary':'Hourly rate', payStr));
-  }
-  if(data.payFreq) {
-    children.push(labelValue('Pay frequency', data.payFreq));
-  }
-
-  if(data.incentiveDetails) {
-    children.push(spacer(100));
-    children.push(new Paragraph({
-      spacing: { before: 0, after: 60 },
-      children: [new TextRun({ text: 'Incentive / Commission:', bold: true, size: 22, color: DARK, font: 'Arial' })]
-    }));
-    children.push(new Paragraph({
-      spacing: { before: 0, after: 120 },
-      children: [new TextRun({ text: data.incentiveDetails, size: 22, color: GRAY, font: 'Arial' })]
-    }));
-  }
-
-  // --- TIME OFF ---
-  if(data.vacDetails) {
-    children.push(spacer());
-    children.push(sectionHead('Time Off'));
-    children.push(bodyPara(data.vacDetails, {before:0, after:120}));
-  }
-
-  // --- BENEFITS ---
-  if(data.benefits) {
-    children.push(spacer());
-    children.push(sectionHead('Benefits'));
-    children.push(bodyPara(data.benefits, {before:0, after:120}));
-  }
-
-  // --- PROBATIONARY PERIOD ---
-  if(data.probDetails) {
-    children.push(spacer());
-    children.push(sectionHead('Probationary Period'));
-    children.push(bodyPara(data.probDetails, {before:0, after:120}));
-  }
-
-  // --- NON-COMPETE ---
-  if(data.noncompeteDetails) {
-    children.push(spacer());
-    children.push(sectionHead('Non-Compete & Confidentiality'));
-    children.push(bodyPara(data.noncompeteDetails, {before:0, after:120}));
-    children.push(new Paragraph({
-      spacing:{before:80,after:120},
-      children:[new TextRun({text:'By accepting this offer, you agree to the non-compete and confidentiality terms stated above.',size:20,color:LGRAY,font:'Arial',italics:true})]
-    }));
-  }
-
-  // --- AT-WILL ---
-  if(data.atwillClause) {
-    children.push(spacer());
-    children.push(sectionHead('At-Will Employment'));
-    children.push(bodyPara(data.atwillClause, {before:0, after:120}));
-  }
-
-  // --- ADDITIONAL TERMS ---
-  if(data.additionalTerms && data.additionalTerms.length) {
-    children.push(spacer());
-    children.push(sectionHead('Additional Terms'));
-    data.additionalTerms.forEach(function(t, i){
+  var divided = false;
+  letterBlocks(data).forEach(function (b) {
+    if (!divided && (b.kind === 'date' || b.kind === 'who' || b.kind === 'subject' || b.kind === 'para')) {
       children.push(new Paragraph({
-        spacing:{before:80,after:80},
-        children:[new TextRun({text:(i+1)+'.  '+t,size:22,color:GRAY,font:'Arial'})]
+        spacing: { before: 0, after: 240 },
+        border: { bottom: { style: BorderStyle.SINGLE, size: 8, color: DARK, space: 4 } },
+        children: [new TextRun('')]
       }));
-    });
-  }
-
-  // --- OFFER EXPIRY ---
-  if(expiryFmt) {
-    children.push(spacer());
-    children.push(new Paragraph({
-      spacing: { before: 0, after: 120 },
-      children: [
-        new TextRun({ text: 'This offer is valid until ', size: 22, color: DARK, font: 'Arial' }),
-        new TextRun({ text: expiryFmt, bold: true, size: 22, color: DARK, font: 'Arial' }),
-        new TextRun({ text: '. Please sign and return by that date to confirm your acceptance.', size: 22, color: DARK, font: 'Arial' })
-      ]
-    }));
-  }
-
-  // --- CLOSING ---
-  children.push(spacer());
-  children.push(new Paragraph({
-    spacing: { before: 0, after: 240 },
-    children: [new TextRun({ text: 'We are excited about the prospect of you joining our team and look forward to your acceptance. Please do not hesitate to reach out with any questions.', size: 22, color: DARK, font: 'Arial' })]
-  }));
-
-  children.push(new Paragraph({
-    spacing: { before: 0, after: 60 },
-    children: [new TextRun({ text: 'Sincerely,', size: 22, color: DARK, font: 'Arial' })]
-  }));
-  children.push(spacer(480));
-
-  children.push(new Paragraph({
-    spacing: { before: 0, after: 40 },
-    children: [new TextRun({ text: data.signatoryName||data.companyName||'', bold: true, size: 22, color: DARK, font: 'Arial' })]
-  }));
-  if(data.signatoryTitle) {
-    children.push(new Paragraph({
-      spacing: { before: 0, after: 40 },
-      children: [new TextRun({ text: data.signatoryTitle, size: 22, color: GRAY, font: 'Arial' })]
-    }));
-  }
-  if(data.companyName) {
-    children.push(new Paragraph({
-      spacing: { before: 0, after: 240 },
-      children: [new TextRun({ text: data.companyName, size: 22, color: GRAY, font: 'Arial' })]
-    }));
-  }
-
-  // --- ACCEPTANCE SIGNATURE BLOCK ---
-  children.push(new Paragraph({
-    spacing: { before: 0, after: 200 },
-    border: { top: { style: BorderStyle.SINGLE, size: 4, color: LLGRAY, space: 4 } },
-    children: [new TextRun('')]
-  }));
-  children.push(new Paragraph({
-    spacing: { before: 0, after: 160 },
-    children: [new TextRun({ text: 'CANDIDATE ACCEPTANCE', bold: true, size: 20, color: DARK, font: 'Arial', characterSpacing: 60 })]
-  }));
-  children.push(new Paragraph({
-    spacing: { before: 0, after: 160 },
-    children: [new TextRun({ text: 'By signing below, I, '+empFullName+', confirm that I have read, understood, and accept the terms of this offer of employment.', size: 22, color: GRAY, font: 'Arial' })]
-  }));
-
-  children.push(spacer(480));
-  children.push(sigLine('Candidate signature'));
-  children.push(spacer(200));
-  children.push(sigLine('Date'));
+      divided = true;
+    }
+    if (b.kind === 'name') {
+      children.push(new Paragraph({ spacing: { before: 0, after: 40 }, children: [new TextRun({ text: b.text, bold: true, size: 32, color: DARK, font: 'Arial' })] }));
+    } else if (b.kind === 'meta') {
+      children.push(new Paragraph({ spacing: { before: 0, after: 40 }, children: [new TextRun({ text: b.text, size: 18, color: LGRAY, font: 'Arial' })] }));
+    } else if (b.kind === 'date') {
+      children.push(new Paragraph({ spacing: { before: 0, after: 80 }, children: [new TextRun({ text: b.text, size: 22, color: LGRAY, font: 'Arial' })] }));
+    } else if (b.kind === 'who') {
+      children.push(new Paragraph({ spacing: { before: 0, after: 40 }, children: [new TextRun({ text: b.text, bold: true, size: 22, color: DARK, font: 'Arial' })] }));
+    } else if (b.kind === 'subject') {
+      children.push(new Paragraph({ spacing: { before: 80, after: 160 }, children: [
+        new TextRun({ text: 'RE: ', bold: true, size: 24, color: DARK, font: 'Arial' }),
+        new TextRun({ text: b.text, size: 24, color: DARK, font: 'Arial' })
+      ] }));
+    } else if (b.kind === 'head') {
+      children.push(sectionHead(b.text));
+    } else if (b.kind === 'subhead') {
+      children.push(new Paragraph({ spacing: { before: 120, after: 60 }, children: [new TextRun({ text: b.text, bold: true, size: 22, color: DARK, font: 'Arial' })] }));
+    } else if (b.kind === 'label') {
+      var labeled = labelValue(b.label, b.text);
+      if (labeled) children.push(labeled);
+    } else if (b.kind === 'bullet') {
+      children.push(bulletItem(b.text));
+    } else if (b.kind === 'note') {
+      children.push(new Paragraph({ spacing: { before: 80, after: 120 }, children: [new TextRun({ text: b.text, size: 20, color: LGRAY, font: 'Arial', italics: true })] }));
+    } else if (b.kind === 'sign') {
+      children.push(spacer(200));
+      children.push(sigLine(b.text));
+    } else {
+      children.push(bodyPara(b.text, { before: 0, after: 120 }));
+    }
+  });
 
   // --- BUILD DOC ---
   var doc = new Document({

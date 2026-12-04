@@ -477,10 +477,10 @@
 
 <style id="hbPageCss"></style>
 <div id="printMount"></div>
-<script src="structure-company.js?v=2026-12-03.6"></script>
+<script src="structure-company.js?v=2026-12-04.1"></script>
 <script>
 (function () {
-  var need = "2026-12-03.6";
+  var need = "2026-12-04.1";
   var lib = window.StructureCompany;
   function older(have, want) {
     var a = String(have || "").split(/[.-]/).map(function (n) { return parseInt(n, 10) || 0; });
@@ -634,7 +634,10 @@ function hrName() {
   return 'the ' + name.charAt(0).toLowerCase() + name.slice(1);
 }
 function officerName() { return val('officer') || 'the owner'; }
-function posterPlace() { return val('posterLocation') || 'the place where required posters are displayed'; }
+function posterPlace() {
+  var place = val('posterLocation');
+  return place || 'where you can read it';
+}
 function handbookFileName(company) {
   var brand = company || brandOf();
   var name = String((brand.legalName || brand.name || '')).trim();
@@ -844,9 +847,10 @@ function whereText(c) {
 }
 function devicesWorkLine(c) {
   var phone = phoneText(c);
-  var where = whereText(c);
-  if (c.remote === 'remote') return phone.charAt(0).toUpperCase() + phone.slice(1) + '. ' + where.charAt(0).toUpperCase() + where.slice(1) + '.';
-  return phone.charAt(0).toUpperCase() + phone.slice(1) + ', and ' + where + '.';
+  var line = phone.charAt(0).toUpperCase() + phone.slice(1) + '.';
+  if (c.remote === 'remote') line += ' You work away from the office.';
+  else if (c.remote === 'hybrid') line += ' Some of your days are on site.';
+  return line;
 }
 function equipmentText(c) {
   if (c.equipment === 'mixed') return 'The company provides some tools. You bring the rest. Your manager will tell you which.';
@@ -952,7 +956,7 @@ function eeoWorker(c) {
   parts.push('Federal, state, and local laws protect you from discrimination. The company prohibits discrimination and harassment based on race, color, religion, sex (including pregnancy, childbirth, related medical conditions, sexual orientation, and transgender status), national origin, age (40 or older), disability, genetic information (including family medical history), and any other status the law protects. Retaliation for reporting, participating, or opposing unlawful practices is prohibited. Where required, the company will provide a reasonable accommodation for a known disability, a sincerely held religious belief, or a pregnancy-related limitation, unless that would cause an undue hardship.');
   var state = stateBits(c, eeoStateText);
   if (state) parts.push(state);
-  parts.push('The federal "Know Your Rights: Workplace Discrimination Is Illegal" poster is displayed in ' + c.poster + '. You can also read it at eeoc.gov.');
+  parts.push('The federal "Know Your Rights: Workplace Discrimination Is Illegal" poster is posted ' + (c.poster === 'where you can read it' ? c.poster : 'in ' + c.poster) + '. You can also read it at eeoc.gov.');
   parts.push('To report discrimination or harassment, tell ' + ask + '. The anti-harassment section explains how a report is handled.');
   return parts.join('\n\n');
 }
@@ -2171,6 +2175,37 @@ function init() {
     title: 'Handbook & Policies',
     brandNote: 'Company name, in the bar above, is the everyday name. Legal name is the name on the handbook cover. Save downloads an employee handbook file. The structure mark stays on this screen and is not printed.',
     onBrand: function () { if (applying) return; renderClauses(); renderTodo(); markDirty(); },
+    onNew: function () {
+      try { localStorage.removeItem(DRAFT_KEY); } catch (e) {}
+      applying = true;
+      document.querySelectorAll('main input, main textarea, main select').forEach(function (el) {
+        if (el.type === 'checkbox' || el.type === 'radio') el.checked = false;
+        else el.value = '';
+      });
+      holidayOn = {};
+      holidayPay = {};
+      holidayClosed = {};
+      holidaySchedules = {};
+      workPlaces = {};
+      customHolidays = [];
+      blackouts = [];
+      shutdowns = [];
+      floatingDays = [];
+      workOn = { 0:false, 1:true, 2:true, 3:true, 4:true, 5:true, 6:false };
+      edits = {};
+      applying = false;
+      seedNewHandbook();
+      if (!val('calYear') && document.getElementById('calYear')) document.getElementById('calYear').value = defaultCalendarYear();
+      renderSources();
+      renderHolidays();
+      syncVisibility();
+      renderWorkPlaces();
+      renderClauses();
+      renderTodo();
+      showStep('company');
+      dirty = false;
+      saveDraftNow();
+    },
     onFile: function (company) {
       applying = true;
       try {

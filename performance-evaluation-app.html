@@ -1791,10 +1791,10 @@
 </div><!-- /main -->
 <div id="evalPrint"></div>
 
-<script src="structure-company.js?v=2026-12-03.6"></script>
+<script src="structure-company.js?v=2026-12-04.1"></script>
 <script>
 (function () {
-  var need = "2026-12-03.6";
+  var need = "2026-12-04.1";
   var lib = window.StructureCompany;
   function older(have, want) {
     var a = String(have || "").split(/[.-]/).map(function (n) { return parseInt(n, 10) || 0; });
@@ -1833,11 +1833,23 @@ var CV_QS = [
   'Does the employee manage their time and tasks consistently and effectively?',
   'Does the employee maintain a solutions-oriented attitude regardless of challenges?'
 ];
+var CV_YOU = [
+  'Do you take ownership of your responsibilities and fulfill them in a timely manner?',
+  'Do you communicate with team members clearly and professionally?',
+  'Do you manage your time and tasks consistently and effectively?',
+  'Do you keep a solutions-oriented attitude when the work is hard?'
+];
 var PF_QS = [
   'Does the employee have the technical skills and knowledge to perform their job effectively?',
   'Is the employee punctual and reliable for their work schedule?',
   'Does the employee accept constructive feedback and show a genuine interest in improving?',
   'Does the employee cooperate and work well with others?'
+];
+var PF_YOU = [
+  'Do you have the technical skills and knowledge to do your job well?',
+  'Are you on time and reliable for your schedule?',
+  'Do you take feedback and work on getting better?',
+  'Do you work well with other people?'
 ];
 var PLACEHOLDER_Q = 'Define responsibilities in Step 1 to generate role-specific questions.';
 
@@ -2279,13 +2291,21 @@ function reportSection(title, inner) {
   return '<section class="block"><h2>' + esc(title) + '</h2>' + inner + '</section>';
 }
 
-function youQuestion(q) {
-  return String(q || '')
-    .replace(/^Does the employee /i, 'Do you ')
-    .replace(/^Is the employee /i, 'Are you ')
-    .replace(/\btheir\b/g, 'your')
-    .replace(/\bthey\b/g, 'you')
-    .replace(/\bthem\b/g, 'you');
+function youQuestions(prefix, emp) {
+  if (prefix === 'cv') return CV_YOU.slice();
+  if (prefix === 'pf') return PF_YOU.slice();
+  if (prefix === 'vv') {
+    return ((emp.state && emp.state.values) || []).map(function (v) { return String(v || '').trim(); }).filter(Boolean).map(function (v) {
+      return 'Do you show ' + v + ' in how you work?';
+    });
+  }
+  var resps = ((emp.rows && emp.rows.respList) || []).map(function (r) { return String(r || '').trim(); }).filter(Boolean);
+  var qs = resps.map(function (r) { return 'Do you consistently meet this responsibility: ' + r + '?'; });
+  ((emp.state && emp.state.customQs) || []).forEach(function (q) {
+    var text = String(q || '').trim();
+    if (text && text !== PLACEHOLDER_Q) qs.push(text);
+  });
+  return qs;
 }
 function questionTable(title, prefix, questions, answers) {
   if (!questions.length) return '';
@@ -2308,7 +2328,7 @@ function letterhead(subtitle) {
   var logo = String(DB.companyLogo || '');
   if (typed && stored && typed.toLowerCase() !== stored.toLowerCase()) logo = '';
   var img = logo.indexOf('data:image/') === 0 ? '<img src="' + logo + '" alt="">' : '';
-  return '<header class="letter">' + img + '<div><strong>' + esc(name || 'Company') + '</strong><div class="meta">' + esc(subtitle) + '</div></div></header>';
+  return '<header class="letter">' + img + '<div>' + (name ? '<strong>' + esc(name) + '</strong>' : '') + '<div class="meta">' + esc(subtitle) + '</div></div></header>';
 }
 
 function liveQuestions(prefix, emp) {
@@ -2348,8 +2368,13 @@ function reportFor(emp, mode) {
   html += reportSection('Role', roleInner);
   var answers = (emp.state && emp.state.evalState) || {};
   function asked(prefix) {
-    var list = liveQuestions(prefix, emp);
-    return manager ? list : list.map(youQuestion);
+    return manager ? liveQuestions(prefix, emp) : youQuestions(prefix, emp);
+  }
+  function fitSentence(answer, yesText, noText) {
+    var a = String(answer || '').trim().toLowerCase();
+    if (a === 'yes' || a === 'y') return yesText;
+    if (a === 'no' || a === 'n') return noText;
+    return 'This is not answered yet.';
   }
   html += questionTable('Core values', 'cv', asked('cv'), answers);
   html += questionTable('Added values', 'vv', asked('vv'), answers);
@@ -2357,11 +2382,10 @@ function reportFor(emp, mode) {
   html += questionTable('Role', 'rs', asked('rs'), answers);
   var gwc = (emp.state && emp.state.gwc) || {};
   if (gwc.g || gwc.w || gwc.c) {
-    var who = manager ? 'They' : 'You';
     var fit = '<ul>';
-    fit += '<li>Understands the role: ' + esc(gwc.g || 'Not answered') + '. ' + who + ' understand the job and how it fits the work.</li>';
-    fit += '<li>Wants the role: ' + esc(gwc.w || 'Not answered') + '. ' + who + ' want this work.</li>';
-    fit += '<li>Has the capacity: ' + esc(gwc.c || 'Not answered') + '. ' + who + ' have the skill and the time for the work.</li>';
+    fit += '<li>Understands the role: ' + esc(gwc.g || 'Not answered') + '. ' + fitSentence(gwc.g, manager ? 'They understand the job and how it fits the work.' : 'You understand the job and how it fits the work.', manager ? 'They do not understand the job well enough yet.' : 'You do not understand the job well enough yet.') + '</li>';
+    fit += '<li>Wants the role: ' + esc(gwc.w || 'Not answered') + '. ' + fitSentence(gwc.w, manager ? 'They want this work.' : 'You want this work.', manager ? 'They do not want this work.' : 'You do not want this work.') + '</li>';
+    fit += '<li>Has the capacity: ' + esc(gwc.c || 'Not answered') + '. ' + fitSentence(gwc.c, manager ? 'They have the skill and the time for the work.' : 'You have the skill and the time for the work.', manager ? 'They do not have the skill or the time for the work.' : 'You do not have the skill or the time for the work.') + '</li>';
     fit += '</ul>';
     html += reportSection('Role fit', fit);
   }
@@ -3587,6 +3611,20 @@ if (window.StructureCompany) {
       var count = (company.roster || []).filter(function (row) { return row.name; }).length;
       if (!count) return [];
       return [{ id: 'roster', label: count === 1 ? '1 person from the company file' : count + ' people from the company file' }];
+    },
+    onNew: function () {
+      loading = true;
+      DB.companyName = '';
+      DB.companyLogo = '';
+      DB.sessions = [];
+      DB.activeSessionId = null;
+      showIntro();
+      DB.sessions = [];
+      DB.activeSessionId = null;
+      DB.companyName = '';
+      DB.companyLogo = '';
+      loading = false;
+      scheduleSave();
     },
     onFile: function (company) { attachPlan90(company); if (activeSession()) showTeam(); },
     onUse: function (company) {
