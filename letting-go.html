@@ -116,10 +116,10 @@
 </main>
 <style id="pageCss"></style>
 <div id="printMount"></div>
-<script src="structure-company.js?v=2026-12-03.5"></script>
+<script src="structure-company.js?v=2026-12-03.6"></script>
 <script>
 (function () {
-  var need = "2026-12-03.5";
+  var need = "2026-12-03.6";
   var lib = window.StructureCompany;
   function older(have, want) {
     var a = String(have || "").split(/[.-]/).map(function (n) { return parseInt(n, 10) || 0; });
@@ -270,7 +270,11 @@ function printLetter() {
   if (currentId) saved[currentId] = readForm();
   var doc = saved[currentId] || readForm();
   var brand = window.StructureCompany ? StructureCompany.branding() : {};
-  var company = brand.legalName || brand.name || 'the company';
+  var bar = document.querySelector('.sc-company input');
+  var typed = bar ? bar.value.trim() : '';
+  var stored = String(brand.legalName || brand.name || '').trim();
+  var company = typed || stored || 'the company';
+  if (typed && stored && typed.toLowerCase() !== stored.toLowerCase()) brand = { logo: '' };
   headerLogo(brand.logo).then(function (tiny) {
     var left = tiny ? 'url("' + tiny + '") "   ' + cssString(company) + '"' : '"' + cssString(company) + '"';
     document.getElementById('pageCss').textContent = '@page { size: letter; margin: 0.9in; @top-left { content: ' + left + '; font-family: "DM Sans", Arial, sans-serif; font-size: 9pt; color: #6B6560; } @top-right { content: "Separation letter"; font-family: "DM Sans", Arial, sans-serif; font-size: 9pt; color: #6B6560; } @bottom-left { content: "Confidential, for employees of ' + cssString(company) + '"; font-family: "DM Sans", Arial, sans-serif; font-size: 8pt; color: #6B6560; } @bottom-right { content: counter(page); font-family: "DM Sans", Arial, sans-serif; font-size: 9pt; color: #292D30; } } @page :first { @top-left { content: none; } @top-right { content: none; } }';
@@ -279,10 +283,8 @@ function printLetter() {
     html += '<p>' + esc(doc.lastDay ? 'Last day of work: ' + doc.lastDay : 'Last day of work: ______________') + '</p>';
     html += '<p>Dear ' + esc(doc.name || '________') + ',</p>';
     html += '<p>This letter confirms that your employment as ' + esc(doc.role || 'your role') + ' with ' + esc(company) + ' will end' + (doc.lastDay ? ' on ' + esc(doc.lastDay) : '') + '.</p>';
-    html += '<p>' + esc(payText()) + (doc.finalDate ? ' The pay date we will use is ' + esc(doc.finalDate) + '.' : '') + '</p>';
+    html += '<p>Your final wages will be paid' + (doc.finalDate ? ' on ' + esc(doc.finalDate) : ' on the next regular payday') + '.</p>';
     html += '<p>Please return company property' + (doc.equipment ? ': ' + esc(doc.equipment) : ' on or before your last day') + '. Access to company systems ends on your last day.</p>';
-    if (doc.historyNote) html += '<p>' + esc(doc.historyNote) + '</p>';
-    html += '<p>' + esc(LEGAL) + '</p>';
     html += '<p>Employee signature ______________________ Date ______________</p>';
     html += '<p>Manager signature ______________________ Date ______________</p>';
     document.getElementById('printMount').innerHTML = html;

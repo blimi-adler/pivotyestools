@@ -37,7 +37,13 @@
   .math { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
   .pill { background: var(--white); border: 1px solid var(--cardb); border-radius: 999px; padding: 4px 10px; font-size: 13px; font-weight: 500; }
   @media (max-width: 640px) { .grid { grid-template-columns: 1fr; } main { padding: 24px 16px 64px; } }
-  @media print { html, body { background: #fff !important; } .card { box-shadow: none; border-color: #E4E4E4; } }
+  @media print {
+    html, body { background: #fff !important; }
+    .sc-bar, .sc-sub, .sc-brand, header, .lede, h1, .hint, .btn, #answer, main > .card:not(:last-of-type), .card > h2 { display: none !important; }
+    #employeeCopy, #ownerCopy { display: none !important; }
+    body.print-employee #employeeCopy, body.print-owner #ownerCopy { display: block !important; background: #fff; color: #292D30; border: 0; }
+  }
+  #employeeCopy, #ownerCopy { display: none; background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 18px 20px; margin-top: 12px; }
 </style>
 </head>
 <body>
@@ -94,12 +100,18 @@
       <p id="answerDetail">Enter the pay you are considering.</p>
       <div class="math" id="math"></div>
     </div>
+    <div class="btn-row" style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
+      <button class="btn" type="button" id="printEmployee">Print for the employee</button>
+      <button class="btn" type="button" id="printOwner">Print owner summary</button>
+    </div>
+    <div id="employeeCopy"></div>
+    <div id="ownerCopy"></div>
   </div>
 </main>
-<script src="structure-company.js?v=2026-12-03.5"></script>
+<script src="structure-company.js?v=2026-12-03.6"></script>
 <script>
 (function () {
-  var need = "2026-12-03.5";
+  var need = "2026-12-03.6";
   var lib = window.StructureCompany;
   function older(have, want) {
     var a = String(have || "").split(/[.-]/).map(function (n) { return parseInt(n, 10) || 0; });
@@ -159,6 +171,20 @@ function showAnswer() {
     return '<span class="pill"></span>';
   }).join('');
   Array.prototype.forEach.call(document.querySelectorAll('#math .pill'), function (el, i) { el.textContent = bits[i]; });
+  var role = form.role || 'your role';
+  var amount = form.proposed ? money(form.proposed) + ' a year' : '';
+  var employee = 'We are not changing pay for ' + role + ' right now.';
+  if (result.answer === 'Yes' && amount) employee = 'Your pay for ' + role + ' will be ' + amount + '.';
+  else if (result.answer === 'Not at this number') employee = 'We can talk about pay for ' + role + '. The number we can use is inside the range set for the role.';
+  document.getElementById('employeeCopy').innerHTML = '<h2>For ' + (form.name || 'you') + '</h2><p>' + employee + '</p>';
+  document.getElementById('ownerCopy').innerHTML = '<h2>Owner summary</h2><p><strong>' + result.answer + '</strong></p><p>' + result.detail + '</p><p>' + bits.join(' · ') + '</p>';
+}
+function printCopy(which) {
+  showAnswer();
+  document.body.classList.remove('print-employee', 'print-owner');
+  document.body.classList.add(which === 'owner' ? 'print-owner' : 'print-employee');
+  window.print();
+  setTimeout(function () { document.body.classList.remove('print-employee', 'print-owner'); }, 800);
 }
 
 function fillPerson(company, id) {
@@ -177,6 +203,8 @@ function fillPerson(company, id) {
   showAnswer();
 }
 
+document.getElementById('printEmployee').onclick = function () { printCopy('employee'); };
+document.getElementById('printOwner').onclick = function () { printCopy('owner'); };
 document.addEventListener('input', showAnswer);
 document.addEventListener('change', showAnswer);
 
