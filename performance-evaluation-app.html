@@ -1793,10 +1793,10 @@
 </div><!-- /main -->
 <div id="evalPrint"></div>
 
-<script src="structure-company.js?v=2026-12-04.3"></script>
+<script src="structure-company.js?v=2026-12-04.4"></script>
 <script>
 (function () {
-  var need = "2026-12-04.3";
+  var need = "2026-12-04.4";
   var lib = window.StructureCompany;
   function older(have, want) {
     var a = String(have || "").split(/[.-]/).map(function (n) { return parseInt(n, 10) || 0; });
@@ -3021,12 +3021,25 @@ function renameSessionLive(name) {
   scheduleSave();
 }
 
+function loadedCompanyRecord() {
+  try {
+    var saved = window.StructureCompany && StructureCompany.recallCompany && StructureCompany.recallCompany();
+    return saved && saved.company || null;
+  } catch (e) { return null; }
+}
+function sessionMatchesCompany(session) {
+  var company = loadedCompanyRecord();
+  if (!company || !company.id || !session) return false;
+  if (session.companyId) return session.companyId === company.id;
+  var name = company.name || company.legalName || '';
+  return !!(session.companyName && name && session.companyName === name);
+}
 function renderSavedHome() {
   var card = document.getElementById('savedHome');
   var list = document.getElementById('savedHomeList');
   if (!card || !list) return;
   list.innerHTML = '';
-  var sessions = DB.sessions.slice().sort(function(a, b){
+  var sessions = DB.sessions.filter(sessionMatchesCompany).sort(function(a, b){
     return String(b.updatedAt || '').localeCompare(String(a.updatedAt || ''));
   });
   if (!sessions.length) { card.style.display = 'none'; return; }
@@ -3181,7 +3194,7 @@ function renderOtherSessions() {
   var host = document.getElementById('otherSessions');
   if (!host) return;
   host.innerHTML = '';
-  var others = DB.sessions.filter(function(s){ return s.id !== DB.activeSessionId; });
+  var others = DB.sessions.filter(function(s){ return s.id !== DB.activeSessionId && sessionMatchesCompany(s); });
   if (!others.length) return;
   others.sort(function(a, b){ return String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')); });
   var title = document.createElement('div');
@@ -3270,6 +3283,9 @@ function continueNextUp() {
 }
 
 function resumeSession(id) {
+  var chosen = null;
+  DB.sessions.forEach(function (s) { if (s.id === id) chosen = s; });
+  if (!sessionMatchesCompany(chosen)) return;
   if (!loading) captureCurrent();
   DB.activeSessionId = id;
   formLoadedFor = null;
