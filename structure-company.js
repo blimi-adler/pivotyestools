@@ -1,6 +1,6 @@
 /* Shared company file for the structure tools.
    Twin file: this copy must stay identical in structure-internal-tools and pivotyestools.
-   Library version: 2026-12-04.3
+   Library version: 2026-12-04.4
    A browser opens and saves a JSON file. Nothing is uploaded.
    The owner pack and the team assessment are read here.
    Pay, private notes, and keep/coach/reassign/replace never enter the roster. */
@@ -11,7 +11,7 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   var APP = 'structure-company';
   var VERSION = 1;
-  var LIB = '2026-12-04.3';
+  var LIB = '2026-12-04.4';
   var COMPANY_KEY = 'structure.company.v1';
   var ROSTER_KEYS = ['id', 'name', 'role', 'department', 'place', 'manager', 'startDate'];
 
@@ -979,6 +979,12 @@
     var msg = sub.querySelector('.sc-msg');
     var pick = sub.querySelector('select');
     var useBtn = sub.querySelector('.sc-btn');
+    var saveNow = document.createElement('button');
+    saveNow.type = 'button';
+    saveNow.className = 'sc-btn primary';
+    saveNow.textContent = 'Save company file';
+    saveNow.hidden = true;
+    sub.insertBefore(saveNow, sub.querySelector('.sc-pick'));
 
     var loadedRow = document.createElement('div');
     loadedRow.className = 'sc-loaded-row';
@@ -1095,6 +1101,7 @@
     });
     switchBtn.addEventListener('click', function () {
       confirmingNew = false;
+      saveNow.hidden = true;
       newBtn.textContent = 'Start a new company';
       fileInput.click();
     });
@@ -1102,9 +1109,11 @@
       if (!confirmingNew) {
         confirmingNew = true;
         newBtn.textContent = 'Unload this company';
-        setMessage('This unloads the company on this screen and clears the form you are in. Saved reviews, assessments, candidates, and maps stay in this browser. Save the company file first if you have not already.');
+        saveNow.hidden = false;
+        setMessage('This unloads the company on this screen and clears the form you are in. Saved reviews, assessments, candidates, and maps stay in this browser.');
         return;
       }
+      saveNow.hidden = true;
       confirmingNew = false;
       newBtn.textContent = 'Start a new company';
       var previous = state;
@@ -1146,7 +1155,7 @@
       options.onUse(state, pick.value);
     });
 
-    saveBtn.addEventListener('click', function () {
+    function saveCompanyFile() {
       state.company.name = nameInput.value.trim();
       state.app = APP;
       state.version = VERSION;
@@ -1173,7 +1182,9 @@
         : ' Pay is not in this copy.';
       setMessage('Saved the company file for ' + (copy.company.name || 'this company') + '.' + extra);
       renderPick();
-    });
+    }
+    saveBtn.addEventListener('click', saveCompanyFile);
+    saveNow.addEventListener('click', saveCompanyFile);
 
     renderPick();
     paintBrand();
