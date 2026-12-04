@@ -116,10 +116,10 @@
 </main>
 <style id="pageCss"></style>
 <div id="printMount"></div>
-<script src="structure-company.js?v=2026-12-03.6"></script>
+<script src="structure-company.js?v=2026-12-04.1"></script>
 <script>
 (function () {
-  var need = "2026-12-03.6";
+  var need = "2026-12-04.1";
   var lib = window.StructureCompany;
   function older(have, want) {
     var a = String(have || "").split(/[.-]/).map(function (n) { return parseInt(n, 10) || 0; });
@@ -266,6 +266,12 @@ function headerLogo(src) {
     img.src = src;
   });
 }
+function wordsDate(iso) {
+  var m = String(iso || '').trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) return String(iso || '');
+  var d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  return d.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+}
 function printLetter() {
   if (currentId) saved[currentId] = readForm();
   var doc = saved[currentId] || readForm();
@@ -273,17 +279,17 @@ function printLetter() {
   var bar = document.querySelector('.sc-company input');
   var typed = bar ? bar.value.trim() : '';
   var stored = String(brand.legalName || brand.name || '').trim();
-  var company = typed || stored || 'the company';
+    var company = String(brand.legalName || '').trim() || typed || String(brand.name || '').trim() || 'the company';
   if (typed && stored && typed.toLowerCase() !== stored.toLowerCase()) brand = { logo: '' };
   headerLogo(brand.logo).then(function (tiny) {
     var left = tiny ? 'url("' + tiny + '") "   ' + cssString(company) + '"' : '"' + cssString(company) + '"';
     document.getElementById('pageCss').textContent = '@page { size: letter; margin: 0.9in; @top-left { content: ' + left + '; font-family: "DM Sans", Arial, sans-serif; font-size: 9pt; color: #6B6560; } @top-right { content: "Separation letter"; font-family: "DM Sans", Arial, sans-serif; font-size: 9pt; color: #6B6560; } @bottom-left { content: "Confidential, for employees of ' + cssString(company) + '"; font-family: "DM Sans", Arial, sans-serif; font-size: 8pt; color: #6B6560; } @bottom-right { content: counter(page); font-family: "DM Sans", Arial, sans-serif; font-size: 9pt; color: #292D30; } } @page :first { @top-left { content: none; } @top-right { content: none; } }';
     var head = window.StructureCompany ? StructureCompany.letterheadHtml() : '<h2>' + esc(company) + '</h2>';
     var html = head + '<h1>Separation letter</h1>';
-    html += '<p>' + esc(doc.lastDay ? 'Last day of work: ' + doc.lastDay : 'Last day of work: ______________') + '</p>';
+    html += '<p>' + esc(doc.lastDay ? 'Last day of work: ' + wordsDate(doc.lastDay) : 'Last day of work: ______________') + '</p>';
     html += '<p>Dear ' + esc(doc.name || '________') + ',</p>';
-    html += '<p>This letter confirms that your employment as ' + esc(doc.role || 'your role') + ' with ' + esc(company) + ' will end' + (doc.lastDay ? ' on ' + esc(doc.lastDay) : '') + '.</p>';
-    html += '<p>Your final wages will be paid' + (doc.finalDate ? ' on ' + esc(doc.finalDate) : ' on the next regular payday') + '.</p>';
+    html += '<p>This letter confirms that your employment' + (doc.role ? ' as ' + esc(doc.role) : '') + ' with ' + esc(company) + ' will end' + (doc.lastDay ? ' on ' + esc(wordsDate(doc.lastDay)) : '') + '.</p>';
+    html += '<p>Your final wages will be paid' + (doc.finalDate ? ' on ' + esc(wordsDate(doc.finalDate)) : ' on the next regular payday') + '.</p>';
     html += '<p>Please return company property' + (doc.equipment ? ': ' + esc(doc.equipment) : ' on or before your last day') + '. Access to company systems ends on your last day.</p>';
     html += '<p>Employee signature ______________________ Date ______________</p>';
     html += '<p>Manager signature ______________________ Date ______________</p>';

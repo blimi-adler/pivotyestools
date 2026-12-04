@@ -649,10 +649,10 @@
 <div id="reviewPrint"></div>
 <div id="rolePrint"></div>
 
-<script src="structure-company.js?v=2026-12-03.6"></script>
+<script src="structure-company.js?v=2026-12-04.1"></script>
 <script>
 (function () {
-  var need = "2026-12-03.6";
+  var need = "2026-12-04.1";
   var lib = window.StructureCompany;
   function older(have, want) {
     var a = String(have || "").split(/[.-]/).map(function (n) { return parseInt(n, 10) || 0; });
@@ -979,6 +979,20 @@ function typedCompanyName() {
   var brand = window.StructureCompany && StructureCompany.branding ? StructureCompany.branding() : {};
   return String(brand.legalName || brand.name || '').trim();
 }
+function plainBelong(value) {
+  if (value === 'Yes, core role') return 'Part of the role';
+  if (value === 'Scope creep') return 'Not part of the role';
+  if (value === 'Unclear') return 'Not settled';
+  return value || '';
+}
+function stepWhen(value) {
+  var s = String(value || '').trim();
+  var iso = s.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!iso) return s;
+  var d = new Date(Number(iso[1]), Number(iso[2]) - 1, Number(iso[3]));
+  if (isNaN(d.getTime())) return s;
+  return 'By ' + d.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+}
 function printEmployeeSheet() {
   var name = (document.getElementById('empName') || {}).value || '';
   var role = (document.getElementById('jobTitle') || {}).value || '';
@@ -994,12 +1008,16 @@ function printEmployeeSheet() {
   (S.tasks || []).forEach(function (t) {
     if (!t.desc) return;
     var now = (S.redistDecisions && S.redistDecisions[t.id]) || 'Stays';
-    if (now === 'Stays' && t.belongs === 'Yes, core role') return;
     var who = (S.redistAssign && S.redistAssign[t.id]) || '';
-    html += '<tr><td>' + esc(t.desc) + '</td><td>' + esc(t.belongs || '') + '</td><td>' + esc(now + (who ? ', ' + who : '')) + '</td></tr>';
+    if (now === 'Stays' && !who) return;
+    html += '<tr><td>' + esc(t.desc) + '</td><td>' + esc(plainBelong(t.belongs)) + '</td><td>' + esc(now + (who ? ', ' + who : '')) + '</td></tr>';
   });
   html += '</tbody></table>';
-  var next = [(document.getElementById('timeline') || {}).value, (document.getElementById('followUp') || {}).value].filter(function (s) { return s && String(s).trim(); });
+  var timeline = String((document.getElementById('timeline') || {}).value || '').trim();
+  var follow = String((document.getElementById('followUp') || {}).value || '').trim();
+  var next = [];
+  if (timeline) next.push('Changes: ' + stepWhen(timeline));
+  if (follow) next.push('Check-in: ' + stepWhen(follow));
   html += '<h2>Next steps</h2><ul>' + next.map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('') + '</ul>';
   html += '<h2>Sign-off</h2><div class="line">Employee signature</div><div class="line">Manager signature</div><div class="line">Date</div>';
   var mount = document.getElementById('rolePrint');

@@ -192,10 +192,10 @@ body.editing .page [contenteditable="true"]{outline:2px dashed #E0A000;outline-o
 </style>
 </head>
 <body data-view="build">
-<script src="structure-company.js?v=2026-12-03.6"></script>
+<script src="structure-company.js?v=2026-12-04.1"></script>
 <script>
 (function () {
-  var need = "2026-12-03.6";
+  var need = "2026-12-04.1";
   var lib = window.StructureCompany;
   function older(have, want) {
     var a = String(have || "").split(/[.-]/).map(function (n) { return parseInt(n, 10) || 0; });
@@ -477,7 +477,7 @@ function buildDocx(D, cover, body, img, rep) {
 
 
 const defaults = Q => Object.fromEntries(Q.map(q => [q.id, q.def]));
-const today = () => new Date().toISOString().slice(0,10);
+const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
 function freshState(type = 'res'){
   return {
     id:null, type,
@@ -609,7 +609,7 @@ function renderStatus(){
 }
 
 /* ---------- Proposal document ---------- */
-function dateLong(d){ return d ? new Date(d + 'T12:00').toLocaleDateString('en-US', {month:'long', day:'numeric', year:'numeric'}) : ''; }
+function dateLong(d){ return d && /^\d{4}-\d{2}-\d{2}$/.test(d) ? new Date(d + 'T12:00:00').toLocaleDateString('en-US', {month:'long', day:'numeric', year:'numeric'}) : (d || ''); }
 function coverHTML(){
   const j = S.job;
   return `<div class="cvw">
@@ -621,13 +621,12 @@ function coverHTML(){
 function blocks(){
   const j = S.job, a = A(), t = totals(), list = items();
   const B = []; const p = (k, html, keep) => B.push({k, html, keep});
-  const year = j.date ? j.date.slice(0,4) : String(new Date().getFullYear());
   const H = s => p('h', `<b><u>${s}</u></b>`, true);
-  p('re', `<span>Re: ${esc(j.subject)}</span><span>${year}</span>`);
+  p('re', `<span>Re: ${esc(j.subject)}</span>`);
   if (String(j.num || '').trim()) p('p', 'Proposal ' + esc(j.num.trim()));
   if (String(j.addr || '').trim()) p('p', esc(j.addr));
   p('p', `Dear ${val(j.customer, 'Customer')},`);
-  const floors = val(a.floorsText, 'FLOORS'), dd = val(j.dwgDate, 'DATE'), by = val(j.dwgBy, 'ARCHITECT OR ENGINEER');
+  const floors = val(a.floorsText, 'FLOORS'), dd = val(dateLong(j.dwgDate), 'DATE'), by = val(j.dwgBy, 'ARCHITECT OR ENGINEER');
   const lead = 'As per your request we are pleased to provide you with a price quote for the above captioned project. ';
   p('p', a.dwg === 'us'
     ? `${lead}Our proposal is based on preparing Fire Sprinkler Submittal drawings, Hydraulic Calculations according to N.F.P.A. ${T().std}, and to install an automatic fire sprinkler wet system on the ${floors} based on the drawings dated ${dd} developed by ${by}.`
@@ -650,7 +649,7 @@ function blocks(){
     const dry = adds.filter(i => i.dry);
     if (dry.length) {
       p('li', 'Dry Sprinkler Heads are required by code beneath outdoor decks and covered entrances.');
-      p('ind', `The type of Dry Sprinkler Heads installed are based on the customer's preference. Each Dry Head will be billed above the proposal price as follows: ${dry.map(i => `${esc(i.name)}: <b>${pr(i)}</b> each`).join(', ')}.`);
+      p('ind', `The type of dry sprinkler heads installed is based on the customer's preference. Each dry head will be billed above the proposal price as follows: ${dry.map(i => `${esc(i.name)}: <b>${pr(i)}</b> each`).join(', ')}.`);
     }
   }
   const outs = list.filter(i => st(i) === 'out');
