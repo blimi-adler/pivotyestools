@@ -66,6 +66,7 @@ button:disabled{opacity:.5;cursor:default}
 @media(max-width:700px){.cols{grid-template-columns:minmax(0,1fr)}.add{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.add input{grid-column:1/-1}.add button{grid-column:1/-1}.flip{grid-template-columns:minmax(0,1fr);gap:10px}.today{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:480px){nav{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media print{nav,.timer,.ctl,button,.toast,.add,.row,.note{display:none!important}body,.page{background:#fff!important;color:#1d1a18!important}.step{display:block!important}}
 </style>
 </head>
 <body>
@@ -158,7 +159,7 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const toast=m=>{const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),1800)};
 const todayKey=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
-const aff=f=>{let t=f.trim().replace(/[.!]+$/,'');if(!t)return '';if(/^i am grateful/i.test(t))return t+'.';if(!/^(I\b|I'm|I've)/.test(t))t=t.charAt(0).toLowerCase()+t.slice(1);return 'I am grateful that '+t+'.'};
+const aff=f=>{let t=f.trim().replace(/[.!]+$/,'');if(!t)return '';if(/^i am grateful/i.test(t))return /[.]$/.test(t)?t:t+'.';if(/^(I\b|I'm|I've)/.test(t))return t+'.';const lead=t.match(/^([A-Z][A-Za-z0-9&'.-]*)/);const keep=lead && !/^(The|A|An|My|Our|We|This|That)$/.test(lead[1]);if(!keep)t=t.charAt(0).toLowerCase()+t.slice(1);return 'I am grateful that '+t+'.';};
 const flipped=()=>S.items.filter(i=>i.flip&&i.flip.trim());
 
 /* Step 1 */

@@ -596,6 +596,7 @@
       <textarea id="postCopy" style="min-height:160px;font-size:13px;line-height:1.6"></textarea>
       <button class="add-link" style="margin-top:6px" onclick="copyPost()">&#10003; Copy to clipboard</button>
       <span id="copiedConfirm" style="font-size:13px;color:var(--green);margin-left:10px;display:none">Copied!</span>
+      <p id="postPlan" class="hint" hidden></p>
     </div>
   </div>
 
@@ -836,10 +837,10 @@
 </div><!-- /main -->
 <div id="hirePrint"></div>
 
-<script src="structure-company.js?v=2026-12-03.5"></script>
+<script src="structure-company.js?v=2026-12-03.6"></script>
 <script>
 (function () {
-  var need = "2026-12-03.5";
+  var need = "2026-12-03.6";
   var lib = window.StructureCompany;
   function older(have, want) {
     var a = String(have || "").split(/[.-]/).map(function (n) { return parseInt(n, 10) || 0; });
@@ -890,7 +891,7 @@ var FILTER_QS = [
 
 var INT_SECTIONS = [
   { id:'exp', label:'Experience & background', icon:'◈', questions:[
-    'Tell us about your previous work experience.',
+    'Tell me about your previous work experience.',
     'What responsibilities did you handle in your last role?',
     'What skills do you bring that would help you succeed here?'
   ]},
@@ -900,7 +901,7 @@ var INT_SECTIONS = [
     'What do you do when something is unclear?'
   ]},
   { id:'prob', label:'Problem solving', icon:'⚡', questions:[
-    'Tell us about a situation where you had to fix a problem at work.',
+    'Tell me about a situation where you had to fix a problem at work.',
     'What steps did you take?'
   ]},
   { id:'comm', label:'Communication', icon:'◷', questions:[
@@ -943,7 +944,7 @@ var FIELD_PHONE = [
 
 var FIELD_SECTIONS = [
   { id:'exp', label:'Experience & background', icon:'◈', questions:[
-    'Tell us about the field work you have done.',
+    'Tell me about the field work you have done.',
     'What did you handle on your last job site?',
     'Which of those skills would you use in this role?'
   ]},
@@ -953,7 +954,7 @@ var FIELD_SECTIONS = [
     'What do you do when the instructions are unclear?'
   ]},
   { id:'prob', label:'Problem solving', icon:'⚡', questions:[
-    'Tell us about a problem you fixed on a job.',
+    'Tell me about a problem you fixed on a job.',
     'What steps did you take?'
   ]},
   { id:'comm', label:'Communication', icon:'◷', questions:[
@@ -1692,7 +1693,7 @@ function addOnboardItem() {
   if (inputs.length) inputs[inputs.length - 1].focus();
   scheduleSave();
 }
-function generatePost(type) {
+function jobAdText(type) {
   var title = document.getElementById('jobTitle').value || 'Open Position';
   var dept = document.getElementById('dept').value;
   var hours = document.getElementById('workHours').value;
@@ -1724,7 +1725,6 @@ function generatePost(type) {
       post += '\n';
     }
     if(values.length) post += 'We value: ' + values.join(', ') + '\n\n';
-    if(places.length) post += 'Posted on: ' + places.join(', ') + '\n\n';
     post += 'How to apply: ' + apply;
 
   } else {
@@ -1758,10 +1758,19 @@ function generatePost(type) {
       post += '\n';
     }
 
-    if(places.length) post += 'WHERE THIS IS POSTED\n' + places.map(function(p){ return '- ' + p; }).join('\n') + '\n\n';
     post += 'HOW TO APPLY\n' + apply;
   }
 
+  return post;
+}
+function generatePost(type) {
+  var post = jobAdText(type);
+  var places = postPlaces();
+  var plan = document.getElementById('postPlan');
+  if (plan) {
+    plan.hidden = !places.length;
+    plan.textContent = places.length ? 'Posting plan, not part of the ad: ' + places.join(', ') : '';
+  }
   document.getElementById('generatedPost').style.display = 'block';
   document.getElementById('postCopy').value = post;
 }
@@ -1778,93 +1787,10 @@ function copyPost() {
 /* ===== EXPORT JOB DESCRIPTION ===== */
 function exportJobDescription() {
   var title = document.getElementById('jobTitle').value || 'Job Description';
-  var dept = document.getElementById('dept').value;
-  var reportsTo = document.getElementById('reportsTo').value;
-  var hours = document.getElementById('workHours').value;
-  var salary = document.getElementById('salaryRange').value;
-  var empType = document.getElementById('empType').value;
-  var purpose = document.getElementById('rolePurpose').value;
-  var resps = getListRows('respList');
-  var musts = getListRows('mustList');
-  var nice = S.niceSkills;
-  var values = getListRows('valuesList');
-  var ideal = document.getElementById('idealEmployee').value;
-  var date = new Date().toLocaleDateString('en-US', {month:'long', day:'numeric', year:'numeric'});
-
-  var html = '<!DOCTYPE html><html><head><meta charset="UTF-8">';
-  html += '<title>'+esc(title)+'</title>';
-  html += '<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">';
-  html += '<style>';
-  html += '*{box-sizing:border-box;margin:0;padding:0}';
-  html += 'body{background:#fff;color:#292D30;font-family:"DM Sans",sans-serif;font-size:14px;line-height:1.5;padding:40px 48px;max-width:720px;margin:0 auto}';
-  html += '.logo{display:block;height:26px;width:auto;min-width:80px;margin-bottom:28px}';
-  html += 'h1{font-size:30px;font-weight:500;letter-spacing:-0.025em;line-height:1.1;color:#292D30;margin-bottom:8px}';
-  html += 'h1 em{font-style:normal;color:inherit}';
-  html += '.meta{font-size:13px;color:#6B6560;margin-bottom:24px;display:flex;flex-wrap:wrap;gap:12px}';
-  html += '.meta span{display:inline-flex;align-items:center;gap:4px}';
-  html += '.section{margin-bottom:22px}';
-  html += '.section-label{font-size:15px;font-weight:600;color:#292D30;margin-bottom:8px;padding-bottom:6px;border-bottom:1px solid #E4E4E4}';
-  html += '.section p{font-size:14px;color:#292D30;line-height:1.5}';
-  html += 'ul{list-style:none;padding:0}';
-  html += 'li{font-size:14px;color:#292D30;padding:4px 0;border-bottom:1px solid #E4E4E4;display:flex;gap:8px}';
-  html += 'li:last-child{border-bottom:none}';
-  html += 'li::before{content:"·";color:#6B6560;flex-shrink:0}';
-  html += '.pill{display:inline-block;padding:3px 12px;border-radius:999px;font-size:13px;font-weight:500;margin-right:4px;margin-bottom:4px}';
-  html += '.pill-must{background:#F4F4F4;border:1px solid #E4E4E4;color:#292D30}';
-  html += '.pill-nice{background:#fff;border:1px solid #E4E4E4;color:#292D30}';
-  html += '.pill-value{background:#FFFFFF;border:1px solid #E4E4E4;color:#6B6560}';
-  html += '.two-col{display:grid;grid-template-columns:1fr 1fr;gap:16px}';
-  html += '.footer{margin-top:32px;padding-top:14px;border-top:1px solid #E4E4E4;font-size:12px;color:#6B6560;display:flex;justify-content:space-between}';
-  html += '@media print{body{padding:14mm 16mm}@page{margin:0;size:A4}}';
-  html += '</style></head><body>';
-
-  html += window.StructureCompany ? StructureCompany.letterheadHtml() : '';
-  html += '<h1><em>'+esc(title)+'</em></h1>';
-  html += '<div class="meta">';
-  if(dept) html += '<span>'+esc(dept)+'</span>';
-  if(empType) html += '<span>'+esc(empType)+'</span>';
-  if(hours) html += '<span>'+esc(hours)+'</span>';
-  if(salary) html += '<span>'+esc(salary)+'</span>';
-  if(reportsTo) html += '<span>Reports to: '+esc(reportsTo)+'</span>';
-  html += '</div>';
-
-  if(purpose) {
-    html += '<div class="section"><div class="section-label">About the role</div><p>'+esc(purpose)+'</p></div>';
-  }
-
-  if(resps.length) {
-    html += '<div class="section"><div class="section-label">Responsibilities</div><ul>';
-    resps.forEach(function(r){ html += '<li>'+esc(r)+'</li>'; });
-    html += '</ul></div>';
-  }
-
-  var hasSkills = musts.length || nice.length;
-  if(hasSkills) {
-    html += '<div class="section"><div class="section-label">What you need</div>';
-    if(musts.length) {
-      html += '<div style="margin-bottom:10px"><div style="font-size:13px;font-weight:500;color:#6B6560;margin-bottom:6px">Must-have</div>';
-      musts.forEach(function(m){ html += '<span class="pill pill-must">'+esc(m)+'</span>'; });
-      html += '</div>';
-    }
-    if(nice.length) {
-      html += '<div><div style="font-size:13px;font-weight:500;color:#6B6560;margin-bottom:6px">Nice to have</div>';
-      nice.forEach(function(n){ html += '<span class="pill pill-nice">'+esc(n)+'</span>'; });
-      html += '</div>';
-    }
-    html += '</div>';
-  }
-
-  if(values.length) {
-    html += '<div class="section"><div class="section-label">Our values</div><div style="margin-top:2px">';
-    values.forEach(function(v){ html += '<span class="pill pill-value">'+esc(v)+'</span>'; });
-    html += '</div></div>';
-  }
-
-  if(ideal) {
-    html += '<div class="section"><div class="section-label">Who thrives here</div><p>'+esc(ideal)+'</p></div>';
-  }
-
-  html += '<div class="footer"><span>'+esc(title)+'</span><span>'+date+'</span></div>';
+  var ad = jobAdText('full');
+  var html = '<!DOCTYPE html><html><head><meta charset="UTF-8"><title>'+esc(title)+'</title>';
+  html += '<style>body{background:#fff;color:#292D30;font-family:Arial,sans-serif;font-size:14px;line-height:1.5;padding:40px 48px;max-width:720px;margin:0 auto;white-space:pre-wrap}</style></head><body>';
+  html += esc(ad);
   html += '</body></html>';
 
   var blob = new Blob([html], {type:'text/html'});

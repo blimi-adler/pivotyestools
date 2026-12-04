@@ -23454,10 +23454,10 @@ var __async = (__this, __arguments, generator) => {
     <div id="payFrequency" style="display:none" class="field">
       <label>Pay frequency</label>
       <select id="payFreq">
-        <option value="">Not set</option>
+        <option value="" selected>Not set</option>
         <option>Weekly</option>
         <option>Biweekly</option>
-        <option selected>Semi-monthly</option>
+        <option>Semi-monthly</option>
         <option>Monthly</option>
       </select>
     </div>
@@ -23580,12 +23580,12 @@ var __async = (__this, __arguments, generator) => {
   <div class="toggle-section">
     <div class="toggle-header" onclick="toggleSection('noncompeteBody', this)">
       <div style="display:flex;align-items:center;gap:10px">
-        <input type="checkbox" id="inc-noncompete" checked onclick="event.stopPropagation()" style="width:14px;height:14px;accent-color:var(--accent);cursor:pointer">
+        <input type="checkbox" id="inc-noncompete" onclick="event.stopPropagation()" style="width:14px;height:14px;accent-color:var(--accent);cursor:pointer">
         <h4>Non-compete &amp; confidentiality</h4>
       </div>
       <span class="toggle-indicator">+</span>
     </div>
-    <div class="toggle-body open" id="noncompeteBody">
+    <div class="toggle-body" id="noncompeteBody">
       <div class="fg2" style="margin-bottom:12px">
         <div class="field">
           <label>Non-compete duration</label>
@@ -23653,13 +23653,8 @@ var __async = (__this, __arguments, generator) => {
           </select>
         </div>
         <div class="field">
-          <label>Notice during probation</label>
-          <select id="probNoticeSelect" onchange="updateProbClause()">
-            <option value="2">2 days notice</option>
-            <option value="5">5 days notice</option>
-            <option value="7" selected>7 days notice</option>
-            <option value="14">14 days notice</option>
-          </select>
+          <label>What this period is</label>
+          <p class="hint">An introductory review. It does not change at-will employment and it does not add a notice period.</p>
         </div>
       </div>
       <div class="field">
@@ -23736,6 +23731,10 @@ var __async = (__this, __arguments, generator) => {
     <div class="card-title">Letter summary</div>
     <div id="summaryContent" style="font-size:15px;color:var(--text2);line-height:1.6"></div>
   </div>
+  <div class="card" id="letterPreviewCard">
+    <div class="card-title">Letter preview</div>
+    <div id="letterPreview" style="background:#fff;color:#292D30;border:1px solid var(--border);border-radius:12px;padding:18px 20px;font-size:14px;line-height:1.5;white-space:pre-wrap"></div>
+  </div>
 
   <div class="card">
     <div class="card-title">Opening message (optional)</div>
@@ -23789,17 +23788,18 @@ var __async = (__this, __arguments, generator) => {
   <div class="btn-row">
     <button class="btn-secondary" onclick="goTo(4)">&larr; Back</button>
     <div class="sp"></div>
-    <button class="btn-primary" onclick="printPlan()">Print or save as PDF</button>
+    <button class="btn-secondary" onclick="printPlan(true)">Print employee plan</button>
+    <button class="btn-primary" onclick="printPlan(false)">Print manager plan</button>
   </div>
 </div>
 </div><!-- /main -->
 <style id="planPageCss"></style>
 <div id="printMount"></div>
 
-<script src="structure-company.js?v=2026-12-03.5"></script>
+<script src="structure-company.js?v=2026-12-03.6"></script>
 <script>
 (function () {
-  var need = "2026-12-03.5";
+  var need = "2026-12-03.6";
   var lib = window.StructureCompany;
   function older(have, want) {
     var a = String(have || "").split(/[.-]/).map(function (n) { return parseInt(n, 10) || 0; });
@@ -24087,11 +24087,32 @@ function headerLogo(src) {
     img.src = src;
   });
 }
-function printPlan() {
+function currentCompanyName() {
+  var field = document.getElementById('companyName');
+  if (field && field.value.trim()) return field.value.trim();
+  var bar = document.querySelector('.sc-company input');
+  if (bar && bar.value.trim()) return bar.value.trim();
+  return '';
+}
+function planCompany() {
+  var typed = currentCompanyName();
+  var brand = window.StructureCompany && StructureCompany.branding ? StructureCompany.branding() : {};
+  var stored = String(brand.legalName || brand.name || '').trim();
+  if (typed) return { name: typed, logo: stored && stored.toLowerCase() === typed.toLowerCase() ? (brand.logo || '') : '' };
+  return { name: stored || 'the company', logo: brand.logo || '' };
+}
+function fmtPlanDate(iso) {
+  if (!iso) return '';
+  var d = new Date(iso + 'T00:00:00');
+  if (isNaN(d.getTime())) return iso;
+  return d.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+}
+function printPlan(forEmployee) {
   renderPlan();
   var who = planPerson();
-  var brand = window.StructureCompany ? StructureCompany.branding() : {};
-  var company = brand.legalName || brand.name || 'the company';
+  var named = planCompany();
+  var company = named.name;
+  var brand = { logo: named.logo };
   headerLogo(brand.logo).then(function (tiny) {
     var left = tiny ? 'url("' + tiny + '") "   ' + cssString(company) + '"' : '"' + cssString(company) + '"';
     document.getElementById('planPageCss').textContent = '@page { size: letter; margin: 0.92in 0.9in 0.85in;'
@@ -24103,14 +24124,16 @@ function printPlan() {
     var html = '';
     if (brand.logo) html += '<img class="doc-logo" src="' + brand.logo + '" alt="">';
     html += '<h1>30 / 60 / 90 day plan</h1>';
-    html += '<p>' + esc([who.name, who.role, who.manager ? 'Supervisor: ' + who.manager : '', who.startDate ? 'Start: ' + who.startDate : ''].filter(Boolean).join(' · ')) + '</p>';
-    html += '<p>This is a management template, not legal advice. Completing it does not change at-will employment and does not delay leave the law requires.</p>';
+    html += '<p>' + esc([who.name, who.role, who.manager ? 'Supervisor: ' + who.manager : '', who.startDate ? 'Start: ' + fmtPlanDate(who.startDate) : ''].filter(Boolean).join(' · ')) + '</p>';
+    html += '<p>' + (forEmployee
+      ? 'This plan is for your first 90 days. Completing it does not change at-will employment.'
+      : 'Manager copy. This is a management plan, not legal advice. Completing it does not change at-will employment.') + '</p>';
     function list(title, items) {
       html += '<h2>' + esc(title) + '</h2><ul>';
       items.forEach(function (item) { if (item.text && item.text.trim()) html += '<li>' + (item.done ? 'Done. ' : '') + esc(item.text) + '</li>'; });
       html += '</ul>';
     }
-    list('1. Before the start date', plan90.before);
+    if (!forEmployee) list('1. Before the start date', plan90.before);
     var stageNo = 2;
     ['d30','d60','d90'].forEach(function (key) {
       var stage = plan90.stages[key];
@@ -24124,14 +24147,19 @@ function printPlan() {
       });
       html += '</tbody></table>';
     });
-    html += '<h2>5. Check-in questions</h2><p><strong>For the employee</strong></p><ul>';
+    html += '<h2>Check-in questions</h2><ul>';
     CHECK_EMP.forEach(function (item) { html += '<li>' + esc(item) + '</li>'; });
-    html += '</ul><p><strong>For the supervisor</strong></p><ul>';
-    CHECK_SUP.forEach(function (item) { html += '<li>' + esc(item) + '</li>'; });
     html += '</ul>';
-    var labels = { pass: 'Pass', extend: 'Extend', part: 'Part ways' };
-    html += '<h2>6. Decision at 90 days</h2><p>' + esc(labels[plan90.decision] || 'Not chosen') + (plan90.extendDate ? '. Next review: ' + esc(plan90.extendDate) : '') + '</p>';
-    if (plan90.decisionNote) html += '<p>' + esc(plan90.decisionNote) + '</p>';
+    if (!forEmployee) {
+      html += '<p><strong>For the supervisor</strong></p><ul>';
+      CHECK_SUP.forEach(function (item) { html += '<li>' + esc(item) + '</li>'; });
+      html += '</ul>';
+      var labels = { pass: 'Pass', extend: 'Extend', part: 'Part ways' };
+      if (plan90.decision) {
+        html += '<h2>Decision at 90 days</h2><p>' + esc(labels[plan90.decision]) + (plan90.extendDate ? '. Next review: ' + esc(fmtPlanDate(plan90.extendDate)) : '') + '</p>';
+        if (plan90.decisionNote) html += '<p>' + esc(plan90.decisionNote) + '</p>';
+      }
+    }
     document.getElementById('printMount').innerHTML = html;
     var prev = document.title;
     document.title = '30 / 60 / 90 · ' + (who.name || who.role || 'Role');
@@ -24226,8 +24254,31 @@ function buildSummary() {
   if(pay) html += '<div style="font-size:12px">Compensation: $'+parseFloat(pay).toLocaleString()+' '+(payType==='salary'?'/ year':'/ hour')+'</div>';
   if(!html) html = '<span style="color:var(--text3);font-style:italic">Fill in the previous steps to see a summary here.</span>';
   document.getElementById('summaryContent').innerHTML = html;
+  var preview = document.getElementById('letterPreview');
+  if (preview) preview.textContent = letterPreviewText();
 
   hideAllStatus();
+}
+function letterPreviewText() {
+  var data = collectData();
+  var name = [data.empFirst, data.empLast].filter(Boolean).join(' ');
+  var lines = [];
+  if (data.offerDate) lines.push(new Date(data.offerDate + 'T00:00:00').toLocaleDateString('en-US', {month:'long', day:'numeric', year:'numeric'}));
+  if (name) lines.push(name);
+  lines.push('Dear ' + (data.empFirst || name || '') + ',');
+  lines.push(data.openingMessage || ('We are pleased to offer you the position of ' + (data.jobTitle || 'the role') + (data.companyName ? ' at ' + data.companyName : '') + '.'));
+  lines.push('Position details');
+  [['Position', data.jobTitle], ['Department', data.dept], ['Reports to', data.reportsTo], ['Work schedule', data.workHours], ['Start date', data.startDate]].forEach(function (pair) {
+    if (pair[1]) lines.push(pair[0] + ': ' + pair[1]);
+  });
+  if (data.roleDesc) lines.push('Role summary\n' + data.roleDesc);
+  if (data.responsibilities && data.responsibilities.length) lines.push('Key responsibilities\n' + data.responsibilities.map(function (line) { return '- ' + line; }).join('\n'));
+  if (data.payAmount) lines.push((data.payType === 'hourly' ? 'Hourly rate' : 'Annual salary') + ': $' + data.payAmount);
+  if (data.payFreq) lines.push('Pay frequency: ' + data.payFreq);
+  if (chk('inc-prob') && data.probDetails) lines.push('Introductory period\n' + data.probDetails);
+  if (chk('inc-atwill') && data.atwillClause) lines.push('At-will employment\n' + data.atwillClause);
+  if (chk('inc-noncompete') && data.noncompeteDetails) lines.push('Non-compete and confidentiality\n' + data.noncompeteDetails);
+  return lines.filter(Boolean).join('\n\n');
 }
 
 function v(id) { var el=document.getElementById(id); return el?el.value.trim():''; }
@@ -24338,7 +24389,7 @@ function updateNonCompeteClause() {
   if(!durSel) return;
 
   if(durSel.value === 'none') {
-    document.getElementById('noncompeteDetails').value = 'This offer does not include a non-compete restriction. However, the Employee agrees to maintain the confidentiality of all proprietary and sensitive company information.';
+    document.getElementById('noncompeteDetails').value = 'This offer does not include a non-compete. You agree to keep the company\'s proprietary and sensitive information confidential.';
     return;
   }
 
@@ -24352,19 +24403,19 @@ function updateNonCompeteClause() {
   }[geoSel.value] || 'within the applicable area';
 
   var solText = {
-    both: 'the Employee agrees not to solicit, contact, or engage the company\'s clients, customers, or employees for competitive purposes',
-    clients: 'the Employee agrees not to solicit or engage the company\'s clients or customers for competitive purposes',
-    employees: 'the Employee agrees not to solicit or recruit the company\'s employees',
+    both: 'you agree not to solicit, contact, or engage the company\'s clients, customers, or employees for competitive purposes',
+    clients: 'you agree not to solicit or engage the company\'s clients or customers for competitive purposes',
+    employees: 'you agree not to solicit or recruit the company\'s employees',
     none: ''
   }[solSel.value] || '';
 
   var confText = {
-    standard: 'The Employee agrees to keep confidential all proprietary information, trade secrets, and business data of the company, both during and after the term of employment.',
-    during: 'The Employee agrees to keep confidential all proprietary information and trade secrets of the company during the term of employment.',
+    standard: 'You agree to keep the company\'s proprietary information, trade secrets, and business data confidential, both during and after your employment.',
+    during: 'You agree to keep the company\'s proprietary information and trade secrets confidential during your employment.',
     none: ''
   }[confSel.value] || '';
 
-  var clause = 'For a period of '+dur+' following termination of employment, the Employee agrees not to engage in any business activity that directly competes with the company '+geo+'.';
+  var clause = 'For '+dur+' after your employment ends, you agree not to engage in any business activity that directly competes with the company '+geo+'.';
   if(solText) clause += ' During the same period, '+solText+'.';
   if(confText) clause += ' '+confText;
 
@@ -24373,20 +24424,17 @@ function updateNonCompeteClause() {
 
 function updateProbClause() {
   var lenSel = document.getElementById('probLengthSelect');
-  var notSel = document.getElementById('probNoticeSelect');
   var revSel = document.getElementById('probReview');
   if(!lenSel) return;
 
   var len = lenSel.value + ' days';
-  var notice = notSel.value + ' days';
-
   var reviewText = {
-    formal: 'At the end of the probationary period, a formal performance review will be conducted to assess fit and performance.',
-    informal: 'At the end of the probationary period, an informal check-in will be held to discuss progress.',
+    formal: 'At the end of this period, we will hold a formal review of how the work is going.',
+    informal: 'At the end of this period, we will hold an informal check-in about how the work is going.',
     none: ''
-  }[revSel.value] || '';
+  }[revSel ? revSel.value : 'none'] || '';
 
-  var clause = 'The first '+len+' of employment constitute a probationary period during which either party may terminate this agreement with '+notice+' written notice. '+reviewText+' Continued employment following this period is subject to satisfactory performance.';
+  var clause = 'The first '+len+' are an introductory review period. It does not change at-will employment, and it does not require notice to end employment. '+reviewText;
   document.getElementById('probDetails').value = clause.trim();
 }
 
@@ -24399,7 +24447,7 @@ function updateAtWillClause() {
     clause = 'Employment with the company is at-will, meaning either party may terminate the employment relationship at any time, for any reason or no reason, with or without notice.';
   } else {
     var n = notSel.value + ' week' + (notSel.value === '1' ? '' : 's');
-    clause = 'Employment with the company is at-will, meaning either party may terminate the employment relationship at any time, for any reason, with or without cause. In the event of voluntary resignation, the Employee is requested to provide '+n+' written notice to allow for an orderly transition.';
+    clause = 'Employment with the company is at-will. Either you or the company may end the employment at any time, for any reason, with or without cause. If you resign, we ask for '+n+' written notice so the handoff can be orderly. That request does not change at-will employment.';
   }
   document.getElementById('atwillClause').value = clause;
 }
@@ -24506,7 +24554,7 @@ async function buildDocx(data) {
   } = lib;
 
   var empFullName = (data.empFirst+' '+data.empLast).trim();
-  var offerDateFmt = fmtDate(data.offerDate) || new Date().toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'});
+  var offerDateFmt = fmtDate(data.offerDate);
   var startDateFmt = fmtDate(data.startDate);
   var expiryFmt = fmtDate(data.offerExpiry);
 
@@ -24626,11 +24674,12 @@ async function buildDocx(data) {
     children: [new TextRun('')]
   }));
 
-  // --- DATE ---
-  children.push(new Paragraph({
-    spacing: { before: 0, after: 80 },
-    children: [new TextRun({ text: offerDateFmt, size: 22, color: LGRAY, font: 'Arial' })]
-  }));
+  if (offerDateFmt) {
+    children.push(new Paragraph({
+      spacing: { before: 0, after: 80 },
+      children: [new TextRun({ text: offerDateFmt, size: 22, color: LGRAY, font: 'Arial' })]
+    }));
+  }
 
   // --- ADDRESSEE ---
   children.push(new Paragraph({
@@ -24667,7 +24716,7 @@ async function buildDocx(data) {
 
   // --- OPENING ---
   var openingText = data.openingMessage ||
-    'We are pleased to offer you the position of '+data.jobTitle+(data.companyName?' at '+data.companyName:'')+'. Following your interviews, we believe your skills and experience make you a strong fit for our team, and we look forward to working with you.';
+    'We are pleased to offer you the position of '+data.jobTitle+(data.companyName?' at '+data.companyName:'')+'.';
   children.push(new Paragraph({
     spacing: { before: 0, after: 240 },
     children: [new TextRun({ text: openingText, size: 22, color: DARK, font: 'Arial' })]
@@ -24691,6 +24740,10 @@ async function buildDocx(data) {
 
   if(data.roleDesc) {
     children.push(spacer(120));
+    children.push(new Paragraph({
+      spacing: { before: 120, after: 60 },
+      children: [new TextRun({ text: 'Role summary', bold: true, size: 22, color: DARK, font: 'Arial' })]
+    }));
     children.push(new Paragraph({
       spacing: { before: 0, after: 120 },
       children: [new TextRun({ text: data.roleDesc, size: 22, color: GRAY, font: 'Arial', italics: true })]
@@ -24965,8 +25018,16 @@ function restoreOffer(saved) {
 }
 
 function withLetterhead(data) {
+  var typed = typeof currentCompanyName === 'function' ? currentCompanyName() : '';
+  if (typed) data.companyName = typed;
   var brand = window.StructureCompany && StructureCompany.branding ? StructureCompany.branding() : null;
   if (!brand) return data;
+  var stored = String(brand.legalName || brand.name || '').trim();
+  var same = !typed || !stored || typed.toLowerCase() === stored.toLowerCase();
+  if (!same) {
+    data.legalName = typed;
+    return data;
+  }
   data.legalName = brand.legalName || data.companyName || brand.name || '';
   if (!data.companyName) data.companyName = brand.legalName || brand.name || '';
   if (!data.companyAddress && brand.address) data.companyAddress = brand.address;
