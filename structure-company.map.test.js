@@ -46,7 +46,7 @@ var round = sc.parse(JSON.stringify(parsed.company));
 assert.strictEqual(round.company.map.items.filter(function (item) { return item.id === 'act_sched'; })[0].name, 'Weekly schedule');
 
 assert.strictEqual(typeof sc.download, 'function');
-assert.strictEqual(sc.LIB, '2026-12-04.1');
+assert.strictEqual(sc.LIB, '2026-12-04.2');
 var withExtra = sc.parse({ app: 'structure-company', company: { name: 'Sample Company' }, roster: [], activities: [], seats: [], map: { version: 1, items: [{ id: 'fn1', name: 'Operations', level: 1, order: 0, status: 'active' }, { id: 'act1', name: 'Scheduling', level: 2, parentId: 'fn1', type: 'process', frequency: 'daily', order: 0, status: 'active', notes: 'Keep the board', assignments: [{ personId: 'p1', role: 'owner', pct: 50 }] }, { id: 'step1', name: 'Text the customer on the way', level: 3, parentId: 'act1', order: 0, status: 'active' }], settings: { editMode: 'both' } }, customFlag: { keep: true } });
 assert.strictEqual(withExtra.company.customFlag.keep, true);
 assert.strictEqual(withExtra.company.map.settings.editMode, 'both');

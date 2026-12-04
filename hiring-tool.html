@@ -837,10 +837,10 @@
 </div><!-- /main -->
 <div id="hirePrint"></div>
 
-<script src="structure-company.js?v=2026-12-04.1"></script>
+<script src="structure-company.js?v=2026-12-04.2"></script>
 <script>
 (function () {
-  var need = "2026-12-04.1";
+  var need = "2026-12-04.2";
   var lib = window.StructureCompany;
   function older(have, want) {
     var a = String(have || "").split(/[.-]/).map(function (n) { return parseInt(n, 10) || 0; });
@@ -1417,8 +1417,8 @@ function updateProgress(n) {
   document.getElementById('progressFill').style.width = (n/4*100)+'%';
 }
 
-function restart() {
-  saveCandidateData();
+function restart(skipSave) {
+  if (!skipSave) saveCandidateData();
   S = {candidates:[],activeCandidateIdx:0,niceSkills:[],customFilterQs:[],current:-1,_forward:null,_decision:null,_intScores:{},workSetting:'office',quickScore:false,phoneEdited:false,interviewEdited:false,onboardEdited:false,phoneQuestions:null,interviewSections:null,onboardItems:null,onboardChecked:{}};
   document.querySelectorAll('input[type=text],input[type=number],textarea').forEach(function(i){
     if (i.closest && i.closest('.sc-sticky')) return;
@@ -2644,6 +2644,7 @@ if (window.StructureCompany) {
         return { id: seat.id, label: (seat.title || 'Open seat') + (count ? ', ' + count + (count === 1 ? ' activity' : ' activities') : '') };
       });
     },
+    onNew: function () { restart(true); },
     onUse: fillOpenSeat,
     onFile: function (company) {
       var saved = company.tools && company.tools.rightHire;
