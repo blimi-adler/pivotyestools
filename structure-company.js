@@ -1,6 +1,6 @@
 /* Shared company file for the structure tools.
    Twin file: this copy must stay identical in structure-internal-tools and pivotyestools.
-   Library version: 2026-12-03.6
+   Library version: 2026-12-04.1
    A browser opens and saves a JSON file. Nothing is uploaded.
    The owner pack and the team assessment are read here.
    Pay, private notes, and keep/coach/reassign/replace never enter the roster. */
@@ -11,7 +11,7 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   var APP = 'structure-company';
   var VERSION = 1;
-  var LIB = '2026-12-03.6';
+  var LIB = '2026-12-04.1';
   var COMPANY_KEY = 'structure.company.v1';
   var ROSTER_KEYS = ['id', 'name', 'role', 'department', 'place', 'manager', 'startDate'];
 
@@ -817,15 +817,16 @@
 
   function letterheadHtml(input) {
     var company = companyRecord(input);
-    var name = text(company.legalName) || text(company.name) || 'Company';
+    var name = text(company.legalName) || text(company.name);
     var bits = [company.address, company.phone, company.email, company.website].map(text).filter(Boolean);
     var logo = text(company.logo);
     var img = logo.indexOf('data:image/') === 0
       ? '<img src="' + logo + '" alt="" style="display:block;max-height:56px;max-width:200px;width:auto;margin:0 0 8px">'
       : '';
+    if (!name && !img && !bits.length) return '';
     return '<div class="sc-letterhead" style="margin:0 0 22px;padding:0 0 12px;border-bottom:2px solid #292D30">'
       + img
-      + '<div style="font-size:18px;font-weight:600;letter-spacing:-0.02em;color:#292D30">' + escapeHtml(name) + '</div>'
+      + (name ? '<div style="font-size:18px;font-weight:600;letter-spacing:-0.02em;color:#292D30">' + escapeHtml(name) + '</div>' : '')
       + (bits.length ? '<div style="margin-top:4px;font-size:12px;color:#6B6560">' + escapeHtml(bits.join(' · ')) + '</div>' : '')
       + '</div>';
   }
@@ -1095,6 +1096,7 @@
       nameInput.value = '';
       paintBrand();
       setMessage('Started a new company.');
+      renderPick();
       if (typeof options.onNew === 'function') options.onNew(state);
     });
 
