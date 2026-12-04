@@ -39,7 +39,7 @@
   @media (max-width: 640px) { .grid { grid-template-columns: 1fr; } main { padding: 24px 16px 64px; } }
   @media print {
     html, body { background: #fff !important; }
-    .sc-bar, .sc-sub, .sc-brand, header, .lede, h1, .hint, .btn, #answer, main > .card:not(:last-of-type), .card > h2 { display: none !important; }
+    .sc-bar, .sc-sub, .sc-brand, header, .lede, h1, .hint, .btn, .eyebrow, #answer, main > .card:not(:last-of-type), .card > h2 { display: none !important; }
     #employeeCopy, #ownerCopy { display: none !important; }
     body.print-employee #employeeCopy, body.print-owner #ownerCopy { display: block !important; background: #fff; color: #292D30; border: 0; }
   }
@@ -108,10 +108,10 @@
     <div id="ownerCopy"></div>
   </div>
 </main>
-<script src="structure-company.js?v=2026-12-03.6"></script>
+<script src="structure-company.js?v=2026-12-04.1"></script>
 <script>
 (function () {
-  var need = "2026-12-03.6";
+  var need = "2026-12-04.1";
   var lib = window.StructureCompany;
   function older(have, want) {
     var a = String(have || "").split(/[.-]/).map(function (n) { return parseInt(n, 10) || 0; });

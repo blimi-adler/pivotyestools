@@ -837,10 +837,10 @@
 </div><!-- /main -->
 <div id="hirePrint"></div>
 
-<script src="structure-company.js?v=2026-12-03.6"></script>
+<script src="structure-company.js?v=2026-12-04.1"></script>
 <script>
 (function () {
-  var need = "2026-12-03.6";
+  var need = "2026-12-04.1";
   var lib = window.StructureCompany;
   function older(have, want) {
     var a = String(have || "").split(/[.-]/).map(function (n) { return parseInt(n, 10) || 0; });
@@ -1776,6 +1776,11 @@ function generatePost(type) {
 }
 
 function copyPost() {
+  if (!companyDisplayName()) {
+    var flag = document.getElementById('companyNameFlag');
+    if (flag) flag.style.display = 'block';
+    return;
+  }
   var ta = document.getElementById('postCopy');
   ta.select();
   document.execCommand('copy');
@@ -1786,6 +1791,11 @@ function copyPost() {
 
 /* ===== EXPORT JOB DESCRIPTION ===== */
 function exportJobDescription() {
+  if (!companyDisplayName()) {
+    var flag = document.getElementById('companyNameFlag');
+    if (flag) flag.style.display = 'block';
+    return;
+  }
   var title = document.getElementById('jobTitle').value || 'Job Description';
   var ad = jobAdText('full');
   var html = '<!DOCTYPE html><html><head><meta charset="UTF-8"><title>'+esc(title)+'</title>';
