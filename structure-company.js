@@ -1,6 +1,6 @@
 /* Shared company file for the structure tools.
    Twin file: this copy must stay identical in structure-internal-tools and pivotyestools.
-   Library version: 2026-12-04.2
+   Library version: 2026-12-04.3
    A browser opens and saves a JSON file. Nothing is uploaded.
    The owner pack and the team assessment are read here.
    Pay, private notes, and keep/coach/reassign/replace never enter the roster. */
@@ -11,17 +11,7 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   var APP = 'structure-company';
   var VERSION = 1;
-  var LIB = '2026-12-04.2';
-  var TOOL_KEYS = [
-    'structure.company.v1',
-    'structure.performanceEval.v1',
-    'structure.rightHire.v1',
-    'structure.systemsReview.v1',
-    'structure.offerHandoff',
-    'pivotyes-handbook-draft-v1',
-    'structure.activityMap.v1',
-    'structure.teamAssessment.v1'
-  ];
+  var LIB = '2026-12-04.3';
   var COMPANY_KEY = 'structure.company.v1';
   var ROSTER_KEYS = ['id', 'name', 'role', 'department', 'place', 'manager', 'startDate'];
 
@@ -283,11 +273,23 @@
   }
 
   function forgetCompany() {
-    try {
-      if (typeof localStorage === 'undefined') return;
-      TOOL_KEYS.forEach(function (key) { localStorage.removeItem(key); });
-    } catch (e) {}
+    try { if (typeof localStorage !== 'undefined') localStorage.removeItem(COMPANY_KEY); } catch (e) {}
+    try { if (typeof localStorage !== 'undefined') localStorage.removeItem('structure.offerHandoff'); } catch (e) {}
     try { if (typeof sessionStorage !== 'undefined') sessionStorage.removeItem('structure.systems.bannerOff'); } catch (e) {}
+  }
+  function watchVersion() {
+    if (typeof fetch !== 'function' || typeof location === 'undefined' || location.protocol === 'file:') return;
+    var params;
+    try { params = new URLSearchParams(location.search); } catch (e) { return; }
+    fetch('version.json', { cache: 'no-store' }).then(function (res) {
+      if (!res || !res.ok) return null;
+      return res.json();
+    }).then(function (data) {
+      var remote = data && data.version;
+      if (!remote || remote === LIB || params.get('fresh') === remote) return;
+      params.set('fresh', remote);
+      location.replace(location.pathname + '?' + params.toString() + location.hash);
+    }).catch(function () {});
   }
   function rememberCompany(company) {
     try { if (typeof localStorage !== 'undefined') localStorage.setItem(COMPANY_KEY, JSON.stringify(company)); } catch (e) {}
@@ -980,7 +982,7 @@
 
     var loadedRow = document.createElement('div');
     loadedRow.className = 'sc-loaded-row';
-    loadedRow.innerHTML = '<span data-sc="loaded"></span><button type="button" class="sc-btn" data-sc="switch">Switch</button><button type="button" class="sc-btn" data-sc="new">New company</button>';
+    loadedRow.innerHTML = '<span data-sc="loaded"></span><button type="button" class="sc-btn" data-sc="switch">Switch</button><button type="button" class="sc-btn" data-sc="new">Start a new company</button>';
     var sticky = document.createElement('div');
     sticky.className = 'sc-sticky';
     sticky.appendChild(bar);
@@ -1093,25 +1095,26 @@
     });
     switchBtn.addEventListener('click', function () {
       confirmingNew = false;
-      newBtn.textContent = 'New company';
+      newBtn.textContent = 'Start a new company';
       fileInput.click();
     });
     newBtn.addEventListener('click', function () {
       if (!confirmingNew) {
         confirmingNew = true;
-        newBtn.textContent = 'Confirm clear';
-        setMessage('Clear the saved company and start fresh? This removes it from this browser.');
+        newBtn.textContent = 'Unload this company';
+        setMessage('This unloads the company on this screen and clears the form you are in. Saved reviews, assessments, candidates, and maps stay in this browser. Save the company file first if you have not already.');
         return;
       }
       confirmingNew = false;
-      newBtn.textContent = 'New company';
+      newBtn.textContent = 'Start a new company';
+      var previous = state;
       state = blank();
       forgetCompany();
       nameInput.value = '';
       paintBrand();
-      setMessage('Started a new company.');
+      setMessage('Unloaded the company. Saved reviews stay in this browser.');
       renderPick();
-      if (typeof options.onNew === 'function') options.onNew(state);
+      if (typeof options.onNew === 'function') options.onNew(state, previous);
     });
 
     openBtn.addEventListener('click', function () { fileInput.click(); });
@@ -1200,6 +1203,7 @@
     };
   }
 
+  watchVersion();
   return {
     APP: APP,
     VERSION: VERSION,

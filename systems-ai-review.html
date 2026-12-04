@@ -296,11 +296,11 @@
 <p class="footer-note no-print">Privacy: what you type stays in this browser. It is not sent to structure or to anyone else. Saved files come in only when you open them. Download a file if you want a copy. Remove the review when you are done on a shared computer.</p>
 <div id="printMount"></div>
 <input class="file-input" type="file" id="openFile" accept="application/json,.json" aria-label="Open a saved review file">
-<script src="systems-ai-review-logic.js?v=2026-12-04.2"></script>
-<script src="structure-company.js?v=2026-12-04.2"></script>
+<script src="systems-ai-review-logic.js?v=2026-12-04.3"></script>
+<script src="structure-company.js?v=2026-12-04.3"></script>
 <script>
 (function () {
-  var need = "2026-12-04.2";
+  var need = "2026-12-04.3";
   var lib = window.StructureCompany;
   function older(have, want) {
     var a = String(have || "").split(/[.-]/).map(function (n) { return parseInt(n, 10) || 0; });
@@ -402,6 +402,12 @@ function today(){
   return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0");
 }
 const showDate = v => SystemsReview.formatDate(v) || "Not set";
+function filledMeta(items){
+  return meta(items.filter(pair => {
+    var text = String(pair && pair[1] || "").replace(/<[^>]+>/g, "").trim();
+    return text && text !== "Not set";
+  }));
+}
 const showCost = v => SystemsReview.formatCost(v) || "Not set";
 function nyLabel(ms){
   return new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", year: "numeric", month: "short", day: "numeric" }).format(new Date(ms || Date.now()));
@@ -893,7 +899,7 @@ function trainees(eng){ return [...new Set([...eng.train.sessions.map(s=>s.emplo
 
 function docKickoff(eng){
   const d=eng.discover;
-  return meta([["Meeting","Systems &amp; AI Review kickoff"],["Length","60 minutes"],["Attendees",whoLine(eng)],["Ask them to bring","Logins for every tool, the list of software subscriptions, the team list"]])+
+  return meta([["Meeting","Systems &amp; AI Review kickoff"],["Length","60 minutes"],["Attendees",whoLine(eng)],["Please bring","Logins for every tool, the list of software subscriptions, the team list"]])+
   agenda([
     ["0 to 5","Welcome and goals","Why we’re reviewing systems and AI, what they get at the end: a gap list, a roadmap, and a launch plan."],
     ["5 to 20","Current software", swNames(eng).length?`Walk through each tool and how it’s really used: ${listOr(swNames(eng))}.`:"Walk through every tool they use and how it’s really used. Check dues and subscriptions."],
@@ -920,13 +926,13 @@ function docLaunch(eng){
   const items = roadmap(eng).slice(0,6);
   const owners = [...new Set(roadmap(eng).map(t=>t.buildOwner||t.owner).filter(Boolean))];
   const train = l.timeline.filter(r=>/train/i.test(r.what)).map(r=>r.date).filter(Boolean);
-  return meta([["Meeting","Team launch meeting"],["Date",esc(showDate(l.date))],["Length","60 minutes"],["Person running it",B(l.integrator)],["Attendees","Full team, "+whoLine(eng)]])+
+  return filledMeta([["Meeting","Team launch meeting"],["Date",esc(showDate(l.date))],["Length","60 minutes"],["Person running it",B(l.integrator)],["Attendees","Full team, "+whoLine(eng)]])+
   agenda([
     ["0 to 5","Welcome","Icebreaker and who we are."],
     ["5 to 15","Why and what’s changing", areas.length?`Launching today: ${listOr(areas)}.`:"What’s launching today and why."],
     ["15 to 25","Key changes and their value", items.length? items.map(t=>`${esc(t.task)} (${esc(PATHS[pathOf(t)].label)})`).join("; ") : "Each change and what it saves the team."],
     ["25 to 30","How it ties to company goals","The link for every department."],
-    ["30 to 35","Roles","Who owns what: "+(owners.map(n=>SystemsReview.named(n)).filter(Boolean).length ? esc([...new Set(owners.map(n=>SystemsReview.named(n)).filter(Boolean))].join(", ")) : "Not set")+"."],
+    ["30 to 35","Roles", owners.map(n=>SystemsReview.named(n)).filter(Boolean).length ? "Who owns what: "+esc([...new Set(owners.map(n=>SystemsReview.named(n)).filter(Boolean))].join(", "))+"." : "Who owns what."],
     ["35 to 40","Meeting rhythm","Weekly team meeting: scorecard, 90-day priorities, issues list. Name who leads, who tracks the scorecard, and who owns the issues."],
     ["40 to 45","Change and support","It will feel different. How to report an issue, response time, daily check-ins for 2 to 3 weeks."],
     ["45 to 55","Log in together","Everyone logged in and set up. Login instructions handed out."],
@@ -952,7 +958,7 @@ function docTraining(eng){
   const wrap = summary
     ? esc(summary.replace(/[.?!]$/, "")) + ". Send the recording and the follow-ups after the session."
     : "Send the recording and the follow-ups after the session.";
-  return pick + meta([["Meeting","Training session"],["Employee",B(employee)],["Date",esc(showDate(session && session.date))],["Topic",topic?esc(topic):"Not set"],["Length","60 minutes"],["Before","Agenda prepared 1 to 2 days ahead. Confirm with the employee the day before. This session is recorded."]])+
+  return pick + filledMeta([["Meeting","Training session"],["Employee",B(employee)],["Date",esc(showDate(session && session.date))],["Topic",topic?esc(topic):""],["Length","60 minutes"],["Before","Agenda prepared 1 to 2 days ahead. Confirm with the employee the day before. This session is recorded."]])+
   agenda([
     ["0 to 5","Goals", topic ? `Cover ${esc(topic)}, and what they will be able to do after.` : "What this session covers and what they will be able to do after."],
     ["5 to 25","Their process in the tool", theirTasks.length?`Walk through: ${theirTasks.map(t=>esc(t.task)).join("; ")}.`:(topic?`Walk through ${esc(topic)}.`:"Walk through their process, step by step, in the tool.")],
@@ -964,12 +970,12 @@ function docTraining(eng){
 }
 function docFinal(eng){
   const r=eng.review, open=openFeedback(eng);
-  return meta([["Meeting","Final review"],["Date",esc(showDate(r.trialDate))],["Length","45 minutes"],["Attendees",whoLine(eng)]])+
+  return meta([["Meeting","Final review"], r.trialDate ? ["Date",esc(showDate(r.trialDate))] : null,["Length","45 minutes"],["Attendees",whoLine(eng)]].filter(Boolean))+
   agenda([
     ["0 to 10","What’s working","Wins from the team, and the hours saved in each role."],
     ["10 to 20","What’s not", open.length?`${open.length} open issue${open.length===1?"":"s"}: ${open.slice(0,5).map(f=>esc(f.item||f.what)).join("; ")}.`:"Open issues: none logged."],
     ["20 to 30","Changes made", r.changes.length?r.changes.map(c=>esc(c.what)).filter(Boolean).join("; "):"Changes made since launch."],
-    ["30 to 40","Maintenance","Cadence: "+esc(r.cadence||"Not set")+". Owner: "+B(eng.launch.maintOwner)+". Next review: "+esc(showDate(r.nextReview))+"."],
+    ["30 to 40","Maintenance",[r.cadence ? "Cadence: "+esc(r.cadence) : "", SystemsReview.named(eng.launch.maintOwner) ? "Owner: "+esc(SystemsReview.named(eng.launch.maintOwner)) : "", r.nextReview ? "Next review: "+esc(showDate(r.nextReview)) : ""].filter(Boolean).join(". ") + (r.cadence || SystemsReview.named(eng.launch.maintOwner) || r.nextReview ? "." : "Maintenance is not scheduled yet.")],
     ["40 to 45","Sign-off","Client confirms the move to maintenance."]
   ]);
 }
@@ -1012,7 +1018,20 @@ function docHandoff(eng){
     return chosen!=="remove" && chosen!=="consolidate";
   }).map(s=>esc(s.name));
   const call = name => name ? esc(name) : "Client owner";
-  return meta([["Client",esc(eng.name)],["Client owner",B(owner)],["Person running the systems",B(runner)],["Maintenance owner",B(l.maintOwner || owner)],["Connected tools",conn.length?conn.join("<br>"):"None listed"],["Skills built",listOr(tasksBy(eng,"ai").map(t=>t.task),"None")],["Automations",listOr(tasksBy(eng,"automate").map(t=>t.task),"None")],["Custom software",listOr(tasksBy(eng,"build").map(t=>t.task),"None")],["Approval rules","Anything with money, sending to customers, or deleting needs a person’s approval."],["Maintenance",esc(r.cadence||"Not set")+" · next review "+esc(showDate(r.nextReview))]])+
+  var maintBits = [];
+  if (r.cadence) maintBits.push(esc(r.cadence));
+  if (r.nextReview) maintBits.push("next review "+esc(showDate(r.nextReview)));
+  var handRows = [["Client", esc(eng.name)]];
+  if (SystemsReview.named(owner)) handRows.push(["Client owner", esc(SystemsReview.named(owner))]);
+  if (SystemsReview.named(runner)) handRows.push(["Person running the systems", esc(SystemsReview.named(runner))]);
+  if (SystemsReview.named(l.maintOwner || owner)) handRows.push(["Maintenance owner", esc(SystemsReview.named(l.maintOwner || owner))]);
+  handRows.push(["Connected tools", conn.length ? conn.join("<br>") : "None listed"]);
+  handRows.push(["Skills built", listOr(tasksBy(eng,"ai").map(t=>t.task), "None")]);
+  handRows.push(["Automations", listOr(tasksBy(eng,"automate").map(t=>t.task), "None")]);
+  handRows.push(["Custom software", listOr(tasksBy(eng,"build").map(t=>t.task), "None")]);
+  handRows.push(["Approval rules", "Anything with money, sending to customers, or deleting needs a person’s approval."]);
+  if (maintBits.length) handRows.push(["Maintenance", maintBits.join(" · ")]);
+  return meta(handRows)+
   `<h2>Who to call</h2>`+tblH(["Issue","Who handles it"],[["Wrong answers, or a skill not working",call(owner)],["Process or role unclear",call(owner)],["Login, billing, or account access",call(runner)],["A connected tool is down","That tool’s vendor"],["Data is wrong in the source system",call(owner)]].map(x=>`<tr><td>${x[0]}</td><td>${x[1]}</td></tr>`))+
   `<h2>Monthly maintenance</h2><ul><li>Retire skills nobody uses.</li><li>Update skills when the written process changes.</li><li>Check the user list against current staff.</li><li>Review costs, errors, and backups.</li><li>Log anything that broke and how it was fixed.</li></ul>`;
 }
@@ -1023,7 +1042,7 @@ function view9(eng){
   const d = DOCS.find(x=>x.id===currentDoc)||DOCS[0];
   const groups = [...new Set(DOCS.map(x=>x.group))];
   const picker = `<nav class="no-print" aria-label="Documents" style="display:flex;flex-direction:column;gap:12px;margin-bottom:16px">${groups.map(g=>`<div><div class="eyebrow" style="margin-bottom:6px">${esc(g)}</div><div class="row" style="gap:8px">${DOCS.filter(x=>x.group===g).map(x=>`<button type="button" class="nav-btn ${x.id===d.id?"active":""}" data-doc="${x.id}" ${x.id===d.id?'aria-current="page"':''}>${esc(x.name)}</button>`).join("")}</div></div>`).join("")}</nav>`;
-  return `<div class="hero"><div><div class="eyebrow red">Generated outputs</div><h1 style="margin-top:4px">${esc(eng.name)}: ${esc(d.name)}</h1><p class="muted" style="margin-top:6px">Built from what is entered in Steps 1 to 8. Empty spots say Not set until a name or a date is filled in.</p></div>
+  return `<div class="hero"><div><div class="eyebrow red">Generated outputs</div><h1 style="margin-top:4px">${esc(eng.name)}: ${esc(d.name)}</h1><p class="muted" style="margin-top:6px">Built from what is entered in Steps 1 to 8. Empty names and dates are left off the page.</p></div>
     <div class="btn-row no-print" style="margin:0"><button class="btn-secondary" type="button" data-act="print">Print</button><button class="btn-primary" type="button" data-act="download">Download this document</button></div></div>
     ${picker}
     <div class="card report">${docBody(eng, d.id)}</div>
@@ -1909,7 +1928,6 @@ companyApi = StructureCompany.mount({
   onBrand: function(company){ rememberBrand(company); },
   onFile: function(company, source){ adoptCompany(company, source); },
   onNew: function(){
-    Object.keys(store).forEach(function(id){ delete store[id]; });
     currentId = null;
     loadedCompanyName = "";
     bannerOff = true;
