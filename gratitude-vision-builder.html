@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="gv-version" content="2026-12-04.3">
+<meta name="gv-version" content="2026-12-04.4">
 <title>Gratitude Vision Builder</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
@@ -60,6 +60,7 @@ button:disabled{opacity:.5;cursor:default}
 .to label{display:block;font-size:13px;color:var(--mut);margin-bottom:6px}
 .to .ctl{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;align-items:center}
 .to .ctl select{width:auto}
+.area-mini{width:auto;min-width:7.5rem;max-width:10rem;min-height:36px;padding:6px 8px;font-size:14px}
 .meter{height:8px;background:var(--line);border-radius:8px;overflow:hidden;margin:4px 0 6px}.meter i{display:block;height:100%;background:var(--acc);transition:width .4s}
 .page{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:clamp(20px,3vw,36px);margin-top:16px}
 .page h4{font-family:"Cormorant Garamond",Georgia,serif;font-size:24px;font-weight:600;margin:22px 0 6px}.page h4:first-child{margin-top:0}
@@ -81,6 +82,7 @@ body.on-finish #sheet{display:block}
 #sheet h2{font-size:clamp(32px,4vw,42px);margin:0 0 8px}
 #sheet .when{color:#6B6560;font-size:14px;margin:0 0 16px}
 #sheet .vision{margin:10px 0 0;white-space:pre-wrap}
+#sheet .skip-block{margin-top:22px}
 #sheet h3{font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:#6B6560;margin:18px 0 6px;font-weight:600}
 #sheet .who{font-family:"Cormorant Garamond",Georgia,serif;font-size:22px;margin:0 0 4px}
 .tool-foot{font-size:13px;color:var(--mut);margin:28px 0 0}
@@ -132,7 +134,7 @@ body.on-finish #sheet{display:block}
     params.delete('check');
     var q = params.toString();
     a.href = location.pathname + (q ? '?' + q + '&' : '?') + 'v=' + encodeURIComponent(m[1]) + location.hash;
-    a.textContent = 'Please refresh the page to finish updating.';
+    a.textContent = 'Please refresh the page (Ctrl+Shift+R) to finish updating.';
     note.appendChild(a);
     document.body.insertBefore(note, document.body.firstChild);
   }).catch(function () {});
@@ -164,7 +166,7 @@ body.on-finish #sheet{display:block}
       <button type="button" id="pickLife">My life</button>
       <button type="button" id="pickBiz">My business</button>
     </div>
-    <p class="note">My life uses everyday words, and the areas are optional. My business keeps the team, product and process version.</p>
+    <p class="note">Areas are optional in both. My life uses everyday words. My business uses team, product and process words.</p>
   </section>
 
   <section class="step" id="s-unload">
@@ -291,9 +293,10 @@ const COPY = {
     lede: 'Empty out the fears, wants and complaints about your business and your team. Rewrite each one as if it is already true. Then read it, picture it and write it every morning, starting with "I\'m so happy and grateful now that."',
     nav3: 'See the whole business',
     s1h: "What's keeping you up at night?",
-    s1sub: "Don't filter. Write what you'd never say to your team. Tag each one Product (what you sell), Process (how work gets done) or People (who does it).",
+    s1sub: "Don't filter. Write what you'd never say to your team. Tag each one Product, Process or People, or skip it.",
     ph: 'e.g. My team waits for me to make every decision',
     areas: [
+      {v: '', label: 'Skip'},
       {v: 'People', label: 'People'},
       {v: 'Process', label: 'Process'},
       {v: 'Product', label: 'Product'}
@@ -389,10 +392,16 @@ function modeFromUrl() {
   } catch (e) {}
   return '';
 }
+function pageVersion() {
+  const meta = document.querySelector('meta[name="gv-version"]');
+  return meta ? meta.content : '';
+}
 function setUrlMode(mode) {
   try {
     const u = new URL(location.href);
     if (mode) u.searchParams.set('mode', mode); else u.searchParams.delete('mode');
+    const v = pageVersion();
+    if (v) u.searchParams.set('v', v);
     history.replaceState(null, '', u.pathname + u.search + u.hash);
   } catch (e) {}
 }
@@ -408,18 +417,14 @@ function adoptUrlMode() {
   loadExample(forced);
 }
 
-/* Every line starts with the same words. Lowercase a sentence capital after "that". Keep I, acronyms, and a name such as Sample Co. */
+/* Lowercase the first word after the stem only when it is a common word. Keep a name, and keep I. */
 const VERB = /^(am|is|are|was|were|be|been|being|have|has|had|having|do|does|did|done|doing|can|could|will|would|shall|should|may|might|must|need|needs|get|gets|got|getting|go|goes|going|gone|come|comes|coming|stay|stays|staying|feel|feels|feeling|love|loves|loving|want|wants|wanted|keep|keeps|keeping|make|makes|making|run|runs|running|work|works|working|know|knows|knowing|see|sees|seeing|take|takes|taking|give|gives|giving|live|lives|living|sleep|sleeps|sleeping|wake|wakes|waking|start|starts|starting|started|stop|stops|stopping|pay|pays|paid|paying|show|shows|showing|call|calls|calling|sit|sits|sitting|talk|talks|talking|walk|walks|walking|leave|leaves|leaving|hold|holds|holding|own|owns|cover|covers|remain|remains|seem|seems|look|looks|sound|sounds|become|becomes|bring|brings|put|puts|let|lets|help|helps|use|uses|follow|follows|handle|handles|solve|solves|plan|plans|build|builds|grow|grows|rest|rests|enjoy|enjoys|miss|misses|skip|skips|rush|rushes|finish|finishes|find|finds|think|thinks|believe|believes|trust|trusts|share|shares|spend|spends|save|saves|earn|earns|fit|fits|matter|matters|belong|belongs|mean|means|stand|stands|lead|leads|drive|drives|fix|fixes|book|books|booked|open|opens|close|closes|read|reads|write|writes|learn|learns|try|tries|wait|waits|hope|hopes)$/i;
+const COMMON = new Set('a an the my our your we they them their this that these those it its there here he she his her me us you and or but so if when because how with for to of in on at from as customers weekends mornings people clients money work home sleep exams crew team jobs evenings nights days bills time energy kids health house'.split(' '));
 function coreWord(w) { return String(w || '').replace(/^[^A-Za-z0-9]+|[^A-Za-z0-9]+$/g, ''); }
 function hasVerb(s) { return String(s || '').split(/\s+/).some(w => VERB.test(coreWord(w))); }
-function looksProper(first, second) {
-  const a = coreWord(first);
-  const b = coreWord(second);
-  if (!a) return false;
-  if (a.length >= 2 && a === a.toUpperCase() && /[A-Z]/.test(a)) return true;
-  if (/[A-Z]/.test(a.slice(1))) return true;
-  if (b && /^[A-Z]/.test(b) && !/^(The|A|An|My|Our|We|This|That|And|Or)$/.test(a)) return true;
-  return false;
+function commonFirst(word) {
+  const a = coreWord(word);
+  return !!a && COMMON.has(a.toLowerCase());
 }
 function fixFirst(t) {
   if (/^i'm\b/i.test(t)) return "I'm" + t.slice(t.match(/^i'm/i)[0].length);
@@ -430,9 +435,16 @@ function fixFirst(t) {
   if (/^i\b/i.test(t)) return 'I' + t.slice(1);
   const bits = t.split(/(\s+)/);
   const words = bits.filter(p => p.trim());
-  if (!words.length || looksProper(words[0], words[1] || '')) return t;
+  if (!words.length || !commonFirst(words[0])) return t;
   bits[bits.findIndex(p => p.trim())] = words[0].charAt(0).toLowerCase() + words[0].slice(1);
   return bits.join('');
+}
+function gratefulForIsNoun(rest) {
+  if (/^(that|how|it|there)\b/i.test(rest)) return false;
+  if (/^i have\b/i.test(rest)) return false;
+  const rel = rest.match(/^(.*?)(?:\b(?:who|that|which)\b)/i);
+  if (rel) return !hasVerb(rel[1]);
+  return !hasVerb(rest);
 }
 function aff(raw) {
   let t = String(raw || '').trim().replace(/[.!?]+$/, '').trim();
@@ -447,8 +459,8 @@ function aff(raw) {
   if (forRe.test(t)) {
     let rest = t.replace(forRe, '').trim().replace(/[.!?]+$/, '');
     if (!rest) return '';
-    if (!hasVerb(rest)) {
-      if (!looksProper(rest.split(/\s+/)[0], rest.split(/\s+/)[1] || '')) rest = rest.charAt(0).toLowerCase() + rest.slice(1);
+    if (gratefulForIsNoun(rest)) {
+      rest = fixFirst(rest);
       if (!/^i have\b/i.test(rest)) rest = 'I have ' + rest;
     }
     t = rest;
@@ -525,7 +537,7 @@ function renderCols() {
 }
 function areaSelect(id, selected) {
   const c = copy();
-  return `<select data-p="${esc(id)}" aria-label="Area">${c.areas.map(a => `<option value="${esc(a.v)}"${a.v === (selected || '') ? ' selected' : ''}>${esc(a.label)}</option>`).join('')}</select>`;
+  return `<select class="area-mini" data-p="${esc(id)}" aria-label="Area">${c.areas.map(a => `<option value="${esc(a.v)}"${a.v === (selected || '') ? ' selected' : ''}>${esc(a.label)}</option>`).join('')}</select>`;
 }
 function renderFlips() {
   if (!S.items.length) { $('flips').innerHTML = '<p class="empty">Add a few fears, wants or complaints in step 1 first.</p>'; meter(); return; }
@@ -534,7 +546,7 @@ function renderFlips() {
     return `<div class="flip"><div class="from"><span class="k">${kind}</span><s>${esc(i.text)}</s></div>
       <div class="to"><label for="f-${esc(i.id)}">${TYPES[i.type].hint}</label>
       <textarea id="f-${esc(i.id)}" data-flip="${esc(i.id)}" rows="2" placeholder="Write it as if it's already true">${esc(i.flip)}</textarea>
-      <div class="ctl"><label>Area ${areaSelect(i.id, i.p)}</label>
+      <div class="ctl">${areaSelect(i.id, i.p)}
       <button type="button" class="plain ai${AI ? ' on' : ''}" data-sug="${esc(i.id)}">Suggest a flip</button></div></div></div>`;
   }).join('');
   meter();
@@ -557,7 +569,10 @@ function renderMorning() {
   const body = statementsHtml(flipped());
   $('readPage').innerHTML = '<h4 style="margin-top:0">Read it out loud</h4>' + (head || body ? head + body : '<p class="empty">Flip a few items first, then come back and read them.</p>');
   const ex = S.entries.find(x => x.date === todayKey());
-  if (document.activeElement !== $('entry')) $('entry').value = ex ? ex.text : STEM + ' ';
+  if (document.activeElement !== $('entry')) {
+    if (typeof S.draftEntry === 'string') $('entry').value = S.draftEntry;
+    else $('entry').value = ex ? ex.text : STEM + ' ';
+  }
   $('savedMsg').textContent = ex ? 'Saved for today. You can keep editing.' : '';
   const dates = new Set(S.entries.map(x => x.date));
   let n = 0;
@@ -581,7 +596,10 @@ function renderSheet() {
   const who = S.name && S.name.trim() ? `<p class="who">${esc(S.name.trim())}</p>` : '';
   const north = S.northStar && S.northStar.trim() ? `<p class="north">${esc(S.northStar.trim())}</p>` : '';
   const vision = S.vision && S.vision.trim() ? `<p class="vision">${esc(S.vision.trim())}</p>` : '';
-  const list = groups(flipped()).map(b => (b.p ? `<h3>${esc(b.p)}</h3>` : '') + b.g.map(i => `<p class="aff">${esc(aff(i.flip))}</p>`).join('')).join('');
+  const list = groups(flipped()).map(b => {
+    const lines = b.g.map(i => `<p class="aff">${esc(aff(i.flip))}</p>`).join('');
+    return b.p ? `<h3>${esc(b.p)}</h3>${lines}` : `<div class="skip-block">${lines}</div>`;
+  }).join('');
   const empty = !who && !north && !vision && !list ? '<p class="empty">Your picture and your gratitude list will show here.</p>' : '';
   $('sheet').innerHTML = `<p class="when">${esc(when)}</p>${who}<h2>${esc(c.sheet)}</h2>${north}${vision}${list}${empty}`;
 }
@@ -640,12 +658,14 @@ $('copyVision').addEventListener('click', async () => {
   try { await navigator.clipboard.writeText(allText()); toast('Copied'); }
   catch (e) { toast('Select the text and copy it'); }
 });
+$('entry').addEventListener('input', e => { S.draftEntry = e.target.value; save(); });
 $('saveEntry').addEventListener('click', () => {
   const t = $('entry').value.trim();
   if (!t || t === STEM) { toast('Write a line first'); return; }
   const k = todayKey();
   const ex = S.entries.find(x => x.date === k);
   if (ex) ex.text = t; else S.entries.push({date: k, text: t});
+  S.draftEntry = t;
   S.example = false;
   S.cleared = false;
   save();
@@ -717,6 +737,7 @@ function choose(mode) {
     if (mode === 'life') remapLife();
     save();
   }
+  setUrlMode(mode);
   if ((location.hash || '#') !== '#unload') location.hash = '#unload';
   else show();
 }
@@ -750,6 +771,16 @@ window.addEventListener('beforeprint', renderSheet);
 const steps = ['unload', 'flip', 'vision', 'morning', 'finish'];
 let lastStep = '';
 function show() {
+  document.querySelectorAll('#nav a').forEach(a => {
+    const hash = '#' + a.dataset.s;
+    try {
+      const u = new URL(location.href);
+      if (S.mode) u.searchParams.set('mode', S.mode);
+      const v = pageVersion();
+      if (v) u.searchParams.set('v', v);
+      a.href = u.pathname + u.search + hash;
+    } catch (e) { a.href = hash; }
+  });
   const choosing = !S.mode;
   document.body.classList.toggle('choosing', choosing);
   const h = location.hash.slice(1);
@@ -830,6 +861,7 @@ $('aiVision').addEventListener('click', async () => {
 });
 
 adoptUrlMode();
+setUrlMode(S.mode || '');
 show();
 }
 </script>
