@@ -192,10 +192,10 @@ body.editing .page [contenteditable="true"]{outline:2px dashed #E0A000;outline-o
 </style>
 </head>
 <body data-view="build">
-<script src="structure-company.js?v=2026-12-04.2"></script>
+<script src="structure-company.js?v=2026-12-04.3"></script>
 <script>
 (function () {
-  var need = "2026-12-04.2";
+  var need = "2026-12-04.3";
   var lib = window.StructureCompany;
   function older(have, want) {
     var a = String(have || "").split(/[.-]/).map(function (n) { return parseInt(n, 10) || 0; });
@@ -609,7 +609,21 @@ function renderStatus(){
 }
 
 /* ---------- Proposal document ---------- */
-function dateLong(d){ return d && /^\d{4}-\d{2}-\d{2}$/.test(d) ? new Date(d + 'T12:00:00').toLocaleDateString('en-US', {month:'long', day:'numeric', year:'numeric'}) : (d || ''); }
+function dateLong(d){
+  var iso = String(d || '').trim();
+  var m = iso.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) {
+    var us = iso.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2}|\d{4})$/);
+    if (us) {
+      var year = us[3].length === 2 ? ((Number(us[3]) >= 70 ? '19' : '20') + us[3]) : us[3];
+      m = [iso, year, String(us[1]).padStart(2, '0'), String(us[2]).padStart(2, '0')];
+    }
+  }
+  if (!m) return iso;
+  var dt = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  if (dt.getFullYear() !== Number(m[1]) || dt.getMonth() !== Number(m[2]) - 1 || dt.getDate() !== Number(m[3])) return iso;
+  return dt.toLocaleDateString('en-US', {month:'long', day:'numeric', year:'numeric'});
+}
 function coverHTML(){
   const j = S.job;
   return `<div class="cvw">
@@ -629,8 +643,8 @@ function blocks(){
   const floors = val(a.floorsText, 'FLOORS'), dd = val(dateLong(j.dwgDate), 'DATE'), by = val(j.dwgBy, 'ARCHITECT OR ENGINEER');
   const lead = 'As per your request we are pleased to provide you with a price quote for the above captioned project. ';
   p('p', a.dwg === 'us'
-    ? `${lead}Our proposal is based on preparing Fire Sprinkler Submittal drawings, Hydraulic Calculations according to N.F.P.A. ${T().std}, and to install an automatic fire sprinkler wet system on the ${floors} based on the drawings dated ${dd} developed by ${by}.`
-    : `${lead}Our proposal is based on installing an automatic fire sprinkler wet system according to N.F.P.A. ${T().std} on the ${floors} based on the engineered drawings dated ${dd} developed by ${by}.`);
+    ? `${lead}Our proposal is based on preparing Fire Sprinkler Submittal drawings, Hydraulic Calculations according to N.F.P.A. ${T().std}, and to install an automatic fire sprinkler wet system on the ${floors}. The price uses the drawings dated ${dd}, developed by ${by}.`
+    : `${lead}Our proposal is based on installing an automatic fire sprinkler wet system according to N.F.P.A. ${T().std} on the ${floors}. The price uses the engineered drawings dated ${dd}, developed by ${by}.`);
   if (S.type === 'com') p('p', 'Installation begins at flanged outlet installed by others.');
   H('PRICE:');
   if (S.mode === 'sec') {
@@ -852,6 +866,10 @@ async function exportPdf(){
       const c = await window.html2canvas(pages[i], {scale:2, backgroundColor:'#ffffff', logging:false, width:816, height:1056});
       if (i) pdf.addPage();
       pdf.addImage(c.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, 612, 792);
+      pdf.setFont('helvetica', 'normal');
+      pdf.setFontSize(8);
+      var layer = pdf.splitTextToSize(pages[i].innerText.replace(/[ \t]+/g, ' ').trim(), 540).slice(0, 70);
+      if (layer.length) pdf.text(layer, 36, 40, { renderingMode: 'invisible' });
     }
     await offer(fileBase() + '.pdf', pdf.output('blob'));
   } finally { host.style.setProperty('--s', prev); host.classList.remove('capturing'); }

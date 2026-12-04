@@ -23798,10 +23798,10 @@ var __async = (__this, __arguments, generator) => {
 <style id="planPageCss"></style>
 <div id="printMount"></div>
 
-<script src="structure-company.js?v=2026-12-04.2"></script>
+<script src="structure-company.js?v=2026-12-04.3"></script>
 <script>
 (function () {
-  var need = "2026-12-04.2";
+  var need = "2026-12-04.3";
   var lib = window.StructureCompany;
   function older(have, want) {
     var a = String(have || "").split(/[.-]/).map(function (n) { return parseInt(n, 10) || 0; });
@@ -24136,7 +24136,7 @@ function printPlan(forEmployee) {
       html += '</ul>';
     }
     if (!forEmployee) list('1. Before the start date', plan90.before);
-    var stageNo = 2;
+    var stageNo = forEmployee ? 1 : 2;
     ['d30','d60','d90'].forEach(function (key) {
       var stage = plan90.stages[key];
       list(stageNo + '. ' + stage.title, stage.training);
@@ -24263,9 +24263,9 @@ function buildSummary() {
 }
 function letterBlocks(data) {
   var blocks = [];
-  function add(kind, text, label) {
+  function add(kind, text, label, keep) {
     if (text == null || String(text).trim() === '') return;
-    blocks.push({ kind: kind, text: String(text), label: label || '' });
+    blocks.push({ kind: kind, text: String(text), label: label || '', keep: !!keep });
   }
   var empFullName = ((data.empFirst || '') + ' ' + (data.empLast || '')).trim();
   var letterName = data.legalName || data.companyName || '';
@@ -24277,7 +24277,8 @@ function letterBlocks(data) {
   add('meta', data.empEmail);
   add('subject', 'Offer of Employment - ' + (data.jobTitle || 'the role'));
   add('para', 'Dear ' + (data.empFirst || empFullName || 'there') + ',');
-  add('para', data.openingMessage || ('We are pleased to offer you the position of ' + (data.jobTitle || 'the role') + (data.companyName ? ' at ' + data.companyName : '') + '.'));
+  add('para', 'We are pleased to offer you the position of ' + (data.jobTitle || 'the role') + (data.companyName ? ' at ' + data.companyName : '') + '.');
+  if (data.openingMessage) add('para', data.openingMessage);
   add('head', 'Position Details');
   [['Position', data.jobTitle], ['Department', data.dept], ['Reports to', data.reportsTo], ['Employment type', data.empType], ['Work location', data.workLocation], ['Work schedule', data.workHours], ['Start date', fmtDate(data.startDate)]].forEach(function (pair) {
     add('label', pair[1], pair[0]);
@@ -24306,16 +24307,16 @@ function letterBlocks(data) {
     data.additionalTerms.forEach(function (t, i) { add('para', (i + 1) + '.  ' + t); });
   }
   if (data.offerExpiry) add('para', 'This offer is valid until ' + fmtDate(data.offerExpiry) + '. Please sign and return by that date to confirm your acceptance.');
-  add('para', 'We are excited about the prospect of you joining our team and look forward to your acceptance. Please do not hesitate to reach out with any questions.');
-  add('para', 'Sincerely,');
+  add('para', 'We are excited about the prospect of you joining our team and look forward to your acceptance. Please do not hesitate to reach out with any questions.', '', true);
+  add('para', 'Sincerely,', '', true);
   var signer = data.signatoryName || data.companyName || '';
-  add('who', signer);
-  if (data.signatoryTitle) add('meta', data.signatoryTitle);
-  if (data.companyName && data.companyName !== signer) add('meta', data.companyName);
-  add('head', 'Candidate acceptance');
-  add('para', 'By signing below, I, ' + (empFullName || 'the candidate') + ', confirm that I have read, understood, and accept the terms of this offer of employment.');
-  add('sign', 'Candidate signature');
-  add('sign', 'Date');
+  add('who', signer, '', true);
+  if (data.signatoryTitle) add('meta', data.signatoryTitle, '', true);
+  if (data.companyName && data.companyName !== signer) add('meta', data.companyName, '', true);
+  add('head', 'Candidate acceptance', '', true);
+  add('para', 'By signing below, I, ' + (empFullName || 'the candidate') + ', confirm that I have read, understood, and accept the terms of this offer of employment.', '', true);
+  add('sign', 'Candidate signature', '', true);
+  add('sign', 'Date', '', true);
   return blocks;
 }
 function letterPreviewText() {
@@ -24640,6 +24641,8 @@ async function buildDocx(data) {
     return new Paragraph({
       spacing: { before: opts.before||0, after: opts.after||120 },
       alignment: opts.align || AlignmentType.LEFT,
+      keepNext: !!opts.keepNext,
+      keepLines: !!opts.keepLines,
       children: [new TextRun({ text: text||'', size: 22, color: DARK, font: 'Arial' })]
     });
   }
@@ -24725,11 +24728,11 @@ async function buildDocx(data) {
     if (b.kind === 'name') {
       children.push(new Paragraph({ spacing: { before: 0, after: 40 }, children: [new TextRun({ text: b.text, bold: true, size: 32, color: DARK, font: 'Arial' })] }));
     } else if (b.kind === 'meta') {
-      children.push(new Paragraph({ spacing: { before: 0, after: 40 }, children: [new TextRun({ text: b.text, size: 18, color: LGRAY, font: 'Arial' })] }));
+      children.push(new Paragraph({ spacing: { before: 0, after: 40 }, keepNext: !!b.keep, keepLines: !!b.keep, children: [new TextRun({ text: b.text, size: 18, color: LGRAY, font: 'Arial' })] }));
     } else if (b.kind === 'date') {
       children.push(new Paragraph({ spacing: { before: 0, after: 80 }, children: [new TextRun({ text: b.text, size: 22, color: LGRAY, font: 'Arial' })] }));
     } else if (b.kind === 'who') {
-      children.push(new Paragraph({ spacing: { before: 0, after: 40 }, children: [new TextRun({ text: b.text, bold: true, size: 22, color: DARK, font: 'Arial' })] }));
+      children.push(new Paragraph({ spacing: { before: 0, after: 40 }, keepNext: !!b.keep, keepLines: !!b.keep, children: [new TextRun({ text: b.text, bold: true, size: 22, color: DARK, font: 'Arial' })] }));
     } else if (b.kind === 'subject') {
       children.push(new Paragraph({ spacing: { before: 80, after: 160 }, children: [
         new TextRun({ text: 'RE: ', bold: true, size: 24, color: DARK, font: 'Arial' }),
@@ -24747,10 +24750,18 @@ async function buildDocx(data) {
     } else if (b.kind === 'note') {
       children.push(new Paragraph({ spacing: { before: 80, after: 120 }, children: [new TextRun({ text: b.text, size: 20, color: LGRAY, font: 'Arial', italics: true })] }));
     } else if (b.kind === 'sign') {
-      children.push(spacer(200));
-      children.push(sigLine(b.text));
+      children.push(new Paragraph({ spacing: { before: 200, after: 0 }, keepNext: true, keepLines: true, children: [new TextRun('')] }));
+      children.push(new Paragraph({
+        spacing: { before: 80, after: 60 },
+        keepNext: b.text !== 'Date',
+        keepLines: true,
+        children: [
+          new TextRun({ text: '_________________________________     ', size: 22, color: DARK, font: 'Arial' }),
+          new TextRun({ text: b.text, size: 20, color: LGRAY, font: 'Arial' })
+        ]
+      }));
     } else {
-      children.push(bodyPara(b.text, { before: 0, after: 120 }));
+      children.push(bodyPara(b.text, { before: 0, after: 120, keepNext: !!b.keep, keepLines: !!b.keep }));
     }
   });
 
