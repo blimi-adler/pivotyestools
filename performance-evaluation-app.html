@@ -1181,6 +1181,12 @@
   .section-print-divider { display: none; }
   .pdf-val { display: none; }
   #evalPrint { display: none; }
+  #copyPreview { background: #fff; color: #292D30; border: 1px solid #E4E4E4; border-radius: 12px; padding: 20px; margin-top: 12px; }
+  #copyPreview:empty { display: none; }
+  #copyPreview h1 { font-size: 28px; font-weight: 500; margin: 0 0 8px; }
+  #copyPreview h2 { font-size: 16px; margin: 16px 0 6px; }
+  #copyPreview table { width: 100%; border-collapse: collapse; }
+  #copyPreview td, #copyPreview th { text-align: left; vertical-align: top; padding: 4px 6px; border-bottom: 1px solid #E4E4E4; }
   @media print {
     .sc-sticky, .sc-bar, .sc-sub, .sc-brand, .site-header, #teamBar, #progressWrap, .main { display: none !important; }
     #evalPrint {
@@ -1673,12 +1679,22 @@
     <div class="btn-row">
       <button class="btn-secondary" onclick="goTo(3)">&larr; Back</button>
       <div class="spacer"></div>
+      <button type="button" class="btn-secondary" onclick="showCopyPreview('employee')">Preview</button>
       <button type="button" class="btn-secondary" onclick="printReport('employee')">Print employee copy</button>
       <button type="button" class="btn-secondary" id="pdfBtn" onclick="printReport('manager')">Print manager copy</button>
       <button type="button" class="btn-secondary" onclick="printReport('team')">Print team summary</button>
       <button class="btn-primary" onclick="runAnalysis()">Get AI analysis &rarr;</button>
     </div>
     <p class="print-hint">In the print dialog, untick Headers and footers.</p>
+    <div class="card" id="copyPreviewCard">
+      <div class="card-title">Preview</div>
+      <div class="btn-row">
+        <button type="button" class="btn-secondary" onclick="showCopyPreview('employee')">Employee copy</button>
+        <button type="button" class="btn-secondary" onclick="showCopyPreview('manager')">Manager copy</button>
+        <button type="button" class="btn-secondary" onclick="showCopyPreview('team')">Team summary</button>
+      </div>
+      <div id="copyPreview"></div>
+    </div>
 
     <div class="analysis-loading" id="analysisLoading">
       <div style="margin-bottom:8px;font-size:20px">◌</div>
@@ -2263,6 +2279,14 @@ function reportSection(title, inner) {
   return '<section class="block"><h2>' + esc(title) + '</h2>' + inner + '</section>';
 }
 
+function youQuestion(q) {
+  return String(q || '')
+    .replace(/^Does the employee /i, 'Do you ')
+    .replace(/^Is the employee /i, 'Are you ')
+    .replace(/\btheir\b/g, 'your')
+    .replace(/\bthey\b/g, 'you')
+    .replace(/\bthem\b/g, 'you');
+}
 function questionTable(title, prefix, questions, answers) {
   if (!questions.length) return '';
   var rows = questions.map(function(q, i){
@@ -2277,8 +2301,12 @@ function signField(label, value, full) {
 }
 
 function letterhead(subtitle) {
-  var name = String(DB.companyName || '').trim();
+  var bar = document.querySelector('.sc-company input');
+  var typed = bar ? bar.value.trim() : '';
+  var stored = String(DB.companyName || '').trim();
+  var name = typed || stored;
   var logo = String(DB.companyLogo || '');
+  if (typed && stored && typed.toLowerCase() !== stored.toLowerCase()) logo = '';
   var img = logo.indexOf('data:image/') === 0 ? '<img src="' + logo + '" alt="">' : '';
   return '<header class="letter">' + img + '<div><strong>' + esc(name || 'Company') + '</strong><div class="meta">' + esc(subtitle) + '</div></div></header>';
 }
@@ -2319,16 +2347,21 @@ function reportFor(emp, mode) {
   if (resps.length) roleInner += '<ul>' + resps.map(function(r){ return '<li>' + esc(r) + '</li>'; }).join('') + '</ul>';
   html += reportSection('Role', roleInner);
   var answers = (emp.state && emp.state.evalState) || {};
-  html += questionTable('Core values', 'cv', liveQuestions('cv', emp), answers);
-  html += questionTable('Added values', 'vv', liveQuestions('vv', emp), answers);
-  html += questionTable('Basic performance', 'pf', liveQuestions('pf', emp), answers);
-  html += questionTable('Role', 'rs', liveQuestions('rs', emp), answers);
+  function asked(prefix) {
+    var list = liveQuestions(prefix, emp);
+    return manager ? list : list.map(youQuestion);
+  }
+  html += questionTable('Core values', 'cv', asked('cv'), answers);
+  html += questionTable('Added values', 'vv', asked('vv'), answers);
+  html += questionTable('Basic performance', 'pf', asked('pf'), answers);
+  html += questionTable('Role', 'rs', asked('rs'), answers);
   var gwc = (emp.state && emp.state.gwc) || {};
   if (gwc.g || gwc.w || gwc.c) {
+    var who = manager ? 'They' : 'You';
     var fit = '<ul>';
-    fit += '<li>Get it: ' + esc(gwc.g || 'Not answered') + '</li>';
-    fit += '<li>Want it: ' + esc(gwc.w || 'Not answered') + '</li>';
-    fit += '<li>Capacity to do it: ' + esc(gwc.c || 'Not answered') + '</li>';
+    fit += '<li>Understands the role: ' + esc(gwc.g || 'Not answered') + '. ' + who + ' understand the job and how it fits the work.</li>';
+    fit += '<li>Wants the role: ' + esc(gwc.w || 'Not answered') + '. ' + who + ' want this work.</li>';
+    fit += '<li>Has the capacity: ' + esc(gwc.c || 'Not answered') + '. ' + who + ' have the skill and the time for the work.</li>';
     fit += '</ul>';
     html += reportSection('Role fit', fit);
   }
@@ -2350,11 +2383,15 @@ function reportFor(emp, mode) {
     }
     if (String(emp.analysis || '').trim()) html += reportSection('Analysis', proseBlock(emp.analysis));
   }
+  var managerNotes = [];
   [['fbGeneral','General feedback'],['fbPositive','What is going well'],['fbImprove','What to work on'],['fbComms','How you will work together'],['vision','Company direction'],['empSuccess','What success looks like']].forEach(function(pair){
     if (!manager && pair[0] === 'fbComms') return;
     var body = proseBlock(f[pair[0]]);
-    if (body) html += reportSection(pair[1], body);
+    if (!body) return;
+    if (manager) html += reportSection(pair[1], body);
+    else managerNotes.push('<p><strong>' + esc(pair[1]) + '</strong></p>' + body);
   });
+  if (!manager && managerNotes.length) html += reportSection('Manager comments', managerNotes.join(''));
   var goals = lineItems(f.qtrGoals);
   if (goals.length) html += reportSection('Goals', '<ul>' + goals.map(function(line){ return '<li>' + esc(line) + '</li>'; }).join('') + '</ul>');
   var metrics = ((emp.rows && emp.rows.metricList) || []).map(function(r){ return String(r || '').trim(); }).filter(Boolean);
@@ -2394,6 +2431,19 @@ function teamReport() {
   return html;
 }
 
+function showCopyPreview(mode) {
+  persistNow();
+  captureCurrent();
+  var host = document.getElementById('copyPreview');
+  if (!host) return;
+  if (mode === 'team') host.innerHTML = teamReport();
+  else {
+    var emp = employeeById(formLoadedFor) || (activeSession() && activeSession().employees[0]);
+    if (!emp) return;
+    host.innerHTML = reportFor(emp, mode === 'employee' ? 'employee' : 'manager');
+  }
+  if (host.scrollIntoView) host.scrollIntoView({ block: 'start' });
+}
 function printReport(mode) {
   persistNow();
   var mount = document.getElementById('evalPrint');
