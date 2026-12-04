@@ -1639,10 +1639,10 @@
       <div class="field"><label for="fbShared">Shared with the employee</label><textarea id="fbShared" placeholder="What you will read to them, in words you would say out loud."></textarea><p class="hint">This is shared as written. It prints on the employee copy.</p></div>
       <div class="field" style="margin-top:12px"><label for="fbPrivate">Private manager notes</label><textarea id="fbPrivate" placeholder="Coaching, HR notes, what you will not say in the meeting."></textarea><p class="hint">Only on the manager copy. The employee does not see this.</p></div>
       <div class="feedback-pair" style="margin-top:12px">
-        <div class="field"><label>General feedback</label><textarea id="fbGeneral" placeholder="Overall impression: what stands out most?"></textarea></div>
-        <div class="field"><label>Positive feedback</label><textarea id="fbPositive" placeholder="What are they doing well? Be specific."></textarea></div>
+        <div class="field"><label>General feedback</label><textarea id="fbGeneral" placeholder="Overall impression: what stands out most?"></textarea><p class="hint">Manager copy only. This does not print for the employee.</p></div>
+        <div class="field"><label>Positive feedback</label><textarea id="fbPositive" placeholder="What are they doing well? Be specific."></textarea><p class="hint">Manager copy only. This does not print for the employee.</p></div>
       </div>
-      <div class="field"><label>Areas for improvement</label><textarea id="fbImprove" placeholder="Where are the gaps? What specifically needs to change?"></textarea></div>
+      <div class="field"><label>Areas for improvement</label><textarea id="fbImprove" placeholder="Where are the gaps? What specifically needs to change?"></textarea><p class="hint">Manager copy only. This does not print for the employee.</p></div>
       <div class="field" style="margin-top:12px"><label>Communication or structure changes</label><textarea id="fbComms" placeholder="Changes to check-ins, reporting, or meeting cadence?"></textarea></div>
     </div>
 
@@ -1793,10 +1793,10 @@
 </div><!-- /main -->
 <div id="evalPrint"></div>
 
-<script src="structure-company.js?v=2026-12-04.2"></script>
+<script src="structure-company.js?v=2026-12-04.3"></script>
 <script>
 (function () {
-  var need = "2026-12-04.2";
+  var need = "2026-12-04.3";
   var lib = window.StructureCompany;
   function older(have, want) {
     var a = String(have || "").split(/[.-]/).map(function (n) { return parseInt(n, 10) || 0; });
@@ -2363,10 +2363,12 @@ function reportFor(emp, mode) {
   var f = emp.fields || {};
   var manager = mode === 'manager';
   var name = String(f.empName || '').trim() || 'Employee';
-  var bits = [f.jobTitle, f.dept, f.reviewPeriod, wordsDate(f.evalDate)].map(function(v){ return String(v || '').trim(); }).filter(Boolean);
+  var bits = [f.jobTitle, f.dept, f.reviewPeriod].map(function(v){ return String(v || '').trim(); }).filter(Boolean);
+  if (manager && wordsDate(f.evalDate)) bits.push(wordsDate(f.evalDate));
   var html = '<article class="report">';
   html += letterhead(manager ? 'Manager copy' : 'Employee copy');
   html += '<h1>' + esc(name) + '</h1>';
+  if (!manager) bits.push('Review date: ' + (wordsDate(f.evalDate) || wordsDate(new Date().getFullYear() + '-' + String(new Date().getMonth() + 1).padStart(2, '0') + '-' + String(new Date().getDate()).padStart(2, '0'))));
   if (bits.length) html += '<p class="meta">' + esc(bits.join(' · ')) + '</p>';
   if (String(f.reportsTo || '').trim() || String(f.startDate || '').trim()) {
     html += '<p class="meta">' + esc(['Reports to ' + (f.reportsTo || ''), f.startDate ? 'Started ' + wordsDate(f.startDate) : ''].filter(function(v){ return v && v !== 'Reports to '; }).join(' · ')) + '</p>';
@@ -2396,7 +2398,11 @@ function reportFor(emp, mode) {
     var fit = '<ul>';
     fit += '<li>Understands the role: ' + esc(gwc.g || 'Not answered') + '. ' + fitSentence(gwc.g, manager ? 'They understand the job and how it fits the work.' : 'You understand the job and how it fits the work.', manager ? 'They do not understand the job well enough yet.' : 'You do not understand the job well enough yet.') + '</li>';
     fit += '<li>Wants the role: ' + esc(gwc.w || 'Not answered') + '. ' + fitSentence(gwc.w, manager ? 'They want this work.' : 'You want this work.', manager ? 'They do not want this work.' : 'You do not want this work.') + '</li>';
-    fit += '<li>Has the capacity: ' + esc(gwc.c || 'Not answered') + '. ' + fitSentence(gwc.c, manager ? 'They have the skill and the time for the work.' : 'You have the skill and the time for the work.', manager ? 'They do not have the skill or the time for the work.' : 'You do not have the skill or the time for the work.') + '</li>';
+    fit += '<li>' + (manager
+      ? 'Has the capacity: ' + esc(gwc.c || 'Not answered') + '. ' + fitSentence(gwc.c, 'They have the skill and the time for the work.', 'They do not have the skill or the time for the work.')
+      : (String(gwc.c || '').toLowerCase() === 'no'
+        ? 'Capacity: an area we will work on together. We will agree on the support and time you need.'
+        : 'Has the capacity: ' + esc(gwc.c || 'Not answered') + '. ' + fitSentence(gwc.c, 'You have the skill and the time for the work.', 'You do not have the skill or the time for the work.'))) + '</li>';
     fit += '</ul>';
     html += reportSection('Role fit', fit);
   }
@@ -2420,6 +2426,8 @@ function reportFor(emp, mode) {
   }
   var shared = proseBlock(f.fbShared);
   var privateNotes = proseBlock(f.fbPrivate);
+  if (!manager && proseBlock(f.vision)) html += reportSection('Company vision', proseBlock(f.vision));
+  if (!manager && proseBlock(f.empSuccess)) html += reportSection('What success looks like', proseBlock(f.empSuccess));
   if (shared) html += reportSection(manager ? 'Shared with the employee' : 'Manager comments', shared);
   if (manager && privateNotes) html += reportSection('Private manager notes', privateNotes);
   [['fbGeneral','General feedback'],['fbPositive','What is going well'],['fbImprove','What to work on'],['fbComms','How you will work together'],['vision','Company direction'],['empSuccess','What success looks like']].forEach(function(pair){
@@ -2450,18 +2458,17 @@ function teamReport() {
   var html = '<article class="report">';
   html += letterhead('Team summary');
   html += '<h1>' + esc((session && session.name) || 'Team review') + '</h1>';
-  html += '<table class="team"><thead><tr><th>Name</th><th class="role">Role</th><th>Overall</th><th>Strengths</th><th>Areas</th></tr></thead><tbody>';
+  html += '<table class="team"><thead><tr><th>Name</th><th class="role">Role</th><th>Overall</th><th>Shared note</th></tr></thead><tbody>';
   var shown = 0;
   people.forEach(function(emp){
     var f = emp.fields || {};
     if (!String(f.empName || '').trim() && !String(f.jobTitle || '').trim() && !hasAnyScore(emp)) return;
     shown++;
     var score = scoreSummary(emp);
-    var strength = String(f.fbShared || f.fbPositive || '').trim().split(/\n/)[0] || '';
-    var area = String(f.fbShared || '').trim().split(/\n/).slice(1).join(' ') || '';
-    html += '<tr><td>' + esc(displayName(emp)) + '</td><td class="role">' + esc(String(f.jobTitle || '').trim()) + '</td><td>' + esc(score.text) + '</td><td class="note">' + esc(strength || '-') + '</td><td class="note">' + esc(area || '-') + '</td></tr>';
+    var note = String(f.fbShared || '').trim();
+    html += '<tr><td>' + esc(displayName(emp)) + '</td><td class="role">' + esc(String(f.jobTitle || '').trim()) + '</td><td>' + esc(score.text) + '</td><td class="note">' + esc(note || '-') + '</td></tr>';
   });
-  if (!shown) html += '<tr><td colspan="5">No employees are on this review yet.</td></tr>';
+    if (!shown) html += '<tr><td colspan="4">No employees are on this review yet.</td></tr>';
   html += '</tbody></table></article>';
   return html;
 }
@@ -2782,7 +2789,16 @@ function createSession(name, silent) {
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
     activeEmployeeId: null,
-    employees: []
+    employees: [],
+    companyId: (function () {
+      var saved = window.StructureCompany && StructureCompany.recallCompany && StructureCompany.recallCompany();
+      return saved && saved.company && saved.company.id || '';
+    })(),
+    companyName: (function () {
+      var saved = window.StructureCompany && StructureCompany.recallCompany && StructureCompany.recallCompany();
+      var c = saved && saved.company;
+      return c && (c.name || c.legalName) || '';
+    })()
   };
   var emp = blankEmployee();
   session.employees.push(emp);
@@ -3022,7 +3038,7 @@ function renderSavedHome() {
     var strong = document.createElement('strong');
     strong.textContent = String(s.name || '').trim() || 'Untitled review';
     var span = document.createElement('span');
-    span.textContent = progressPhrase(s) + ' · ' + savedWhen(s.updatedAt);
+    span.textContent = (s.companyName ? s.companyName + ' · ' : '') + progressPhrase(s) + ' · ' + savedWhen(s.updatedAt);
     btn.appendChild(strong);
     btn.appendChild(span);
     btn.onclick = function(){ resumeSession(s.id); };
@@ -3180,7 +3196,7 @@ function renderOtherSessions() {
     var strong = document.createElement('strong');
     strong.textContent = String(s.name || '').trim() || 'Untitled review';
     var span = document.createElement('span');
-    span.textContent = progressPhrase(s) + ' · ' + savedWhen(s.updatedAt);
+    span.textContent = (s.companyName ? s.companyName + ' · ' : '') + progressPhrase(s) + ' · ' + savedWhen(s.updatedAt);
     btn.appendChild(strong);
     btn.appendChild(span);
     btn.onclick = function(){ resumeSession(s.id); };
@@ -3624,19 +3640,28 @@ if (window.StructureCompany) {
     },
     onNew: function () {
       loading = true;
+      DB.activeSessionId = null;
       DB.companyName = '';
       DB.companyLogo = '';
-      DB.sessions = [];
-      DB.activeSessionId = null;
       showIntro();
-      DB.sessions = [];
-      DB.activeSessionId = null;
-      DB.companyName = '';
-      DB.companyLogo = '';
       loading = false;
       scheduleSave();
     },
-    onFile: function (company) { attachPlan90(company); if (activeSession()) showTeam(); },
+    onFile: function (company) {
+      var id = company && company.company && company.company.id;
+      var session = activeSession();
+      if (session && id) {
+        var openedName = company.company && (company.company.name || company.company.legalName) || '';
+        var otherCompany = session.companyId && session.companyId !== id;
+        var otherName = !session.companyId && session.companyName && openedName && session.companyName !== openedName;
+        if (otherCompany || otherName) {
+          DB.activeSessionId = null;
+          showIntro();
+        } else if (!session.companyId) session.companyId = id;
+      }
+      attachPlan90(company);
+      if (activeSession()) showTeam();
+    },
     onUse: function (company) {
       var result = addPeople((company.roster || []).map(function (row) {
         return { name: row.name, role: row.role, dept: row.department };
