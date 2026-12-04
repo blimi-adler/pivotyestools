@@ -591,7 +591,7 @@
       <button class="btn-secondary" style="font-size:12px;padding:7px 14px" onclick="generatePost('short')">Short (WhatsApp / social)</button>
       <button class="btn-secondary" style="font-size:12px;padding:7px 14px" onclick="generatePost('full')">Full (Indeed / LinkedIn)</button>
     </div>
-    <p id="companyNameFlag" class="hint" style="display:none;color:var(--red)">Add a company name in the box at the top. The ad uses [Company name] until you do.</p>
+    <p id="companyNameFlag" class="hint" style="display:none;color:var(--red)">Add your company name in the box at the top before you copy or export.</p>
     <div id="generatedPost" style="display:none">
       <textarea id="postCopy" style="min-height:160px;font-size:13px;line-height:1.6"></textarea>
       <button class="add-link" style="margin-top:6px" onclick="copyPost()">&#10003; Copy to clipboard</button>
@@ -837,10 +837,10 @@
 </div><!-- /main -->
 <div id="hirePrint"></div>
 
-<script src="structure-company.js?v=2026-12-04.2"></script>
+<script src="structure-company.js?v=2026-12-04.3"></script>
 <script>
 (function () {
-  var need = "2026-12-04.2";
+  var need = "2026-12-04.3";
   var lib = window.StructureCompany;
   function older(have, want) {
     var a = String(have || "").split(/[.-]/).map(function (n) { return parseInt(n, 10) || 0; });
@@ -1418,7 +1418,7 @@ function updateProgress(n) {
 }
 
 function restart(skipSave) {
-  if (!skipSave) saveCandidateData();
+  if (skipSave !== true && skipSave !== 'screen') saveCandidateData();
   S = {candidates:[],activeCandidateIdx:0,niceSkills:[],customFilterQs:[],current:-1,_forward:null,_decision:null,_intScores:{},workSetting:'office',quickScore:false,phoneEdited:false,interviewEdited:false,onboardEdited:false,phoneQuestions:null,interviewSections:null,onboardItems:null,onboardChecked:{}};
   document.querySelectorAll('input[type=text],input[type=number],textarea').forEach(function(i){
     if (i.closest && i.closest('.sc-sticky')) return;
@@ -1457,8 +1457,20 @@ function restart(skipSave) {
   if (offerBtn) offerBtn.style.display = 'none';
   formLoadedFor = null;
   S._decision = null;
-  if (companyApi && companyApi.clearNotice) companyApi.clearNotice();
-  try { localStorage.removeItem('structure.rightHire.v1'); } catch (e) {}
+  if (skipSave !== 'screen' && companyApi && companyApi.clearNotice) companyApi.clearNotice();
+  if (skipSave !== 'screen') {
+    try {
+      var raw = localStorage.getItem('structure.rightHire.v1');
+      var bag = raw ? JSON.parse(raw) : null;
+      var id = hireCompanyId();
+      if (bag && bag.companies && id) {
+        delete bag.companies[id];
+        localStorage.setItem('structure.rightHire.v1', JSON.stringify(bag));
+      } else {
+        localStorage.removeItem('structure.rightHire.v1');
+      }
+    } catch (e) {}
+  }
   dirtySinceFile = false;
 }
 
@@ -1710,7 +1722,8 @@ function jobAdText(type) {
   var named = companyDisplayName();
   var flag = document.getElementById('companyNameFlag');
   if (flag) flag.style.display = named ? 'none' : 'block';
-  var company = named || '[Company name]';
+  var company = named;
+  if (!company && flag) flag.style.display = 'block';
   var apply = howToApplyText();
   var places = postPlaces();
   if(type === 'short') {
@@ -1761,6 +1774,7 @@ function jobAdText(type) {
     post += 'HOW TO APPLY\n' + apply;
   }
 
+  if (!company) post = 'Add your company name.\n\n' + post;
   return post;
 }
 function generatePost(type) {
@@ -2644,7 +2658,7 @@ if (window.StructureCompany) {
         return { id: seat.id, label: (seat.title || 'Open seat') + (count ? ', ' + count + (count === 1 ? ' activity' : ' activities') : '') };
       });
     },
-    onNew: function () { restart(true); },
+    onNew: function () { restart('screen'); },
     onUse: fillOpenSeat,
     onFile: function (company) {
       var saved = company.tools && company.tools.rightHire;
@@ -2771,19 +2785,38 @@ function rememberCurrentOffer(payload) {
     localStorage.setItem('structure.company.v1', JSON.stringify(company));
   } catch (e) {}
 }
+function hireCompanyId() {
+  try {
+    var saved = window.StructureCompany && StructureCompany.recallCompany && StructureCompany.recallCompany();
+    return saved && saved.company && saved.company.id || '';
+  } catch (e) { return ''; }
+}
+function hireSnapshot() {
+  return {
+    _version: 1,
+    _tool: 'right-hire-guide',
+    savedAt: new Date().toISOString(),
+    current: S.current,
+    activeCandidateIdx: S.activeCandidateIdx,
+    candidates: S.candidates,
+    jobFields: getJobFields()
+  };
+}
 function persistHire() {
   if (hireLoading) return;
   rememberOfferNames();
   try {
-    localStorage.setItem('structure.rightHire.v1', JSON.stringify({
-      _version: 1,
-      _tool: 'right-hire-guide',
-      savedAt: new Date().toISOString(),
-      current: S.current,
-      activeCandidateIdx: S.activeCandidateIdx,
-      candidates: S.candidates,
-      jobFields: getJobFields()
-    }));
+    var id = hireCompanyId();
+    var raw = localStorage.getItem('structure.rightHire.v1');
+    var bag = raw ? JSON.parse(raw) : null;
+    if (!id) return;
+    if (!bag || !bag.companies) {
+      var fresh = { _version: 2, _tool: 'right-hire-guide', companies: {} };
+      if (bag && bag.jobFields) fresh.companies[id] = bag;
+      bag = fresh;
+    }
+    bag.companies[id] = hireSnapshot();
+    localStorage.setItem('structure.rightHire.v1', JSON.stringify(bag));
   } catch (e) {}
 }
 function hireLetterhead(subtitle) {
@@ -2793,7 +2826,8 @@ function hireLetterhead(subtitle) {
   if (name && String(brand.name || '').trim() === name && String(brand.logo || '').indexOf('data:image/') === 0) {
     logo = '<img src="' + brand.logo + '" alt="">';
   }
-  return '<header class="letter">' + logo + '<div><strong>' + esc(name || '[Company name]') + '</strong><div class="meta">' + esc(subtitle) + '</div></div></header>';
+  if (!name) return '<header class="letter"><div class="meta">' + esc(subtitle) + '</div></header>';
+  return '<header class="letter">' + logo + '<div><strong>' + esc(name) + '</strong><div class="meta">' + esc(subtitle) + '</div></div></header>';
 }
 function sectionScoreFor(cand, sec) {
   if (!cand || !cand.intScores) return null;
@@ -2935,7 +2969,10 @@ document.addEventListener('change', function(){ scheduleSave(); });
   if (!raw) return;
   var data = null;
   try { data = JSON.parse(raw); } catch (e) { return; }
-  if (!data || data._tool !== 'right-hire-guide' || !data.jobFields) return;
+  if (!data || data._tool !== 'right-hire-guide') return;
+  var hireId = hireCompanyId();
+  if (data.companies) data = hireId ? data.companies[hireId] : null;
+  if (!data || !data.jobFields) return;
   hireLoading = true;
   S.candidates = data.candidates || [];
   S.candidates.forEach(function(c){
