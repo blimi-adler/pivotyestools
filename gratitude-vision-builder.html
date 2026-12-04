@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="gv-version" content="2026-12-04.3">
 <title>Gratitude Vision Builder</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
@@ -27,7 +28,12 @@ nav a b{display:block;font-weight:500;color:var(--ink);font-size:15px}
 nav a.on{border-color:var(--acc)}nav a.on b{color:var(--acc)}
 nav a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .step{display:none}.step.on{display:block}
-body.choosing nav,body.choosing .modebar{display:none}
+body.choosing nav,body.choosing .modebar,body.choosing .foot-save{display:none}
+body:not(.choosing) h1,body:not(.choosing) .lede,body:not(.choosing) .device{display:none}
+body:not(.choosing) .top{align-items:center}
+body:not(.choosing) .modebar{margin:0}
+body:not(.choosing) .wrap{padding-top:20px}
+body:not(.choosing) nav{margin:12px 0 18px}
 .sub{color:var(--mut);margin:0 0 20px;max-width:64ch}
 input,select,textarea{font:inherit;font-size:16px;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:8px;padding:10px 12px;min-height:44px;width:100%}
 textarea{resize:vertical;min-height:72px;line-height:1.5}
@@ -76,6 +82,13 @@ body.on-finish #sheet{display:block}
 #sheet .when{color:#6B6560;font-size:14px;margin:0 0 16px}
 #sheet .vision{margin:10px 0 0;white-space:pre-wrap}
 #sheet h3{font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:#6B6560;margin:18px 0 6px;font-weight:600}
+#sheet .who{font-family:"Cormorant Garamond",Georgia,serif;font-size:22px;margin:0 0 4px}
+.tool-foot{font-size:13px;color:var(--mut);margin:28px 0 0}
+.confirm{position:fixed;inset:0;background:rgba(41,45,48,.35);display:flex;align-items:center;justify-content:center;padding:20px;z-index:5}
+.confirm[hidden]{display:none!important}
+.confirm-card{background:#fff;color:var(--ink);border-radius:14px;padding:22px 22px 18px;max-width:440px;width:100%;box-shadow:0 12px 40px rgba(41,45,48,.16)}
+.confirm-card h2{font-size:32px;margin-bottom:8px}
+.confirm-card p{margin:0;color:var(--mut)}
 @media(max-width:700px){
   .top{flex-direction:column}
   .tools{align-items:flex-start}
@@ -92,13 +105,39 @@ body.on-finish #sheet{display:block}
   @page{size:letter;margin:0.65in}
   body{background:#fff!important;color:#1d1a18!important}
   .wrap{max-width:none;padding:0}
-  .wrap > *:not(#sheet),.toast{display:none!important}
+  .wrap > *:not(#sheet),.toast,.confirm,.tool-foot,.refresh-note{display:none!important}
   #sheet,body.on-finish #sheet,body:not(.on-finish) #sheet{display:block!important;border:0;border-radius:0;margin:0;padding:0;background:#fff!important;color:#1d1a18!important}
   #sheet .aff{font-size:18px}
 }
 </style>
 </head>
 <body class="choosing">
+<script>
+(function () {
+  var meta = document.querySelector('meta[name="gv-version"]');
+  var here = meta && meta.content;
+  if (!here || location.protocol === 'file:') return;
+  fetch(location.pathname + '?check=' + Date.now(), {cache: 'no-store'}).then(function (r) {
+    return r.text();
+  }).then(function (html) {
+    var m = String(html).match(/name="gv-version"\s+content="([^"]+)"/);
+    if (!m || m[1] === here) return;
+    var note = document.createElement('p');
+    note.className = 'refresh-note';
+    note.setAttribute('role', 'alert');
+    note.style.cssText = 'margin:0;padding:12px 16px;background:#F3E4D4;color:#292D30;font:16px/1.4 Outfit,system-ui,sans-serif';
+    var a = document.createElement('a');
+    var params = new URLSearchParams(location.search);
+    params.delete('v');
+    params.delete('check');
+    var q = params.toString();
+    a.href = location.pathname + (q ? '?' + q + '&' : '?') + 'v=' + encodeURIComponent(m[1]) + location.hash;
+    a.textContent = 'Please refresh the page to finish updating.';
+    note.appendChild(a);
+    document.body.insertBefore(note, document.body.firstChild);
+  }).catch(function () {});
+})();
+</script>
 <div class="wrap">
   <div class="top">
     <div>
@@ -191,10 +230,20 @@ body.on-finish #sheet{display:block}
   <section class="step" id="s-finish">
     <h2>Your sheet</h2>
     <p class="sub">One page: your picture and your gratitude list. Print it, or save it as a PDF from the print window.</p>
+    <div class="field"><label for="sheetName">Name (optional)</label>
+      <input id="sheetName" autocomplete="name" placeholder="Leave this blank to leave it off"></div>
     <div class="row"><button type="button" id="printBtn">Print</button><button type="button" class="plain" data-go="morning">Back</button></div>
   </section>
 
   <article id="sheet" aria-label="Your sheet"></article>
+  <p class="tool-foot"><span class="foot-save">Saved on this device only. </span>Updated Dec 4.</p>
+</div>
+<div class="confirm" id="confirm" hidden>
+  <div class="confirm-card" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+    <h2 id="confirmTitle">Start over?</h2>
+    <p>This clears your list, your picture, saved entries and your streak on this device.</p>
+    <div class="row"><button type="button" id="confirmYes">Start over</button><button type="button" class="plain" id="confirmNo">Cancel</button></div>
+  </div>
 </div>
 <div class="toast" id="toast"></div>
 
@@ -314,7 +363,7 @@ function load() {
 function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
 function stamp() { S.items.forEach((it, i) => { if (!it.id) it.id = 'i' + Date.now().toString(36) + i; }); }
 function blank(mode) {
-  return {mode: mode || '', example: false, cleared: true, northStar: '', vision: '', entries: [], items: []};
+  return {mode: mode || '', example: false, cleared: true, northStar: '', vision: '', entries: [], items: [], name: ''};
 }
 function hasUserWork() {
   if (S.example) return false;
@@ -359,25 +408,65 @@ function adoptUrlMode() {
   loadExample(forced);
 }
 
-/* Every line starts with the same words. A name such as Sample Co keeps its capital letter. */
+/* Every line starts with the same words. Lowercase a sentence capital after "that". Keep I, acronyms, and a name such as Sample Co. */
+const VERB = /^(am|is|are|was|were|be|been|being|have|has|had|having|do|does|did|done|doing|can|could|will|would|shall|should|may|might|must|need|needs|get|gets|got|getting|go|goes|going|gone|come|comes|coming|stay|stays|staying|feel|feels|feeling|love|loves|loving|want|wants|wanted|keep|keeps|keeping|make|makes|making|run|runs|running|work|works|working|know|knows|knowing|see|sees|seeing|take|takes|taking|give|gives|giving|live|lives|living|sleep|sleeps|sleeping|wake|wakes|waking|start|starts|starting|started|stop|stops|stopping|pay|pays|paid|paying|show|shows|showing|call|calls|calling|sit|sits|sitting|talk|talks|talking|walk|walks|walking|leave|leaves|leaving|hold|holds|holding|own|owns|cover|covers|remain|remains|seem|seems|look|looks|sound|sounds|become|becomes|bring|brings|put|puts|let|lets|help|helps|use|uses|follow|follows|handle|handles|solve|solves|plan|plans|build|builds|grow|grows|rest|rests|enjoy|enjoys|miss|misses|skip|skips|rush|rushes|finish|finishes|find|finds|think|thinks|believe|believes|trust|trusts|share|shares|spend|spends|save|saves|earn|earns|fit|fits|matter|matters|belong|belongs|mean|means|stand|stands|lead|leads|drive|drives|fix|fixes|book|books|booked|open|opens|close|closes|read|reads|write|writes|learn|learns|try|tries|wait|waits|hope|hopes)$/i;
+function coreWord(w) { return String(w || '').replace(/^[^A-Za-z0-9]+|[^A-Za-z0-9]+$/g, ''); }
+function hasVerb(s) { return String(s || '').split(/\s+/).some(w => VERB.test(coreWord(w))); }
+function looksProper(first, second) {
+  const a = coreWord(first);
+  const b = coreWord(second);
+  if (!a) return false;
+  if (a.length >= 2 && a === a.toUpperCase() && /[A-Z]/.test(a)) return true;
+  if (/[A-Z]/.test(a.slice(1))) return true;
+  if (b && /^[A-Z]/.test(b) && !/^(The|A|An|My|Our|We|This|That|And|Or)$/.test(a)) return true;
+  return false;
+}
+function fixFirst(t) {
+  if (/^i'm\b/i.test(t)) return "I'm" + t.slice(t.match(/^i'm/i)[0].length);
+  if (/^i've\b/i.test(t)) return "I've" + t.slice(t.match(/^i've/i)[0].length);
+  if (/^i'll\b/i.test(t)) return "I'll" + t.slice(t.match(/^i'll/i)[0].length);
+  if (/^i'd\b/i.test(t)) return "I'd" + t.slice(t.match(/^i'd/i)[0].length);
+  if (/^i am\b/i.test(t)) return 'I am' + t.slice(t.match(/^i am/i)[0].length);
+  if (/^i\b/i.test(t)) return 'I' + t.slice(1);
+  const bits = t.split(/(\s+)/);
+  const words = bits.filter(p => p.trim());
+  if (!words.length || looksProper(words[0], words[1] || '')) return t;
+  bits[bits.findIndex(p => p.trim())] = words[0].charAt(0).toLowerCase() + words[0].slice(1);
+  return bits.join('');
+}
 function aff(raw) {
   let t = String(raw || '').trim().replace(/[.!?]+$/, '').trim();
   if (!t) return '';
-  const lead = /^(i['’]m so happy and grateful now that|i am so happy and grateful now that|i['’]m grateful that|i am grateful that|i['’]m grateful for|i am grateful for|i am grateful)\s+/i;
+  const stemRe = /^(i['’]m so happy and grateful now that|i am so happy and grateful now that)\s+/i;
+  const forRe = /^(?:(?:i['’]m|i am|we['’]re|we are)\s+)?(?:grateful|thankful)\s+for\s+/i;
+  const thatRe = /^(?:(?:i['’]m|i am|we['’]re|we are)\s+)?(?:grateful|thankful)\s+that\s+/i;
+  const bareRe = /^(?:(?:i['’]m|i am|we['’]re|we are)\s+)?(?:grateful|thankful)(?:\s+|$)/i;
   let prev;
-  do { prev = t; t = t.replace(lead, '').trim(); } while (t && t !== prev);
+  do { prev = t; t = t.replace(stemRe, '').trim(); } while (t && t !== prev);
   if (!t) return '';
-  if (/^i'm\b/i.test(t)) t = "I'm" + t.slice(t.match(/^i'm/i)[0].length);
-  else if (/^i've\b/i.test(t)) t = "I've" + t.slice(t.match(/^i've/i)[0].length);
-  else if (/^i am\b/i.test(t)) t = 'I am' + t.slice(t.match(/^i am/i)[0].length);
-  else if (/^i\b/i.test(t)) t = 'I' + t.slice(1);
-  else if (/^(the|a|an|my|our|we|this|that)\b/i.test(t)) t = t.charAt(0).toLowerCase() + t.slice(1);
+  if (forRe.test(t)) {
+    let rest = t.replace(forRe, '').trim().replace(/[.!?]+$/, '');
+    if (!rest) return '';
+    if (!hasVerb(rest)) {
+      if (!looksProper(rest.split(/\s+/)[0], rest.split(/\s+/)[1] || '')) rest = rest.charAt(0).toLowerCase() + rest.slice(1);
+      if (!/^i have\b/i.test(rest)) rest = 'I have ' + rest;
+    }
+    t = rest;
+  } else {
+    do { prev = t; t = t.replace(thatRe, '').trim(); } while (t && t !== prev);
+    t = t.replace(bareRe, '').trim();
+  }
+  if (!t) return '';
+  if (stemRe.test(t)) return aff(t);
+  t = fixFirst(t);
   return STEM + ' ' + t + '.';
 }
 function groups(list) {
   const c = copy();
-  const used = new Set();
   const blocks = [];
+  const none = list.filter(i => !i.p);
+  if (none.length) blocks.push({p: '', g: none});
+  const used = new Set();
   c.order.forEach(p => {
     const g = list.filter(i => i.p === p);
     if (g.length) { blocks.push({p, g}); used.add(p); }
@@ -385,8 +474,6 @@ function groups(list) {
   const extra = [];
   list.forEach(i => { if (i.p && !used.has(i.p) && extra.indexOf(i.p) < 0) extra.push(i.p); });
   extra.forEach(p => blocks.push({p, g: list.filter(i => i.p === p)}));
-  const none = list.filter(i => !i.p);
-  if (none.length) blocks.push({p: '', g: none});
   return blocks;
 }
 function statementsHtml(list) {
@@ -491,11 +578,12 @@ function renderSheet() {
   const c = copy();
   const d = new Date();
   const when = d.toLocaleDateString(undefined, {weekday: 'long', month: 'long', day: 'numeric', year: 'numeric'});
+  const who = S.name && S.name.trim() ? `<p class="who">${esc(S.name.trim())}</p>` : '';
   const north = S.northStar && S.northStar.trim() ? `<p class="north">${esc(S.northStar.trim())}</p>` : '';
   const vision = S.vision && S.vision.trim() ? `<p class="vision">${esc(S.vision.trim())}</p>` : '';
   const list = groups(flipped()).map(b => (b.p ? `<h3>${esc(b.p)}</h3>` : '') + b.g.map(i => `<p class="aff">${esc(aff(i.flip))}</p>`).join('')).join('');
-  const empty = !north && !vision && !list ? '<p class="empty">Your picture and your gratitude list will show here.</p>' : '';
-  $('sheet').innerHTML = `<p class="when">${esc(when)}</p><h2>${esc(c.sheet)}</h2>${north}${vision}${list}${empty}`;
+  const empty = !who && !north && !vision && !list ? '<p class="empty">Your picture and your gratitude list will show here.</p>' : '';
+  $('sheet').innerHTML = `<p class="when">${esc(when)}</p>${who}<h2>${esc(c.sheet)}</h2>${north}${vision}${list}${empty}`;
 }
 
 $('addForm').addEventListener('submit', e => {
@@ -546,6 +634,7 @@ $('flips').addEventListener('change', e => {
   renderSheet();
 });
 $('north').addEventListener('input', e => { S.northStar = e.target.value; S.example = false; save(); renderSheet(); });
+$('sheetName').addEventListener('input', e => { S.name = e.target.value; S.example = false; save(); renderSheet(); });
 $('visionTxt').addEventListener('input', e => { S.vision = e.target.value; S.example = false; save(); renderSheet(); });
 $('copyVision').addEventListener('click', async () => {
   try { await navigator.clipboard.writeText(allText()); toast('Copied'); }
@@ -570,6 +659,14 @@ let tPaused = false;
 function paintTimer() {
   $('tN').textContent = tLeft > 0 ? String(tLeft) : '✓';
   $('tBtn').textContent = tH ? 'Pause' : (tLeft <= 0 ? 'Again' : (tPaused ? 'Resume' : 'Start 60 seconds'));
+}
+function pauseTimer() {
+  if (!tH) { if ($('tN')) paintTimer(); return; }
+  clearInterval(tH);
+  tH = null;
+  tPaused = tLeft > 0;
+  if ($('tLive')) $('tLive').textContent = tPaused ? 'Paused.' : '';
+  if ($('tN')) paintTimer();
 }
 function stopTimer() {
   if (tH) { clearInterval(tH); tH = null; }
@@ -624,15 +721,16 @@ function choose(mode) {
   else show();
 }
 $('switchMode').addEventListener('click', () => {
-  stopTimer();
+  pauseTimer();
   setUrlMode('');
   S.mode = '';
   save();
   if (location.hash) location.hash = '';
   else show();
 });
-$('startOver').addEventListener('click', () => {
-  if (!confirm('Start over? This clears your list, your picture, saved entries and your streak on this device.')) return;
+function closeReset() { $('confirm').hidden = true; }
+function doReset() {
+  closeReset();
   stopTimer();
   const forced = modeFromUrl();
   S = blank(forced);
@@ -640,7 +738,12 @@ $('startOver').addEventListener('click', () => {
   applied = '';
   if (location.hash) location.hash = '';
   show();
-});
+}
+$('startOver').addEventListener('click', () => { $('confirm').hidden = false; $('confirmNo').focus(); });
+$('confirmYes').addEventListener('click', doReset);
+$('confirmNo').addEventListener('click', closeReset);
+$('confirm').addEventListener('click', e => { if (e.target === $('confirm')) closeReset(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('confirm').hidden) closeReset(); });
 $('printBtn').addEventListener('click', () => { renderSheet(); window.print(); });
 window.addEventListener('beforeprint', renderSheet);
 
@@ -658,7 +761,7 @@ function show() {
     $('s-choose').classList.add('on');
     steps.forEach(id => $('s-' + id).classList.remove('on'));
     document.querySelectorAll('#nav a').forEach(a => a.classList.remove('on'));
-    if (lastStep !== 'choose') { lastStep = 'choose'; stopTimer(); window.scrollTo(0, 0); }
+    if (lastStep !== 'choose') { if (lastStep === 'morning') pauseTimer(); lastStep = 'choose'; window.scrollTo(0, 0); }
     return;
   }
   $('s-choose').classList.remove('on');
@@ -669,9 +772,10 @@ function show() {
   if (s === 'flip') renderFlips();
   if (s === 'vision') renderVision();
   if (s === 'morning') renderMorning();
+  if (s === 'finish' && document.activeElement !== $('sheetName')) $('sheetName').value = S.name || '';
   renderSheet();
   if (s !== lastStep) {
-    if (s !== 'morning') stopTimer();
+    if (lastStep === 'morning') pauseTimer();
     lastStep = s;
     window.scrollTo(0, 0);
   }
