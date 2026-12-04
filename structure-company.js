@@ -1,6 +1,6 @@
 /* Shared company file for the structure tools.
    Twin file: this copy must stay identical in structure-internal-tools and pivotyestools.
-   Library version: 2026-12-03.5
+   Library version: 2026-12-03.6
    A browser opens and saves a JSON file. Nothing is uploaded.
    The owner pack and the team assessment are read here.
    Pay, private notes, and keep/coach/reassign/replace never enter the roster. */
@@ -11,7 +11,7 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   var APP = 'structure-company';
   var VERSION = 1;
-  var LIB = '2026-12-03.5';
+  var LIB = '2026-12-03.6';
   var COMPANY_KEY = 'structure.company.v1';
   var ROSTER_KEYS = ['id', 'name', 'role', 'department', 'place', 'manager', 'startDate'];
 
@@ -272,6 +272,9 @@
     });
   }
 
+  function forgetCompany() {
+    try { if (typeof localStorage !== 'undefined') localStorage.removeItem(COMPANY_KEY); } catch (e) {}
+  }
   function rememberCompany(company) {
     try { if (typeof localStorage !== 'undefined') localStorage.setItem(COMPANY_KEY, JSON.stringify(company)); } catch (e) {}
   }
@@ -903,9 +906,10 @@
       '.sc-logo-col{display:flex;align-items:center;gap:8px}',
       '.sc-logo-col img{height:36px;width:auto;max-width:88px;object-fit:contain;background:#F6F1E8;border:1px solid #E3D9CA;border-radius:8px}',
       '.sc-brand-note{flex-basis:100%;margin:0;font-size:12px;color:#6B6560}',
+      '.sc-loaded-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:0 22px 10px;background:#F6F1E8;font-family:"DM Sans",Arial,sans-serif;font-size:13px;color:#6B6560}',
       'body.sc-ready .site-header{display:none}',
       '@media(max-width:900px){.sc-sticky{position:static}.sc-bar{flex-wrap:wrap;min-height:0;padding:8px 12px;gap:8px}.sc-tool{font-size:13px}.sc-btn{padding:6px 10px;font-size:12px}.sc-company input{width:120px;padding:6px 8px}}',
-      '@media print{html,body{background:#fff !important}h1 em,.screen-title em{color:#292D30 !important}.sc-sticky,.sc-bar,.sc-sub,.sc-brand,body.sc-ready .site-header,.ph-logo,.ph-title,.print-header > img{display:none !important}.print-header{display:block !important;background:transparent !important;border:0 !important;padding:0 !important;margin:0 0 12px !important}.sc-letterhead{display:block !important}}'
+      '@media print{html,body{background:#fff !important}h1 em,.screen-title em{color:#292D30 !important}.sc-sticky,.sc-bar,.sc-sub,.sc-brand,.sc-loaded-row,body.sc-ready .site-header,.ph-logo,.ph-title,.print-header > img{display:none !important}.print-header{display:block !important;background:transparent !important;border:0 !important;padding:0 !important;margin:0 0 12px !important}.sc-letterhead{display:block !important}}'
     ].join('');
   }
 
@@ -934,6 +938,7 @@
       '<input class="sc-file" type="file" accept="application/json,.json" hidden>';
     bar.querySelector('.sc-tool').textContent = options.title || 'People tool';
     var nameInput = bar.querySelector('input[type="text"]');
+    nameInput.value = state.company.name || '';
     var openBtn = bar.querySelector('[data-sc="open"]');
     var saveBtn = bar.querySelector('[data-sc="save"]');
     var brandBtn = bar.querySelector('[data-sc="brand"]');
@@ -958,12 +963,19 @@
     var pick = sub.querySelector('select');
     var useBtn = sub.querySelector('.sc-btn');
 
+    var loadedRow = document.createElement('div');
+    loadedRow.className = 'sc-loaded-row';
+    loadedRow.innerHTML = '<span data-sc="loaded"></span><button type="button" class="sc-btn" data-sc="switch">Switch</button><button type="button" class="sc-btn" data-sc="new">New company</button>';
     var sticky = document.createElement('div');
     sticky.className = 'sc-sticky';
     sticky.appendChild(bar);
+    sticky.appendChild(loadedRow);
     sticky.appendChild(brand);
     sticky.appendChild(sub);
     document.body.insertBefore(sticky, document.body.firstChild);
+    var switchBtn = loadedRow.querySelector('[data-sc="switch"]');
+    var newBtn = loadedRow.querySelector('[data-sc="new"]');
+    var confirmingNew = false;
 
     function paintBrand() {
       activeCompany = state.company;
@@ -980,6 +992,13 @@
         img.hidden = true;
       }
       paintPrintLetterhead();
+      paintLoaded();
+    }
+
+    function paintLoaded() {
+      var el = loadedRow.querySelector('[data-sc="loaded"]');
+      if (!el) return;
+      el.textContent = state.company.name ? ('Loaded ' + state.company.name + '.') : 'No company loaded.';
     }
 
     function paintPrintLetterhead() {
@@ -1055,6 +1074,28 @@
       state.company.name = nameInput.value.trim();
       activeCompany = state.company;
       paintPrintLetterhead();
+      paintLoaded();
+    });
+    switchBtn.addEventListener('click', function () {
+      confirmingNew = false;
+      newBtn.textContent = 'New company';
+      fileInput.click();
+    });
+    newBtn.addEventListener('click', function () {
+      if (!confirmingNew) {
+        confirmingNew = true;
+        newBtn.textContent = 'Confirm clear';
+        setMessage('Clear the saved company and start fresh? This removes it from this browser.');
+        return;
+      }
+      confirmingNew = false;
+      newBtn.textContent = 'New company';
+      state = blank();
+      forgetCompany();
+      nameInput.value = '';
+      paintBrand();
+      setMessage('Started a new company.');
+      if (typeof options.onNew === 'function') options.onNew(state);
     });
 
     openBtn.addEventListener('click', function () { fileInput.click(); });
@@ -1158,6 +1199,7 @@
     datedFileName: datedFileName,
     COMPANY_KEY: COMPANY_KEY,
     rememberCompany: rememberCompany,
+    forgetCompany: forgetCompany,
     recallCompany: recallCompany,
     canonicalFunction: canonicalFunction,
     describeFile: describeFile,
