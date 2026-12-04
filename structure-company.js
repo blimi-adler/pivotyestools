@@ -1,6 +1,6 @@
 /* Shared company file for the structure tools.
    Twin file: this copy must stay identical in structure-internal-tools and pivotyestools.
-   Library version: 2026-12-04.1
+   Library version: 2026-12-04.2
    A browser opens and saves a JSON file. Nothing is uploaded.
    The owner pack and the team assessment are read here.
    Pay, private notes, and keep/coach/reassign/replace never enter the roster. */
@@ -11,7 +11,17 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   var APP = 'structure-company';
   var VERSION = 1;
-  var LIB = '2026-12-04.1';
+  var LIB = '2026-12-04.2';
+  var TOOL_KEYS = [
+    'structure.company.v1',
+    'structure.performanceEval.v1',
+    'structure.rightHire.v1',
+    'structure.systemsReview.v1',
+    'structure.offerHandoff',
+    'pivotyes-handbook-draft-v1',
+    'structure.activityMap.v1',
+    'structure.teamAssessment.v1'
+  ];
   var COMPANY_KEY = 'structure.company.v1';
   var ROSTER_KEYS = ['id', 'name', 'role', 'department', 'place', 'manager', 'startDate'];
 
@@ -273,7 +283,11 @@
   }
 
   function forgetCompany() {
-    try { if (typeof localStorage !== 'undefined') localStorage.removeItem(COMPANY_KEY); } catch (e) {}
+    try {
+      if (typeof localStorage === 'undefined') return;
+      TOOL_KEYS.forEach(function (key) { localStorage.removeItem(key); });
+    } catch (e) {}
+    try { if (typeof sessionStorage !== 'undefined') sessionStorage.removeItem('structure.systems.bannerOff'); } catch (e) {}
   }
   function rememberCompany(company) {
     try { if (typeof localStorage !== 'undefined') localStorage.setItem(COMPANY_KEY, JSON.stringify(company)); } catch (e) {}
