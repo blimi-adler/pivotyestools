@@ -302,7 +302,15 @@
     .redist-board { display: grid !important; grid-template-columns: 1fr 1fr !important; gap: 8pt !important; }
     .redist-col { background: #fff !important; border: 0.5pt solid #E4E4E4 !important; padding: 10pt !important; }
     .redist-task-chip { background: #FFFFFF !important; border: 0.5pt solid #E4E4E4 !important; padding: 5pt 8pt !important; border-radius: 6pt !important; }
-    .analysis-result { display: block !important; background: #fff !important; border: 0.5pt solid #E4E4E4 !important; border-radius: 8pt !important; box-shadow: none !important; padding: 12pt !important; }
+    .analysis-result:has(.analysis-body:not(:empty)) { display: block !important; background: #fff !important; border: 0.5pt solid #E4E4E4 !important; border-radius: 8pt !important; box-shadow: none !important; padding: 12pt !important; }
+    body.printing-sheet .main, body.printing-sheet .site-header, body.printing-sheet .progress-wrap, body.printing-sheet .sc-bar, body.printing-sheet .sc-sub, body.printing-sheet .sc-brand { display: none !important; }
+    body.printing-sheet #rolePrint { display: block !important; background: #fff; color: #292D30; font-family: 'DM Sans', Arial, sans-serif; font-size: 11pt; line-height: 1.45; }
+    #rolePrint { display: none; }
+    #rolePrint h1 { font-size: 22pt; font-weight: 500; margin: 0 0 8px; }
+    #rolePrint h2 { font-size: 13pt; margin: 14px 0 6px; }
+    #rolePrint table { width: 100%; border-collapse: collapse; }
+    #rolePrint td, #rolePrint th { text-align: left; vertical-align: top; padding: 4px 6px; border-bottom: 1px solid #E4E4E4; }
+    #rolePrint .line { border-bottom: 1px solid #292D30; height: 28px; margin-top: 12px; }
     .analysis-result h3 { font-size: 12pt !important; color: #292D30 !important; }
     .analysis-body { font-size: 9.5pt !important; color: #292D30 !important; }
     .pdf-val { display: block !important; font-size: 10pt; color: #292D30; padding: 3pt 0; border-bottom: 0.5pt solid #E4E4E4; line-height: 1.5; }
@@ -593,10 +601,11 @@
   <div class="btn-row">
     <button class="btn-secondary" onclick="goTo(2)">&larr; Back</button>
     <div class="sp"></div>
-    <button class="btn-secondary" onclick="exportPDF()" style="display:inline-flex;align-items:center;gap:8px">
+    <button class="btn-secondary" onclick="printEmployeeSheet()" style="display:inline-flex;align-items:center;gap:8px">
       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
-      Export PDF
+      Print role sheet
     </button>
+    <button class="btn-secondary" onclick="printOwnerNotes()">Print owner notes</button>
     <button class="btn-primary" onclick="runAnalysis()">Get AI analysis &rarr;</button>
   </div>
 
@@ -638,6 +647,7 @@
 </div><!-- /main -->
 <style id="reviewPageCss"></style>
 <div id="reviewPrint"></div>
+<div id="rolePrint"></div>
 
 <script src="structure-company.js?v=2026-12-03.5"></script>
 <script>
@@ -795,7 +805,7 @@ function renderTaskStats() {
   if (total === 0) { vb.innerHTML=''; return; }
   var creepPct = total > 0 ? Math.round(creep/total*100) : 0;
   if (creepPct >= 30) {
-    vb.innerHTML = '<div class="verdict improve"><h3>Significant scope creep: '+creepPct+'% of tasks don\'t belong here.</h3><p>Nearly a third of what this person does isn\'t their job. That\'s not an efficiency problem. It\'s a structural one. Before anything else, those tasks need a home.</p></div>';
+    vb.innerHTML = '<div class="verdict improve"><h3>Significant scope creep: '+creepPct+'% of tasks don\'t belong here.</h3><p>'+creepPct+'% of what this person does isn\'t their job. That\'s not an efficiency problem. It\'s a structural one. Before anything else, those tasks need a home.</p></div>';
   } else if (creep > 0) {
     vb.innerHTML = '<div class="verdict info"><h3>Some scope creep present.</h3><p>'+creep+' task'+(creep>1?'s':'')+' flagged as outside this role. Worth addressing. Even a few misplaced responsibilities add up over time.</p></div>';
   } else if (total >= 10) {
@@ -962,7 +972,67 @@ Be direct. No filler. Write for a business owner.`;
 }
 
 /* ── PDF EXPORT ── */
-function exportPDF() {
+function typedCompanyName() {
+  var bar = document.querySelector('.sc-company input');
+  var typed = bar ? bar.value.trim() : '';
+  if (typed) return typed;
+  var brand = window.StructureCompany && StructureCompany.branding ? StructureCompany.branding() : {};
+  return String(brand.legalName || brand.name || '').trim();
+}
+function printEmployeeSheet() {
+  var name = (document.getElementById('empName') || {}).value || '';
+  var role = (document.getElementById('jobTitle') || {}).value || '';
+  var purpose = (document.getElementById('newPurpose') || {}).value || (document.getElementById('rolePurpose') || {}).value || '';
+  var owned = (document.getElementById('newResps') || {}).value || '';
+  var lines = owned.split(/\n+/).map(function (s) { return s.trim(); }).filter(Boolean);
+  if (!lines.length) lines = (S.tasks || []).filter(function (t) { return t.desc && t.belongs === 'Yes, core role'; }).map(function (t) { return t.desc; });
+  var html = '<h1>' + esc(name || 'Role') + '</h1>';
+  html += '<p>' + esc([role, typedCompanyName()].filter(Boolean).join(' · ')) + '</p>';
+  html += '<h2>Purpose</h2><p>' + esc(purpose) + '</p>';
+  html += '<h2>What you own</h2><ul>' + lines.map(function (line) { return '<li>' + esc(line) + '</li>'; }).join('') + '</ul>';
+  html += '<h2>What changed</h2><table><thead><tr><th>What</th><th>Before</th><th>Now</th></tr></thead><tbody>';
+  (S.tasks || []).forEach(function (t) {
+    if (!t.desc) return;
+    var now = (S.redistDecisions && S.redistDecisions[t.id]) || 'Stays';
+    if (now === 'Stays' && t.belongs === 'Yes, core role') return;
+    var who = (S.redistAssign && S.redistAssign[t.id]) || '';
+    html += '<tr><td>' + esc(t.desc) + '</td><td>' + esc(t.belongs || '') + '</td><td>' + esc(now + (who ? ', ' + who : '')) + '</td></tr>';
+  });
+  html += '</tbody></table>';
+  var next = [(document.getElementById('timeline') || {}).value, (document.getElementById('followUp') || {}).value].filter(function (s) { return s && String(s).trim(); });
+  html += '<h2>Next steps</h2><ul>' + next.map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('') + '</ul>';
+  html += '<h2>Sign-off</h2><div class="line">Employee signature</div><div class="line">Manager signature</div><div class="line">Date</div>';
+  var mount = document.getElementById('rolePrint');
+  if (!mount) return;
+  mount.innerHTML = html;
+  document.body.classList.add('printing-sheet');
+  var prev = document.title;
+  document.title = 'Role · ' + (name || role || 'Role');
+  window.print();
+  setTimeout(function () { document.body.classList.remove('printing-sheet'); document.title = prev; }, 1000);
+}
+function printOwnerNotes() {
+  var name = (document.getElementById('empName') || {}).value || '';
+  var mount = document.getElementById('rolePrint');
+  if (!mount) return;
+  var html = '<h1>Owner notes' + (name ? ' · ' + esc(name) : '') + '</h1>';
+  function add(title, id) {
+    var el = document.getElementById(id);
+    var text = el ? String(el.value || '').trim() : '';
+    if (text) html += '<h2>' + esc(title) + '</h2><p>' + esc(text) + '</p>';
+  }
+  add('What they said', 'empWords');
+  add('What you are seeing', 'ownerObs');
+  add('Conversation plan', 'convPlan');
+  var analysis = document.getElementById('analysisBody');
+  if (analysis && analysis.textContent.trim()) html += '<h2>Analysis</h2><p>' + esc(analysis.textContent.trim()) + '</p>';
+  mount.innerHTML = html;
+  document.body.classList.add('printing-sheet');
+  window.print();
+  setTimeout(function () { document.body.classList.remove('printing-sheet'); }, 1000);
+}
+function exportPDF() { printEmployeeSheet(); }
+function exportPDFOld() {
   document.querySelectorAll('.pdf-val').forEach(function(e){e.remove();});
 
   var simple = [
@@ -1077,7 +1147,7 @@ function exportTaskList() {
     html += '<p style="color:#6B6560;font-size:14px">No tasks added yet.</p>';
   }
 
-  html += '<div class="footer"><span>' + ((window.StructureCompany && StructureCompany.branding && (StructureCompany.branding().legalName || StructureCompany.branding().name)) || 'Task list') + '</span><span>'+date+'</span></div>';
+  html += '<div class="footer"><span>' + esc(typedCompanyName() || 'Task list') + '</span><span>'+date+'</span></div>';
   html += '</body></html>';
 
   var blob = new Blob([html], {type:'text/html'});
@@ -1411,7 +1481,10 @@ function reviewLines(items) {
 function printReview() {
   stashReview();
   var brand = window.StructureCompany ? StructureCompany.branding() : {};
-  var company = brand.legalName || brand.name || 'the company';
+  var typed = typedCompanyName();
+  var stored = String(brand.legalName || brand.name || '').trim();
+  var company = typed || stored || 'the company';
+  if (typed && stored && typed.toLowerCase() !== stored.toLowerCase()) brand = { logo: '' };
   headerLogo(brand.logo).then(function (tiny) {
     var left = tiny ? 'url("' + tiny + '") "   ' + cssString(company) + '"' : '"' + cssString(company) + '"';
     document.getElementById('reviewPageCss').textContent = '@page { size: letter; margin: 0.92in 0.9in 0.85in;'
@@ -1437,11 +1510,11 @@ function printReview() {
     block('3. Daily processes', reviewLines(review.daily));
     block('4. Weekly processes', reviewLines(review.weekly));
     block('5. Expectations', reviewLines(review.expectations));
-    html += '<h2>6. What changed</h2><table><thead><tr><th>Before</th><th>Now</th></tr></thead><tbody>';
+    html += '<h2>6. What changed</h2><table><thead><tr><th>What</th><th>Before</th><th>Now</th></tr></thead><tbody>';
     review.changes.forEach(function (item) {
       if (!item.before && !item.now && !item.item) return;
       var changed = item.before.trim() !== item.now.trim();
-      html += '<tr class="' + (changed ? 'changed' : '') + '"><td>' + esc(item.before || item.item) + '</td><td>' + esc(item.now) + '</td></tr>';
+      html += '<tr class="' + (changed ? 'changed' : '') + '"><td>' + esc(item.item) + '</td><td>' + esc(item.before) + '</td><td>' + esc(item.now) + '</td></tr>';
     });
     html += '</tbody></table>';
     html += '<h2>7. Questions or concerns</h2><p>' + esc(review.questions) + '</p>';
