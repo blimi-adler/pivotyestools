@@ -23742,7 +23742,7 @@ var __async = (__this, __arguments, generator) => {
     <div class="card-title">Opening message (optional)</div>
     <div class="field">
       <label>Personal note from hiring manager</label>
-      <textarea id="openingMessage" placeholder="e.g. We are thrilled to extend this offer and look forward to welcoming you to the team. Your experience and enthusiasm stood out throughout the process..." style="min-height:80px"></textarea>
+      <textarea id="openingMessage" oninput="buildSummary()" placeholder="e.g. We are thrilled to extend this offer and look forward to welcoming you to the team. Your experience and enthusiasm stood out throughout the process..." style="min-height:80px"></textarea>
     </div>
   </div>
 
@@ -23798,10 +23798,10 @@ var __async = (__this, __arguments, generator) => {
 <style id="planPageCss"></style>
 <div id="printMount"></div>
 
-<script src="structure-company.js?v=2026-12-04.3"></script>
+<script src="structure-company.js?v=2026-12-04.4"></script>
 <script>
 (function () {
-  var need = "2026-12-04.3";
+  var need = "2026-12-04.4";
   var lib = window.StructureCompany;
   function older(have, want) {
     var a = String(have || "").split(/[.-]/).map(function (n) { return parseInt(n, 10) || 0; });
