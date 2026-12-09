@@ -162,7 +162,7 @@
 <body>
 <script>
 (function () {
-  var version = '2026-12-03';
+  var version = '2026-12-09.1';
   if (!new RegExp('[?&]v=' + version + '(?:&|$)').test(location.search)) {
     var query = location.search ? location.search + '&' : '?';
     location.replace(location.pathname + query + 'v=' + version + location.hash);
@@ -224,6 +224,11 @@
       </div>
       <label class="checkline" id="nycLine" hidden><input type="checkbox" id="nyc"> Includes a New York City worksite</label>
       <label class="checkline" id="phillyLine" hidden><input type="checkbox" id="philly"> Includes a Philadelphia worksite</label>
+      <div class="field" id="otherStateWrap" hidden style="margin-top:12px">
+        <label for="otherStateRules">Rules for the other state</label>
+        <textarea id="otherStateRules" placeholder="Type the rules that apply in that state. If this is blank, the handbook does not invent any."></textarea>
+        <p class="hint">Printed only when you type something here. The handbook does not invent a law for an unnamed state.</p>
+      </div>
       <div class="field" style="margin-top:12px">
         <label for="overviewDraft">Company overview</label>
         <textarea id="overviewDraft" placeholder="What the company does, who it serves, and what it values."></textarea>
@@ -309,6 +314,7 @@
             <div class="field"><label for="vacationMethod">How it is given</label><select id="vacationMethod"><option value="front" selected>Front-loaded</option><option value="accrued">Accrued</option></select></div>
             <div class="field"><label for="vacationWait">Days before it can be used</label><input id="vacationWait" type="number" min="0" step="1" value="0"></div>
             <div class="field" id="vacationWhenWrap"><label for="vacationWhen">Granted in full</label><select id="vacationWhen"><option value="jan1">January 1</option><option value="anniversary">Hire anniversary</option></select></div>
+            <div class="field"><label for="vacationNotice">How far ahead vacation must be requested</label><input id="vacationNotice" type="text" placeholder="For example, two weeks. Leave blank to leave it out."></div>
           </div>
           <div class="grid3" id="vacationAccrual" hidden>
             <div class="field"><label for="vacationRate">Accrual amount</label><input id="vacationRate" type="number" min="0" step="0.5" placeholder="1"></div>
@@ -351,7 +357,9 @@
       <div class="leave">
         <h3>Other leave you set here</h3>
         <div class="grid3">
-          <div class="field"><label for="bereavementDays">Bereavement days, paid</label><input id="bereavementDays" type="number" min="0" step="1" value="3"></div>
+          <div class="field"><label for="bereavementPay">Bereavement pay</label><select id="bereavementPay"><option value="paid" selected>Paid</option><option value="unpaid">Unpaid</option></select></div>
+          <div class="field"><label for="bereavementDays">Bereavement days</label><input id="bereavementDays" type="number" min="0" step="1" value="3"></div>
+          <div class="field"><label for="reviewCycle">Annual review cycle</label><input id="reviewCycle" type="text" placeholder="For example, once a year in January. Leave blank to leave it out."></div>
           <div class="field"><label for="juryPay">Jury duty pay</label><select id="juryPay"><option value="law" selected>Time off the law requires</option><option value="paid">Also pay regular wages for jury days</option></select></div>
           <div class="field"><label for="personalLeave">Unpaid personal leave</label><select id="personalLeave"><option value="none" selected>Not offered</option><option value="ask">Ask first</option><option value="days">Up to a set number of days</option></select></div>
         </div>
@@ -394,6 +402,8 @@
         <summary>More options: Jewish holiday schedule</summary>
         <label class="checkline" style="margin-top:12px"><input type="checkbox" id="equalHolidays" checked> Every employee gets the same number of paid holidays</label>
         <p class="hint" id="equalCount"></p>
+        <label class="checkline"><input type="checkbox" id="scheduleChoice"> Ask employees to choose the Jewish holiday schedule or the standard schedule</label>
+        <p class="hint" id="scheduleChoiceHint" hidden>While everyone gets the same holidays, the handbook does not ask employees to pick a schedule.</p>
         <div id="scheduleList"></div>
         <h3 style="font-size:15px;margin:14px 0 8px">Jewish holidays</h3>
         <p class="hint">Each part is its own choice. Intermediate days, Hoshana Rabbah, Shemini Atzeret, and Simchat Torah are separate. Jewish holidays begin at sundown the evening before. This schedule is printed only when you turn a Jewish holiday on.</p>
@@ -623,20 +633,33 @@ function listNames(items) {
 function brandOf() { return window.StructureCompany ? (StructureCompany.branding() || {}) : {}; }
 function legalName() { return String((brandOf().legalName) || '').trim(); }
 function companyName() { return String((brandOf().name) || '').trim(); }
-function hrName() {
-  var name = String(val('hrContact') || '').trim();
-  if (!name) return 'your manager';
-  if (/^the\s+/i.test(name)) return name.charAt(0).toLowerCase() + name.slice(1);
-  if (/^[A-Z]{2,}$/.test(name)) return name;
-  var role = /manager|owner|supervisor|director|lead|human resources|office|payroll|people team/i.test(name);
-  var person = /^[A-Z][a-z]+(?:\s+[A-Z][a-z]+)+$/.test(name) && !role;
-  if (person) return name;
-  return 'the ' + name.charAt(0).toLowerCase() + name.slice(1);
+function rolePhrase(name, fallback) {
+  var text = String(name || '').trim();
+  if (!text) return fallback || '';
+  if (/^the\s+/i.test(text)) return text.charAt(0).toLowerCase() + text.slice(1);
+  if (/^[A-Z][a-z]+(?:\s+[A-Z][a-z]+)+$/.test(text)) return text;
+  if (/^[A-Z]{2,}(?:\s+[A-Z]{2,})*$/.test(text)) return 'the ' + text;
+  if (/manager|owner|supervisor|director|lead|human resources|office|payroll|people team/i.test(text) || text === text.toLowerCase()) {
+    return 'the ' + text.charAt(0).toLowerCase() + text.slice(1);
+  }
+  return text;
 }
-function officerName() { return val('officer') || 'the owner'; }
+function hrName() { return rolePhrase(val('hrContact'), 'your manager'); }
+function officerName() { return rolePhrase(val('officer'), 'the owner'); }
 function posterPlace() {
-  var place = val('posterLocation');
+  var place = String(val('posterLocation') || '').trim().replace(/\.+$/, '');
   return place || 'where you can read it';
+}
+function postedWhere() {
+  var place = posterPlace();
+  if (place === 'where you can read it') return 'where you can read it';
+  return 'in ' + place;
+}
+function finishSentence(text) {
+  var s = String(text || '').trim();
+  if (!s) return '';
+  if (/[.!?]$/.test(s)) return s;
+  return s + '.';
 }
 function handbookFileName(company) {
   var brand = company || brandOf();
@@ -806,7 +829,12 @@ function ctx() {
     mealMinutes: val('mealMinutes') || '30',
     mealPaid: val('mealPaid') || 'unpaid',
     mileage: val('mileage'),
-    bereavement: val('bereavementDays') || '3',
+    bereavement: val('bereavementDays'),
+    bereavementPay: val('bereavementPay') || 'paid',
+    vacationNotice: val('vacationNotice'),
+    reviewCycle: val('reviewCycle'),
+    otherStateRules: val('otherStateRules'),
+    scheduleChoice: on('scheduleChoice'),
     introDays: val('introDays') || '90',
     relatives: val('relatives') || 'disclose',
     personalLeave: val('personalLeave') || 'none',
@@ -915,8 +943,20 @@ function ppeSentence(c) {
   if (c.ppeProvided === 'no') return 'You provide the protective equipment the job requires, unless a law says the company must provide it.';
   return 'The company provides the protective equipment the job requires.';
 }
+function placeList(items) {
+  var list = items.filter(Boolean);
+  if (list.length <= 1) return list[0] || '';
+  if (list.length === 2) return list[0] + ' or ' + list[1];
+  return list.slice(0, -1).join(', ') + ', or ' + list[list.length - 1];
+}
+function vehicleSpot(c) {
+  if (!c || c.vehicles === 'none') return '';
+  if (c.vehicles === 'personal') return 'a vehicle you use for work';
+  return 'a company vehicle';
+}
 function safetyBody(c) {
-  var lead = 'Threats, violence, and bullying are not allowed. Weapons are not allowed on company property or vehicles, except as state law requires. Report a threat, a hazard, or an injury immediately. Follow posted emergency steps. ' + equipmentText(c) + ' ' + ppeSentence(c);
+  var weaponWhere = placeList(['on company property', vehicleSpot(c) ? 'in ' + vehicleSpot(c) : '']);
+  var lead = 'Threats, violence, and bullying are not allowed. Weapons are not allowed ' + weaponWhere + ', except as state law requires. Report a threat, a hazard, or an injury immediately. Follow posted emergency steps. ' + equipmentText(c) + ' ' + ppeSentence(c);
   var mix = staffMix(c);
   var extra = [];
   if (mix.field) extra.push('In the field, wear the protective equipment the job requires, including on a customer site.');
@@ -950,13 +990,13 @@ function eeoStateText(code, c) {
   return '';
 }
 function eeoWorker(c) {
-  var ask = c.hr + (c.alt ? ' or ' + c.alt : '');
+  var ask = c.hr + (c.alt ? ' or ' + rolePhrase(c.alt) : '');
   var parts = [];
   parts.push(sentenceName() + ' provides equal employment opportunity. The company prohibits unlawful discrimination and harassment in hiring, pay, assignments, promotion, training, benefits, leave, discipline, and termination.');
   parts.push('Federal, state, and local laws protect you from discrimination. The company prohibits discrimination and harassment based on race, color, religion, sex (including pregnancy, childbirth, related medical conditions, sexual orientation, and transgender status), national origin, age (40 or older), disability, genetic information (including family medical history), and any other status the law protects. Retaliation for reporting, participating, or opposing unlawful practices is prohibited. Where required, the company will provide a reasonable accommodation for a known disability, a sincerely held religious belief, or a pregnancy-related limitation, unless that would cause an undue hardship.');
   var state = stateBits(c, eeoStateText);
   if (state) parts.push(state);
-  parts.push('The federal "Know Your Rights: Workplace Discrimination Is Illegal" poster is posted ' + (c.poster === 'where you can read it' ? c.poster : 'in ' + c.poster) + '. You can also read it at eeoc.gov.');
+  parts.push('The federal "Know Your Rights: Workplace Discrimination Is Illegal" poster is posted ' + postedWhere() + '. You can also read it at eeoc.gov.');
   parts.push('To report discrimination or harassment, tell ' + ask + '. The anti-harassment section explains how a report is handled.');
   return parts.join('\n\n');
 }
@@ -970,7 +1010,7 @@ function eeoOwner(c) {
   return notes.join(' ');
 }
 function harassWorker(c) {
-  var ask = c.hr + (c.alt ? ' or ' + c.alt : '');
+  var ask = c.hr + (c.alt ? ' or ' + rolePhrase(c.alt) : '');
   var base = sentenceName() + ' prohibits harassment on any legally protected basis, including sexual harassment. It can come from a supervisor, a coworker, a contractor, or a customer, in the workplace or through work messages. Report it as soon as you can to ' + ask + ', in words or in writing. The company will look into it promptly, keep it as confidential as a fair review allows, and will not retaliate against a good-faith report. A supervisor who knows and does nothing may be disciplined.';
   if (!hasCode(c, 'NY')) return base;
   var ny = 'You will receive this policy when you are hired and at each annual training, which every employee must complete.';
@@ -1010,23 +1050,34 @@ function sickWorkerOne(code, c) {
     return line;
   }
   if (code === 'NJ') return 'You earn 1 hour of sick leave per 30 hours worked, up to 40 hours a year, and you can use it after 120 days of employment. For one or two sick days in a row, the company generally will not require a doctor\'s note.';
-  if (code === 'CT') {
-    if (one.head == null || !ctCoverage(one).covered) return '';
-    return 'You earn 1 hour of paid sick leave per 30 hours worked, up to 40 hours a year. You may use it 120 days after you are hired. Up to 40 hours may carry over, and use may be capped at 40 hours a year.';
-  }
-  if (code === 'PA' && one.philly) {
-    if (one.head == null) return '';
-    var paid = one.head >= 10 ? 'It is paid at this company size.' : 'At this company size it may be unpaid.';
-    return 'You accrue one hour of sick leave per 40 hours worked, up to 40 hours a year. ' + paid;
-  }
+  if (code === 'CT') return ctSickWorker(one);
+  if (code === 'PA') return '';
   return '';
+}
+function ctGivesFullAmountUpFront() {
+  var row = readLeave('sick');
+  var days = dayCount(row.days);
+  return row.method === 'front' && days != null && days * 8 >= 40;
+}
+function ctSickWorker(c) {
+  if (c.head == null || !ctCoverage(c).covered) return '';
+  var use = 'You may use it 120 days after you are hired. You may use up to 40 hours a year.';
+  if (ctGivesFullAmountUpFront()) {
+    return 'You receive up to 40 hours of paid sick leave at the start of the year. ' + use + ' Unused hours do not carry over, because the next year is given in full at the start.';
+  }
+  return 'You earn 1 hour of paid sick leave per 30 hours worked, up to 40 hours a year. ' + use + ' Up to 40 unused hours may carry over to the next year.';
+}
+function philadelphiaSickText(c) {
+  if (!c.philly || c.head == null) return '';
+  var paid = c.head >= 10 ? 'It is paid at this company size.' : 'At this company size it may be unpaid.';
+  return 'If you work in Philadelphia: You accrue one hour of sick leave per 40 hours worked, up to 40 hours a year. ' + paid;
 }
 function sickRules(c) {
   var rules = [];
   if (hasCode(c, 'NJ')) rules.push({ code: 'NJ', hours: 40 });
   if (hasCode(c, 'NY') && c.head != null) rules.push({ code: 'NY', hours: c.head >= 100 ? 56 : 40 });
   if (hasCode(c, 'CT') && ctCoverage(c).covered) rules.push({ code: 'CT', hours: 40 });
-  if (hasCode(c, 'PA') && c.philly && c.head != null) rules.push({ code: 'PA', hours: 40 });
+  if (hasCode(c, 'PA') && c.philly && c.head != null) rules.push({ code: 'PA', label: 'Philadelphia', hours: 40 });
   return rules;
 }
 function sickPolicyText(c) {
@@ -1036,6 +1087,8 @@ function sickPolicyText(c) {
   if (grant) parts.push(grant + ' If you are part-time, sick leave the law requires still applies to you.');
   var state = stateBits(c, sickWorkerOne);
   if (state) parts.push(multiState(c) ? 'Sick and safe leave follows the law where you work.\n\n' + state : state);
+  var philly = philadelphiaSickText(c);
+  if (philly) parts.push(philly);
   return parts.join('\n\n');
 }
 function sickOwner(c) {
@@ -1049,7 +1102,10 @@ function sickOwner(c) {
     if (c.nyc) notes.push('New York City has its own Earned Safe and Sick Time law, including a written notice, a written policy, and balances on the pay stub. Confirm the current hour amounts with the city before you issue a New York City handbook. This template does not state city hour figures it has not verified.');
   }
   if (hasCode(c, 'NJ')) notes.push('Give the New Jersey written Notice of Employee Rights at hire and display the poster.');
-  if (hasCode(c, 'CT')) notes.push(ctCoverage(c).owner);
+  if (hasCode(c, 'CT')) {
+    notes.push(ctCoverage(c).owner);
+    notes.push('Connecticut lets an employer give the year\'s paid sick leave at the start of the year instead of carryover. The handbook says unused hours do not carry over only when sick leave is front-loaded and the days are at least 5, counted here as 8 hours, which is 40 hours. Otherwise it keeps the accrual and carryover wording. Source: Connecticut Department of Labor Paid Sick Leave FAQ 18, updated September 23, 2026.');
+  }
   if (hasCode(c, 'PA')) {
     notes.push('Pennsylvania has no statewide paid sick leave mandate in the sources checked for this template. If you promise sick leave, follow your written policy.');
     if (c.philly) notes.push(c.head == null ? 'Philadelphia: enter the employee count. At 10 or more, sick leave must be paid. At nine or fewer, it must be provided and may be unpaid. Notify employees and keep records for three years.' : 'Philadelphia sick leave is in the handbook for this headcount. Notify employees and keep records for three years.');
@@ -1139,10 +1195,46 @@ function fmlaOwner(c) {
   if (c.head < 50) return 'At this headcount the general federal size test is not met. Coverage also depends on 20 or more workweeks in the current or previous year, and on the worksite test of 50 employees within 75 miles. Do not promise 12 weeks of FMLA leave until counsel confirms that the law applies. The handbook does not say the Act applies.';
   return 'Headcount is 50 or more, which is only part of the federal coverage test. Coverage also depends on 20 or more workweeks in the current or previous year, and on the worksite test of 50 employees within 75 miles. An employee is generally eligible after 12 months and 1,250 hours in the prior 12 months. Do not tell employees the Act applies until counsel confirms those tests. The handbook stays conditional.';
 }
+function vacationNoticeSentence() {
+  var raw = String(val('vacationNotice') || '').trim();
+  if (!raw) return '';
+  if (/[.!?]$/.test(raw) && raw.split(/\s+/).length > 8) return raw;
+  raw = raw.replace(/\.+$/, '');
+  if (/^at least\b/i.test(raw)) return 'Request vacation ' + raw + ' ahead.';
+  return 'Request vacation at least ' + raw + ' ahead.';
+}
+function reviewWorker(c) {
+  var text = 'The company may review your performance to talk about the work, goals, and development. A review does not guarantee a pay change and does not change at-will employment. You will get feedback during your first months.';
+  var cycle = String(c.reviewCycle || '').trim();
+  if (!cycle) return text;
+  if (/[.!?]$/.test(cycle) && cycle.split(/\s+/).length > 8) return text + '\n\n' + cycle;
+  return text + '\n\nReviews happen ' + cycle.replace(/\.+$/, '') + '.';
+}
+function bereavementWorker(c) {
+  var tail = ' Tell your supervisor as soon as you can. Immediate family means a spouse or partner, child, parent, sibling, grandparent, or grandchild.';
+  var days = dayCount(c.bereavement);
+  if (c.bereavementPay === 'unpaid') {
+    if (days != null && days > 0) return 'If a member of your immediate family dies, you may take ' + dayPhrase(days) + ' of unpaid bereavement leave.' + tail;
+    return 'If a member of your immediate family dies, you may take unpaid bereavement leave.' + tail;
+  }
+  if (days != null && days > 0) return 'If a member of your immediate family dies, you may take ' + dayPhrase(days) + ' of paid bereavement leave.' + tail;
+  return 'If a member of your immediate family dies, you may take bereavement leave.' + tail;
+}
+function smokeWorker(c) {
+  var where = placeList(['on company property', vehicleSpot(c) ? 'in ' + vehicleSpot(c) : '', 'on job sites']);
+  return 'Smoking, vaping, and cannabis use are not allowed ' + where + '.';
+}
+function otherStateText(c) {
+  if (!hasCode(c, 'OTHER')) return '';
+  return String(c.otherStateRules || '').trim();
+}
 function ptoWorker() {
   var parts = [];
   var vacation = leaveSentence('vacation', 'vacation');
-  if (vacation) parts.push(vacation + ' If you are part-time, your manager will tell you what share you receive.');
+  if (vacation) {
+    var notice = vacationNoticeSentence();
+    parts.push(vacation + ' If you are part-time, your manager will tell you what share you receive.' + (notice ? ' ' + notice : ''));
+  }
   var personal = leaveSentence('personal', 'personal time');
   if (personal) parts.push(personal);
   if (!parts.length) return '';
@@ -1197,9 +1289,11 @@ function lactationOwner(c) {
   return notes.join(' ');
 }
 function cannabisWorker(c) {
-  var base = 'You may not use, possess, or be impaired by illegal drugs at work, on company property, or in a company vehicle. You may not work while impaired by alcohol or drugs, including cannabis, in a way that reduces the work or creates a safety risk. Some roles, including driving jobs covered by federal transportation rules, follow a separate testing rule.';
+  var where = placeList(['at work', 'on company property', vehicleSpot(c) ? 'in ' + vehicleSpot(c) : '']);
+  var base = 'You may not use, possess, or be impaired by illegal drugs ' + where + '. You may not work while impaired by alcohol or drugs, including cannabis, in a way that reduces the work or creates a safety risk. Some roles, including driving jobs covered by federal transportation rules, follow a separate testing rule.';
   if (!hasCode(c, 'NY')) return base;
-  var ny = 'Legal adult cannabis use off duty, off site, and off company equipment is generally protected. The company may still prohibit cannabis during work hours, including breaks, and on company property and in company vehicles. The company may act when there are specific signs of impairment that reduce performance or safety. A test, by itself, is not proof of impairment, and the smell of cannabis alone is not enough. You are not required to waive this right.';
+  var nyWhere = placeList(['on company property', vehicleSpot(c) ? 'in ' + vehicleSpot(c) : '']);
+  var ny = 'Legal adult cannabis use off duty, off site, and off company equipment is generally protected. The company may still prohibit cannabis during work hours, including breaks, and ' + nyWhere + '. The company may act when there are specific signs of impairment that reduce performance or safety. A test, by itself, is not proof of impairment, and the smell of cannabis alone is not enough. You are not required to waive this right.';
   if (statesOf(c).length === 1) return base + '\n\n' + ny;
   return base + '\n\nIf you work in New York: ' + ny;
 }
@@ -1246,8 +1340,12 @@ function holidayPolicyText() {
   if (rows.some(function (row) { return row.office === 'open'; })) parts.push('On a holiday marked open, the office is open and you work your regular schedule.');
   if (rows.some(function (row) { return row.office === 'may-work'; })) parts.push('On days marked "Office closed, non-observing staff may work," the office is closed for in-person work. If you observe the holiday, you take a paid day. If you do not, you may work remotely or in the field and are paid as usual.');
   if (rows.some(function (row) { return row.jewish; })) {
-    parts.push('You may choose the Jewish holiday schedule or the standard schedule. Tell ' + hrName() + ' which one you want when you are hired, and tell ' + hrName() + ' again if you want to change it. Any employee may choose either schedule. The company does not ask you to state a religion. The choice is only which paid holidays you use.');
-    if (on('equalHolidays')) parts.push('Shared holidays count for both schedules. When the schedules would give a different number of paid days, the standard schedule includes floating holidays so the numbers match. The company publishes that number each year. You schedule a floating holiday with your manager.');
+    if (on('equalHolidays')) {
+      parts.push('Every employee gets the same paid holidays.');
+      parts.push('Shared holidays count for both schedules. When the schedules would give a different number of paid days, the standard schedule includes floating holidays so the numbers match. The company publishes that number each year. You schedule a floating holiday with your manager.');
+    } else if (on('scheduleChoice')) {
+      parts.push('You may choose the Jewish holiday schedule or the standard schedule. Tell ' + hrName() + ' which one you want when you are hired, and tell ' + hrName() + ' again if you want to change it. Any employee may choose either schedule. The company does not ask you to state a religion. The choice is only which paid holidays you use.');
+    }
   }
   var names = chosenHolidays();
   if (names.length) parts.push('The holidays are: ' + listNames(names) + '.');
@@ -1256,7 +1354,11 @@ function holidayPolicyText() {
 function holidayOwnerNote() {
   var notes = ['The handbook describes only the pay and office statuses you turned on, so the policy matches the calendar. It does not name a calendar year. The year count stays on the company calendar.'];
   if (!chosenHolidays().length) notes.push('Select at least one holiday. Until you do, the holiday section is left out and the handbook does not say that none are selected.');
-  if (selectedHolidayMeta().some(function (row) { return row.jewish; })) notes.push('This Jewish holiday schedule is printed only because a Jewish holiday is turned on. The per-person picker stores a schedule choice in the company file. Have counsel review that record before you use it.');
+  if (selectedHolidayMeta().some(function (row) { return row.jewish; })) {
+    if (on('equalHolidays')) notes.push('A Jewish holiday is on, and everyone gets the same paid holidays, so the handbook does not ask employees to pick the Jewish schedule or the standard schedule. The equal count still adds floating days when the two lists would not match.');
+    else if (on('scheduleChoice')) notes.push('The choice paragraph is on because you asked employees to pick a schedule. The per-person picker stores that choice in the company file. Have counsel review that record before you use it.');
+    else notes.push('A Jewish holiday is on, and the choice paragraph is off, so the handbook does not ask employees to pick a schedule.');
+  }
   return notes.join(' ');
 }
 function welcomeWorker(c) {
@@ -1265,8 +1367,8 @@ function welcomeWorker(c) {
   var hello = 'Welcome.';
   if (host) {
     var drop = !typed || namesMatch(typed, host) || namesMatch(typed, 'the company');
-    hello = drop ? ('Welcome to ' + host + '.') : ('Welcome to ' + host + ' ("' + typed + '").');
-  } else if (typed && !namesMatch(typed, 'the company')) hello = 'Welcome to ' + typed + '.';
+    hello = drop ? finishSentence('Welcome to ' + host) : finishSentence('Welcome to ' + host + ' ("' + String(typed).replace(/\.+$/, '') + '")');
+  } else if (typed && !namesMatch(typed, 'the company')) hello = finishSentence('Welcome to ' + typed);
   return hello + ' You are joining a privately owned company. We hire people to serve our customers with care and reliability.\n\nThis handbook answers common questions. Policies cannot cover every situation. These policies are guidelines, not a contract. They do not create legal rights beyond those the law already requires. The company may change these policies, except where a change would violate the law, and except for the at-will rule where that rule applies. This handbook replaces earlier handbooks and inconsistent statements about the same subjects.';
 }
 function atWillWorker(c) {
@@ -1289,7 +1391,7 @@ function pack(id, n, title, tags, part, workerText, ownerNote, counsel) {
 }
 function clauses() {
   var c = ctx();
-  var ask = c.hr + (c.alt ? ' or ' + c.alt : '');
+  var ask = c.hr + (c.alt ? ' or ' + rolePhrase(c.alt) : '');
   return [
     pack('welcome', 1, 'Welcome and introduction', ['Standard'], 'company', welcomeWorker(c),
       'The review note at the top of this screen stays out of the printed handbook. Have employment counsel licensed in each state review the handbook before it is used. If the short name is blank, the welcome uses the legal name, then the company name. It does not say the company is called "the Company" twice.', false),
@@ -1355,14 +1457,15 @@ function clauses() {
     pack('fmla', 29, 'Federal family and medical leave', ['Standard'], 'time', fmlaWorker(c), fmlaOwner(c), c.head != null && c.head >= 50),
     pack('personal', 30, 'Personal leave', ['Policy'], 'time', personalLeaveWorker(c),
       'This is unpaid personal leave. Personal days, if you offer them, are in the vacation section. The names are different on purpose.', false),
-    pack('bereave', 31, 'Bereavement', ['Policy'], 'time',
-      'If a member of your immediate family dies, you may take ' + c.bereavement + ' paid days. Tell your supervisor as soon as you can. Immediate family means a spouse or partner, child, parent, sibling, grandparent, or grandchild.',
+    pack('otherstate', 26, 'Rules for this workplace', ['State'], 'company', otherStateText(c),
+      'This prints only the rules you typed for the other state. If the box is blank, the section is left out. The handbook does not invent a law for an unnamed state.', true),
+    pack('bereave', 31, 'Bereavement', ['Policy'], 'time', bereavementWorker(c),
       'This is company policy, not a statement that the law requires these days. Confirm the relationships you cover and any state bereavement rule before you issue the handbook.', false),
     pack('jury', 32, 'Jury duty', ['State', 'Policy'], 'time', juryWorker(c),
       'State jury-pay rules differ. New York requires some employers to pay for jury service. Confirm the amount and the days before you promise or deny wage replacement.', true),
     pack('voting', 33, 'Voting leave', ['State'], 'time', votingWorker(c), votingOwner(c), !(statesOf(c).length === 1 && statesOf(c)[0] === 'NY')),
     pack('military', 34, 'Military leave', ['Standard'], 'time',
-      'The company follows the Uniformed Services Employment and Reemployment Rights Act and applicable state military-leave laws, whatever the company\'s size. The company will not discriminate or retaliate because of your past, present, or future uniformed service. If you leave for qualifying service, give notice when you can, have five years or less of cumulative service with the company (subject to legal exceptions), are separated under honorable conditions, and report back on time, you have the reemployment and benefit rights that law provides. The USERRA notice is posted in ' + c.poster + '. Contact ' + c.hr + ' as soon as you know you need leave.',
+      'The company follows the Uniformed Services Employment and Reemployment Rights Act and applicable state military-leave laws, whatever the company\'s size. The company will not discriminate or retaliate because of your past, present, or future uniformed service. If you leave for qualifying service, give notice when you can, have five years or less of cumulative service with the company (subject to legal exceptions), are separated under honorable conditions, and report back on time, you have the reemployment and benefit rights that law provides. The USERRA notice is posted ' + postedWhere() + '. Contact ' + c.hr + ' as soon as you know you need leave.',
       'Post the USERRA notice at the poster location named above.', false),
     pack('lactation', 35, 'Lactation breaks', ['Standard', 'State'], 'time', lactationWorker(c), lactationOwner(c), hasCode(c, 'NY')),
     pack('benefits', 36, 'Benefits', ['Policy'], 'benefits',
@@ -1379,15 +1482,12 @@ function clauses() {
       statesOf(c).length === 1 && statesOf(c)[0] === 'NY' ? 'New York Labor Law Section 201-d is the statute behind this section. Cannabis details stay in the drug and alcohol section.' : 'Confirm whether this state protects lawful off-duty conduct before you discipline someone for it.',
       !(statesOf(c).length === 1 && statesOf(c)[0] === 'NY')),
     pack('safety', 41, 'Safety and violence', ['Policy', 'Standard'], 'standards', safetyBody(c), safetyOwner(c), c.ppeProvided === 'no'),
-    pack('smoke', 42, 'Smoke-free workplace', ['Policy'], 'standards',
-      'Smoking, vaping, and cannabis use are not allowed on company property, in company vehicles, or on job sites.',
-      '', false),
+    pack('smoke', 42, 'Smoke-free workplace', ['Policy'], 'standards', smokeWorker(c), '', false),
     pack('whistle', 43, 'Reporting unlawful practices', ['Standard', 'State'], 'standards',
       'Report a suspected violation of law, or a dishonest or unsafe practice, to ' + ask + '. The company will not retaliate against a good-faith report, a refusal to take part in unlawful conduct, or help with an investigation. You may also report to a government agency. Nothing in this handbook limits that right.',
       (hasCode(c, 'NY') ? 'New York Labor Law Section 740 has its own notice. Use the current official notice and post it as required. Do not repeat the attendance-points rule here. ' : '') + (hasCode(c, 'NJ') ? 'New Jersey\'s Conscientious Employee Protection Act may require its own notice. Confirm the current text.' : ''),
       hasCode(c, 'NJ')),
-    pack('reviews', 44, 'Performance reviews', ['Policy'], 'standards',
-      'The company may review your performance to talk about the work, goals, and development. A review does not guarantee a pay change and does not change at-will employment. You will get feedback during your first months.',
+    pack('reviews', 44, 'Performance reviews', ['Policy'], 'standards', reviewWorker(c),
       'Do not refer to a 30/60/90 plan. That plan is not in this handbook.', false),
     pack('ack', 45, 'Acknowledgment', ['Standard'], 'close',
       (function () {
@@ -1730,6 +1830,12 @@ function syncVisibility() {
   var philly = document.getElementById('phillyLine');
   if (nyc) nyc.hidden = !hasCode(c, 'NY');
   if (philly) philly.hidden = !hasCode(c, 'PA');
+  var otherRules = document.getElementById('otherStateWrap');
+  if (otherRules) otherRules.hidden = !hasCode(c, 'OTHER');
+  var choiceBox = document.getElementById('scheduleChoice');
+  var choiceHint = document.getElementById('scheduleChoiceHint');
+  if (choiceBox) choiceBox.disabled = on('equalHolidays');
+  if (choiceHint) choiceHint.hidden = !on('equalHolidays');
   var income = document.getElementById('incomeWrap');
   if (income) income.hidden = !(hasCode(c, 'NY') && c.head != null && c.head <= 4);
   syncLeaveVisibility();
@@ -1757,13 +1863,14 @@ function readDoc() {
     },
     workPlaces: workPlaces,
     holidays: chosenHolidays(), holidayIds: ids, holidayPay: holidayPay, holidayClosed: savedOffice(),
-    equalHolidays: on('equalHolidays'), holidaySchedules: holidaySchedules,
+    equalHolidays: on('equalHolidays'), scheduleChoice: on('scheduleChoice'), holidaySchedules: holidaySchedules,
     customHolidays: customHolidays,
     workdays: Object.keys(workOn).filter(function (day) { return workOn[day]; }).map(Number),
     shortFriday: on('shortFriday'), blackouts: blackouts, shutdowns: shutdowns, floatingDays: floatingDays,
     calendarYear: val('calYear'), edits: edits,
     payday: val('payday'), payFreq: val('payFreq'), ftHours: val('ftHours'), mealMinutes: val('mealMinutes'),
-    mealPaid: val('mealPaid'), mileage: val('mileage'), bereavementDays: val('bereavementDays'),
+    mealPaid: val('mealPaid'), mileage: val('mileage'), bereavementDays: val('bereavementDays'), bereavementPay: val('bereavementPay') || 'paid',
+    vacationNotice: val('vacationNotice'), reviewCycle: val('reviewCycle'), otherStateRules: val('otherStateRules'),
     posterLocation: val('posterLocation'), introDays: val('introDays'), relatives: val('relatives'),
     personalLeave: val('personalLeave'), personalLeaveDays: val('personalLeaveDays'), juryPay: val('juryPay')
   };
@@ -1787,7 +1894,7 @@ function applyDoc(data) {
     if (data[key] != null && data[key] !== '' && document.getElementById(id)) document.getElementById(id).value = data[key];
   });
   if (data.hr) document.getElementById('hrContact').value = data.hr;
-  ['payday','payFreq','ftHours','mealMinutes','mealPaid','mileage','bereavementDays','posterLocation','introDays','relatives','personalLeave','personalLeaveDays','juryPay'].forEach(function (id) {
+  ['payday','payFreq','ftHours','mealMinutes','mealPaid','mileage','bereavementDays','bereavementPay','posterLocation','introDays','relatives','personalLeave','personalLeaveDays','juryPay','vacationNotice','reviewCycle','otherStateRules'].forEach(function (id) {
     if (data[id] != null && data[id] !== '' && document.getElementById(id)) document.getElementById(id).value = data[id];
   });
   var states = Array.isArray(data.states) ? data.states : (data.state ? [data.state] : []);
@@ -1805,6 +1912,8 @@ function applyDoc(data) {
   holidayClosed = data.holidayClosed || {};
   holidaySchedules = data.holidaySchedules && typeof data.holidaySchedules === 'object' ? Object.assign({}, data.holidaySchedules) : {};
   document.getElementById('equalHolidays').checked = data.equalHolidays == null ? false : !!data.equalHolidays;
+  var choice = document.getElementById('scheduleChoice');
+  if (choice) choice.checked = data.scheduleChoice == null ? !data.equalHolidays : !!data.scheduleChoice;
   customHolidays = Array.isArray(data.customHolidays) ? data.customHolidays.slice() : [];
   blackouts = Array.isArray(data.blackouts) ? data.blackouts.map(function (row) { return Object.assign({}, row); }) : [];
   shutdowns = Array.isArray(data.shutdowns) ? data.shutdowns.map(function (row) { return Object.assign({}, row); }) : [];
@@ -2186,6 +2295,12 @@ function init() {
       var hours = document.getElementById('ftHours');
       if (payday) payday.value = 'Friday';
       if (hours) hours.value = '40';
+      var bereaveDays = document.getElementById('bereavementDays');
+      var bereavePay = document.getElementById('bereavementPay');
+      if (bereaveDays) bereaveDays.value = '3';
+      if (bereavePay) bereavePay.value = 'paid';
+      var equalBox = document.getElementById('equalHolidays');
+      if (equalBox) equalBox.checked = true;
       holidayOn = {};
       holidayPay = {};
       holidayClosed = {};
@@ -2733,7 +2848,7 @@ function ptoLines(c) {
   sickRules(c).forEach(function (rule) {
     if (!rule.hours) return;
     var entered = dayCount(readLeave('sick').days);
-    if (entered == null || entered * 8 + 0.001 < rule.hours) lines.push('If you work in ' + placeOf(rule.code) + ', sick time is at least ' + rule.hours + ' hours a year.');
+    if (entered == null || entered * 8 + 0.001 < rule.hours) lines.push('If you work in ' + (rule.label || placeOf(rule.code)) + ', sick time is at least ' + rule.hours + ' hours a year.');
   });
   if (on('shortFriday')) lines.push('Fridays are short days.');
   blackouts.forEach(function (row) {
@@ -2825,7 +2940,7 @@ function calendarSheetHtml(year, rows, c, brand) {
     html += '</section>';
   }
   html += '<footer class="cal-foot"><p>' + esc(calendarNotes(rows).join(' ')) + '</p>';
-  if (issuedLine()) html += '<p>' + esc(issuedLine()) + '</p>';
+  html += '<p>' + esc('Starts January 1, ' + year) + '</p>';
   html += '</footer>';
   html += '</article>';
   return html;
