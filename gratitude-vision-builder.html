@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="gv-version" content="2026-12-09.5">
+<meta name="gv-version" content="2026-12-09.6">
 <title>Gratitude Vision Builder · structure</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-5 -5 29 32'%3E%3Crect x='-5' y='-5' width='29' height='32' rx='7' fill='%23F6F1E8'/%3E%3Crect x='0' y='0' width='19' height='5' rx='1.4' fill='%23292D30'/%3E%3Crect x='0' y='8.5' width='15' height='5' rx='1.4' fill='%23A33A32'/%3E%3Crect x='0' y='17' width='19' height='5' rx='1.4' fill='%23292D30'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -284,7 +284,7 @@ body.on-finish #sheet{display:none}
 <div class="confirm" id="confirm" hidden>
   <div class="confirm-card" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
     <h2 id="confirmTitle">Start over?</h2>
-    <p id="confirmBody">This clears the list, picture, saved entries and streak for this mode on this device. The other mode stays.</p>
+    <p id="confirmBody">This clears your list, picture, saved entries and streak for this mode on this device. The other list stays.</p>
     <div class="row"><button type="button" id="confirmYes">Start over</button><button type="button" class="plain" id="confirmNo">Cancel</button></div>
   </div>
 </div>
@@ -323,7 +323,7 @@ const COPY = {
     s3sub: 'Read the picture and the list out loud. Edit the picture, or rewrite it from your lines. Then print one page.',
     north: "In one sentence, the life I'm building is…",
     northPh: 'Calm mornings, time with the people I love, and energy left at the end of the day',
-    visionPh: "It's a Tuesday morning. I wake up rested, and the day ahead feels possible.",
+    visionPh: "It's a quiet morning. I wake up rested, and the day ahead feels possible.",
     timer: "See it. Walk through a normal day once this is true. Where are you? Who's with you?",
     sheet: "The life I'm building",
     aiItem: 'A person wrote this about their own life',
@@ -349,7 +349,7 @@ const COPY = {
     s3sub: 'Read the picture and the list out loud. Edit the picture, or rewrite it from your lines. Then print one page.',
     north: "In one sentence, the business I'm building is…",
     northPh: 'A company that runs without me in every room',
-    visionPh: "It's a Monday morning and I walk in to a team that already knows the plan…",
+    visionPh: "It's a quiet morning. I walk in to a team that already knows the plan.",
     timer: "See it. Walk through a normal day in this business. Who's there? What are they doing without you?",
     sheet: "The business I'm building",
     aiItem: 'A small business owner wrote this about their business',
@@ -747,6 +747,8 @@ function flipClause(raw, mode) {
     if (/^i\b/i.test(rest)) return '';
     if (/\bcustomers?\b/i.test(rest) && /\b(leave|leaves|leaving|quit|quits|go|gone)\b/i.test(rest)) return 'My customers stay';
     if (/\bclients?\b/i.test(rest) && /\b(leave|leaves|leaving|quit|quits)\b/i.test(rest)) return 'My clients stay';
+    if (/\bteam\b/i.test(rest) && /\b(quit|quits|quitting|leave|leaves|leaving)\b/i.test(rest)) return 'My team stays';
+    if (/\bkids?\b/i.test(rest) && /\bforget(?:s|ting)?\b/i.test(rest)) return 'My kids and I stay close';
     if (/\b(will|won't|might|could|would|shall)\b/i.test(rest)) return '';
     if (/^(getting|losing|being|becoming|failing|missing|catching)\b/i.test(rest)) return '';
     if (/^(?:the |my |our |a |an )?[a-z]+(?: [a-z]+)?$/i.test(rest)) return 'I feel calm about ' + rest;
@@ -813,19 +815,12 @@ function lineSentence(line) {
 }
 function localVision() {
   const lines = flipped().map(i => {
-    const s = String(i.flip || '').trim().replace(/[.!?]+$/, '').trim();
-    if (!s || /\babout I\b/.test(s)) return '';
+    const s = String(i.flip || '').trim();
     if (/\bcalm about\b/i.test(s) && /\b(will|leave|leaves|getting)\b/i.test(s)) return '';
-    return s;
+    return lineSentence(s);
   }).filter(Boolean);
   if (!lines.length) return '';
-  const sentences = [];
-  for (let i = 0; i < lines.length; i += 2) {
-    const a = capLead(lines[i]);
-    const b = lines[i + 1];
-    sentences.push(b ? a + ', and ' + lowerLead(b) + '.' : a + '.');
-  }
-  return "It's a quiet morning. " + sentences.join(' ');
+  return "It's a quiet morning. " + lines.join(' ');
 }
 async function suggestFlip(it) {
   if (AI && it.text && it.type !== 'positive') {
@@ -1132,13 +1127,13 @@ function doReset() {
   show();
 }
 $('startOver').addEventListener('click', () => {
-  const label = S.mode === 'business' ? 'My business' : S.mode === 'life' ? 'My life' : '';
+  const label = S.mode === 'business' ? 'business' : S.mode === 'life' ? 'life' : '';
   if (!label) {
     toast('Open My life or My business first. Start over clears only that mode.');
     return;
   }
-  const other = S.mode === 'business' ? 'My life' : 'My business';
-  $('confirmBody').textContent = 'This clears the ' + label + ' list, picture, saved entries and streak on this device. ' + other + ' stays.';
+  const other = S.mode === 'business' ? 'life' : 'business';
+  $('confirmBody').textContent = 'This clears your ' + label + ' list, picture, saved entries and streak on this device. Your ' + other + ' list stays.';
   $('confirm').hidden = false;
   $('confirmNo').focus();
 });
