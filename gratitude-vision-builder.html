@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="gv-version" content="2026-12-09.1">
+<meta name="gv-version" content="2026-12-09.2">
 <title>Gratitude Vision Builder · structure</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-5 -5 29 32'%3E%3Crect x='-5' y='-5' width='29' height='32' rx='7' fill='%23F6F1E8'/%3E%3Crect x='0' y='0' width='19' height='5' rx='1.4' fill='%23292D30'/%3E%3Crect x='0' y='8.5' width='15' height='5' rx='1.4' fill='%23A33A32'/%3E%3Crect x='0' y='17' width='19' height='5' rx='1.4' fill='%23292D30'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -607,44 +607,17 @@ function areaSelect(id, selected) {
   return `<select class="area-mini" data-p="${esc(id)}">${c.areas.map(a => `<option value="${esc(a.v)}"${a.v === (selected || '') ? ' selected' : ''}>${esc(a.label)}</option>`).join('')}</select>`;
 }
 function tidyLine(s) {
-  return String(s || '').replace(/\s+/g, ' ').replace(/\s+([,.])/g, '$1').trim();
+  return String(s || '').replace(/[’]/g, "'").replace(/\s+/g, ' ').replace(/\s+([,.])/g, '$1').trim();
 }
 function capLead(s) {
   if (!s) return s;
   if (/^i\b/i.test(s)) return s.replace(/^i\b/i, 'I').replace(/^I'/, "I'");
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
-function softenLine(s) {
-  let t = String(s || '');
-  const swaps = [
-    [/\bcan(?:not|'t)\b/gi, 'can'],
-    [/\bdo(?:es)?n'?t\b/gi, ''],
-    [/\bwon'?t\b/gi, ''],
-    [/\bnever\b/gi, ''],
-    [/\bno longer\b/gi, ''],
-    [/\bnot\b/gi, ''],
-    [/\bnobody\b/gi, 'people'],
-    [/\bno one\b/gi, 'people'],
-    [/\bnothing\b/gi, 'what matters'],
-    [/\balways\b/gi, ''],
-    [/\bworried\b/gi, 'calm'],
-    [/\bafraid\b/gi, 'at ease'],
-    [/\banxious\b/gi, 'steady'],
-    [/\bscared\b/gi, 'at ease'],
-    [/\brush(?:ing|ed)?\b/gi, 'moving steadily'],
-    [/\btired\b/gi, 'rested'],
-    [/\bstuck\b/gi, 'moving'],
-    [/\bbehind\b/gi, 'on track'],
-    [/\blate\b/gi, 'on time'],
-    [/\boverwhelmed\b/gi, 'steady'],
-    [/\bfail(?:ing|ed|ure|s)?\b/gi, 'doing well'],
-    [/\btoo\b/gi, '']
-  ];
-  swaps.forEach(([re, to]) => { t = t.replace(re, to); });
-  return tidyLine(t).replace(/^[,.\s]+|[,.\s]+$/g, '');
-}
-function looksAlreadyTrue(t) {
-  return /^(i|my|our|we|the)\b/i.test(t) && !/\b(not|never|no|can't|cannot|don't|doesn't|won't|worried|afraid|anxious|scared|hate|tired|stuck|fail|problem|rushing|behind|late|overwhelmed|nobody|nothing|without)\b/i.test(t);
+function lowerLead(s) {
+  if (!s) return s;
+  if (/^I\b/.test(s) || /^I'm\b/.test(s)) return s;
+  return s.charAt(0).toLowerCase() + s.slice(1);
 }
 function teamVerb(verb) {
   let v = verb;
@@ -653,42 +626,89 @@ function teamVerb(verb) {
   else if (/s$/i.test(v) && !/ss$/i.test(v)) v = v.slice(0, -1);
   return v;
 }
-function localFlip(raw, mode) {
+function gerundToVerb(word) {
+  const w = String(word || '').toLowerCase();
+  const map = {calling:'call', eating:'eat', seeing:'see', sleeping:'sleep', resting:'rest', visiting:'visit', texting:'text', writing:'write', reading:'read', exercising:'exercise'};
+  if (map[w]) return map[w];
+  if (/ing$/i.test(w) && w.length > 4) return w.replace(/ing$/i, '');
+  return w;
+}
+function flipClause(raw, mode) {
   const life = mode !== 'business';
   const t = tidyLine(raw).replace(/[.!?]+$/, '');
   if (!t) return '';
   let m;
-  if ((m = t.match(/^i(?:'m| am) always rushing\b/i))) return 'I move through my day at a steady pace';
-  if ((m = t.match(/^i(?:'m| am) always (.+)$/i))) return 'I am steady, and ' + softenLine(m[1]);
-  if ((m = t.match(/^i come home too tired\b/i))) return 'I have energy left for the people I love';
-  if ((m = t.match(/^i(?:'m| am) (?:so )?(?:worried|afraid|scared|anxious)(?: about| of| that)? (.+)$/i))) return 'I feel calm about ' + softenLine(m[1]);
-  if ((m = t.match(/^i (?:want|wish|need|hope)(?: to)? (.+)$/i))) {
-    const rest = softenLine(m[1]).replace(/^(?:to|a|an|the)\s+/i, '');
-    if (/^(have|be|feel|see|know|get|keep)\b/i.test(rest)) return 'I ' + rest;
-    return 'I have ' + rest;
+  if (/^(?:i(?:'m| am) )?always rushing\b/i.test(t) || /^i(?:'m| am) rushing\b/i.test(t)) return 'I move through my day at a steady pace';
+  if ((m = t.match(/^i(?:'m| am) always (late|tired|worried|anxious|afraid|scared)\b/i))) {
+    const w = m[1].toLowerCase();
+    if (w === 'late') return 'I am on time';
+    if (w === 'tired') return 'I have energy for the day';
+    return 'I feel calm';
   }
+  if (/^i come home too tired\b/i.test(t) || /^i(?:'m| am) too tired to enjoy\b/i.test(t)) return 'I have energy left for the people I love';
+  if (/^i(?:'m| am) too tired\b/i.test(t)) return 'I have energy left for the day';
+  if ((m = t.match(/^i(?:'m| am) (?:so )?(?:worried|afraid|scared|anxious)(?: about| of| that)? (.+)$/i))) return 'I feel calm about ' + m[1].trim();
+  if ((m = t.match(/^i (?:go|wait) too long without (\w+)(?:\s+(.+))?$/i))) return tidyLine('I ' + gerundToVerb(m[1]) + (m[2] ? ' ' + m[2] : ''));
+  if (/^i stay up too late$/i.test(t) || /^stay up too late$/i.test(t) || /^up too late$/i.test(t)) return 'I go to bed on time';
+  if (/^skip (?:my |our )?meals$/i.test(t) || /^i skip (?:my |our )?meals$/i.test(t)) return 'I eat my meals';
+  if (/bills? (?:feel|are|seem|look) (?:so |too )?(?:big|bigger|huge)\b/i.test(t) || /bigger than what I (?:bring|earn|make)\b/i.test(t)) return 'My money covers what I need, and a little is left over';
+  if (/time that (?:isn't|is not|isnt) all chores\b/i.test(t) || /(?:evenings|days|time) (?:that are|are) all chores\b/i.test(t)) return 'Our evenings are quiet enough to sit together';
+  if ((m = t.match(/^(?:a|an|the) ([a-z]+) that feels ([a-z]+)$/i))) return 'My ' + m[1].toLowerCase() + ' feels ' + m[2].toLowerCase();
+  if (/^weekends? off$/i.test(t)) return 'I take my weekends off';
+  if (/complain(?:s|ing)? about callbacks\b/i.test(t)) return 'Clients are happy with the work, and callbacks are rare';
+  if ((m = t.match(/^clients complain about (.+)$/i))) return 'Clients are happy with the work, and ' + m[1].trim() + ' comes up less often';
+  if (/double-?book(?:ed|ing)?\b/i.test(t)) return 'Each job has its own time on the calendar';
+  if (/los(?:e|ing) (?:my |our )?best\b/i.test(t) || /best (?:tech|people|plumber|employee|crew).+(?:leave|leaving|competitor)\b/i.test(t)) return 'My best people stay because they see a future here and know exactly how to grow';
+  if (/(?:cash|money) running out\b/i.test(t) || /running out of (?:cash|money)\b/i.test(t) || /slow season\b/i.test(t)) return 'We plan for the slow season months ahead and always have three months of cash in the bank';
+  if (/without (?:calling|asking|needing) me\b/i.test(t)) return "My team handles problems on their own and tells me after it's fixed";
+  if (/follows the checklist\b/i.test(t) && /^(?:nobody|no one|people|the team|my team)\b/i.test(t)) return 'My team follows the checklist';
   if ((m = t.match(/^(?:nobody|no one) (\w+)(?:\s+(.+))?$/i))) {
     const who = life ? 'The people around me' : 'My team';
     const verb = life ? teamVerb(m[1]) : m[1];
-    return tidyLine(who + ' ' + verb + (m[2] ? ' ' + softenLine(m[2]) : ''));
+    return tidyLine(who + ' ' + verb + (m[2] ? ' ' + m[2] : ''));
   }
-  if ((m = t.match(/^i (?:can(?:not|'t)|don'?t|do not|never|won'?t) (.+)$/i))) return 'I ' + softenLine(m[1]);
-  if ((m = t.match(/^my ([a-z].+?) (?:never|don'?t|doesn'?t|won'?t|can'?t|is not|isn't|aren't) (.+)$/i))) return 'My ' + m[1] + ' ' + softenLine(m[2]);
-  const soft = softenLine(t);
-  if (soft && soft.toLowerCase() !== t.toLowerCase()) {
-    if (/^(i|my|our|we|the)\b/i.test(soft)) return capLead(soft);
-    return (life ? 'I am at ease with this: ' : 'This is handled: ') + capLead(soft);
+  if ((m = t.match(/^i (?:want|wish|need|hope)(?: to)? (.+)$/i))) {
+    const inner = flipClause(m[1], mode);
+    if (inner) return inner;
+    let rest = m[1].trim().replace(/^(?:to|a|an|the)\s+/i, '');
+    if (/^(?:have|be|feel|see|know|get|keep|take)\b/i.test(rest)) return 'I ' + rest;
+    return 'I have ' + rest;
   }
-  return life ? 'I am calm, and this is already taken care of.' : 'The work is steady, and this is already taken care of.';
+  if ((m = t.match(/^i (?:can(?:not|'t)|don'?t|do not|never) (.+)$/i))) {
+    const rest = m[1].trim();
+    if (/\b(not|never|no|can't|without|too)\b/i.test(rest)) return '';
+    return 'I ' + rest;
+  }
+  return '';
+}
+function localFlip(raw, mode) {
+  const t = tidyLine(raw).replace(/[.!?]+$/, '');
+  if (!t) return '';
+  const direct = flipClause(t, mode);
+  if (direct) return direct;
+  const parts = t.split(/\s+and\s+/i).map(p => p.trim()).filter(Boolean);
+  if (parts.length > 1 && parts.length < 4) {
+    const bits = parts.map(p => flipClause(p, mode));
+    if (bits.every(Boolean)) return bits[0] + ', and ' + bits.slice(1).join(', and ');
+  }
+  return '';
+}
+function weaveFlips(lines) {
+  const bits = lines.slice(0, 3).map(s => String(s).replace(/[.!?]+$/, '').trim()).filter(Boolean);
+  if (!bits.length) return '';
+  if (bits.length === 1) return capLead(bits[0]) + '.';
+  const last = lowerLead(bits[bits.length - 1]);
+  const head = bits.slice(0, -1).map((b, i) => i === 0 ? capLead(b) : lowerLead(b));
+  return head.join(', ') + ', and ' + last + '.';
 }
 function localVision() {
-  const life = S.mode !== 'business';
-  const lines = flipped().map(i => String(i.flip || '').trim().replace(/[.!?]+$/, '')).filter(Boolean).slice(0, 5);
+  const lines = flipped().map(i => String(i.flip || '').trim().replace(/[.!?]+$/, '')).filter(Boolean);
   const north = (S.northStar || '').trim().replace(/[.!?]+$/, '');
-  const parts = [life ? "It's an ordinary day, and this is already true." : "It's an ordinary workday, and this is already true."];
-  if (north) parts.push(north + '.');
-  lines.forEach(l => parts.push(capLead(l) + '.'));
-  parts.push(life ? 'I can picture it, and it feels calm and specific.' : 'I can picture the day, and the work feels steady.');
+  if (!lines.length && !north) return '';
+  const parts = [];
+  if (north) parts.push(capLead(north) + '.');
+  const woven = weaveFlips(lines);
+  if (woven) parts.push(woven);
   return parts.join(' ');
 }
 async function suggestFlip(it) {
@@ -1044,19 +1064,23 @@ $('posForm').addEventListener('submit', e => {
 });
 $('autoFlip').addEventListener('click', () => {
   let n = 0;
+  let skipped = 0;
   S.items.forEach(it => {
     if (!it || it.type === 'positive') return;
     if (it.flip && it.flip.trim()) return;
     if (!it.text || !it.text.trim()) return;
-    it.flip = localFlip(it.text, S.mode);
+    const flip = localFlip(it.text, S.mode);
+    if (!flip) { skipped++; return; }
+    it.flip = flip;
     n++;
   });
   if (n) { S.example = false; S.cleared = false; save(); }
   renderFlips();
   renderSheet();
-  $('autoNote').textContent = n
-    ? 'Filled ' + n + ' empty line' + (n === 1 ? '' : 's') + ' on this page. Edit any line that does not sound like you.'
-    : 'Every line already has words. Use Replace this flip on a line if you want a new version.';
+  const notes = [];
+  if (n) notes.push('Filled ' + n + ' empty line' + (n === 1 ? '' : 's') + ' on this page. Edit any line that does not sound like you.');
+  if (skipped) notes.push(skipped + (skipped === 1 ? ' line was' : ' lines were') + ' left blank. A good opposite was not clear, so write ' + (skipped === 1 ? 'that one' : 'those') + ' yourself.');
+  $('autoNote').textContent = notes.join(' ') || 'Every line already has words. Use Replace this flip on a line if you want a new version.';
 });
 $('flips').addEventListener('click', async e => {
   const del = e.target.dataset.del;
@@ -1076,7 +1100,12 @@ $('flips').addEventListener('click', async e => {
   b.disabled = true;
   b.textContent = 'Working';
   const got = await suggestFlip(it);
-  if (got.text) {
+  if (!got.text) {
+    b.disabled = false;
+    b.textContent = has ? 'Replace this flip' : 'Flip this';
+    $('autoNote').textContent = 'Left blank. A good opposite was not clear for that line, so write it yourself.';
+    return;
+  }
     it.flip = got.text;
     S.example = false;
     S.cleared = false;
@@ -1086,7 +1115,6 @@ $('flips').addEventListener('click', async e => {
     $('autoNote').textContent = got.local
       ? 'Rewritten on this page. Edit it until it sounds like you.'
       : 'Edit it until it sounds like you.';
-  }
   b.disabled = false;
 });
 $('rewriteVision').addEventListener('click', async () => {
@@ -1101,6 +1129,13 @@ $('rewriteVision').addEventListener('click', async () => {
   b.disabled = true;
   $('aiMsg').textContent = 'Working';
   const got = await suggestVision();
+  if (!got.text) {
+    b.disabled = false;
+    b.dataset.arm = '';
+    b.textContent = 'Rewrite and fix';
+    $('aiMsg').textContent = 'Left as it is. There were no flipped lines to build a picture from.';
+    return;
+  }
   S.vision = got.text;
   $('visionTxt').value = S.vision;
   S.example = false;
