@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="gv-version" content="2026-12-09.2">
+<meta name="gv-version" content="2026-12-09.3">
 <title>Gratitude Vision Builder · structure</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-5 -5 29 32'%3E%3Crect x='-5' y='-5' width='29' height='32' rx='7' fill='%23F6F1E8'/%3E%3Crect x='0' y='0' width='19' height='5' rx='1.4' fill='%23292D30'/%3E%3Crect x='0' y='8.5' width='15' height='5' rx='1.4' fill='%23A33A32'/%3E%3Crect x='0' y='17' width='19' height='5' rx='1.4' fill='%23292D30'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -73,7 +73,8 @@ button:disabled{opacity:.5;cursor:default}
 .note{font-size:13px;color:var(--stone);margin:14px 0 0}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:24px}
 .flip{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:16px;padding:18px 0;border-top:1px solid var(--line)}
-.from{font-size:15px}.from s{color:var(--stone);text-decoration-color:var(--acc);text-decoration-thickness:2px}
+.from{font-size:15px}.from s{color:var(--stone);text-decoration:line-through;text-decoration-color:var(--acc);text-decoration-thickness:2px}
+.pos-note{color:var(--stone);text-decoration:none}
 .from .k{display:block;font-size:12px;font-weight:600;color:var(--acc);margin-bottom:4px}
 .to label{display:block;font-size:13px;color:var(--stone);margin-bottom:6px}
 .to .ctl{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;align-items:center}
@@ -96,8 +97,8 @@ button:disabled{opacity:.5;cursor:default}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:12px;font-size:14px;opacity:0;transition:opacity .3s;pointer-events:none}.toast.on{opacity:1}
 .ai{display:none}.ai.on{display:inline-flex}
 .sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);border:0}
-#sheet{display:none;background:#fff;color:var(--ink);border:1px solid var(--cardb);border-radius:18px;box-shadow:var(--shadow);padding:clamp(22px,4vw,40px);margin-top:18px}
-body.on-finish #sheet{display:block}
+#sheet{display:none}
+body.on-finish #sheet{display:none}
 #sheet h2{font-size:clamp(32px,4vw,42px);font-weight:500;letter-spacing:-0.04em;margin:0 0 8px;padding-bottom:8px;border-bottom:2px solid var(--acc)}
 #sheet .when{color:var(--stone);font-size:14px;margin:0 0 16px}
 #sheet .vision{margin:10px 0 0;white-space:pre-wrap}
@@ -135,12 +136,12 @@ body.on-finish #sheet{display:block}
   body{background:#fff!important;color:#292D30!important}
   .wrap{max-width:none;padding:0}
   .wrap > *:not(#sheet),.toast,.confirm,.tool-foot,.refresh-note{display:none!important}
-  #sheet,body.on-finish #sheet,body:not(.on-finish) #sheet{display:block!important;border:0;border-radius:0;box-shadow:none;margin:0;padding:0;background:#fff!important;color:#292D30!important}
+  #sheet,body.on-finish #sheet,body:not(.on-finish) #sheet{display:block!important;border:0;border-radius:0;box-shadow:none;margin:0;padding:0 0 0.7in;background:#fff!important;color:#292D30!important}
   #sheet .aff{font-size:15px;line-height:1.35;margin:0 0 6px}
   #sheet h2{font-size:28px}
   #sheet .skip-block{margin-top:16px}
   #sheet h3{margin:12px 0 4px}
-  .sheet-brand{margin-top:18px}
+  .sheet-brand{position:fixed;left:0;right:0;bottom:0.15in;margin:0;padding:8px 0 0;background:#fff}
   .sheet-brand .mark{print-color-adjust:exact;-webkit-print-color-adjust:exact}
 }
 </style>
@@ -395,15 +396,78 @@ const todayKey = () => { const d = new Date(); return d.getFullYear() + '-' + St
 const copy = () => COPY[S.mode] || COPY.life;
 const flipped = () => S.items.filter(i => i.flip && i.flip.trim() && aff(i.flip));
 
+function emptyBucket() {
+  return {items: [], northStar: '', vision: '', example: false, cleared: false};
+}
+function bucketWork(b) {
+  if (!b) return false;
+  return (b.items && b.items.length > 0) || !!(b.northStar && String(b.northStar).trim()) || !!(b.vision && String(b.vision).trim()) || (typeof b.draftEntry === 'string' && b.draftEntry.trim());
+}
+function stashMode() {
+  if (S.mode !== 'life' && S.mode !== 'business') return;
+  S[S.mode] = {
+    items: (S.items || []).map(it => Object.assign({}, it)),
+    northStar: S.northStar || '',
+    vision: S.vision || '',
+    draftEntry: S.draftEntry,
+    example: !!S.example,
+    cleared: !!S.cleared
+  };
+}
+function applyBucket(mode) {
+  const b = S[mode] || emptyBucket();
+  S.items = (b.items || []).map(it => Object.assign({}, it));
+  S.northStar = b.northStar || '';
+  S.vision = b.vision || '';
+  if (typeof b.draftEntry === 'string') S.draftEntry = b.draftEntry;
+  else delete S.draftEntry;
+  S.example = !!b.example;
+  S.cleared = !!b.cleared;
+}
 function load() {
   let saved;
   try { saved = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
-  if (!saved || !Array.isArray(saved.items)) saved = {example: false, northStar: '', vision: '', entries: [], items: []};
+  if (!saved || typeof saved !== 'object') saved = {};
   if (!Array.isArray(saved.entries)) saved.entries = [];
   if (saved.mode !== 'life' && saved.mode !== 'business') saved.mode = '';
+  if (!saved.life && !saved.business && Array.isArray(saved.items)) {
+    const bucket = {
+      items: saved.items,
+      northStar: saved.northStar || '',
+      vision: saved.vision || '',
+      draftEntry: saved.draftEntry,
+      example: !!saved.example,
+      cleared: !!saved.cleared
+    };
+    if (saved.mode === 'business') saved.business = bucket;
+    else saved.life = bucket;
+  }
+  ['life', 'business'].forEach(mode => {
+    const b = saved[mode];
+    if (!b || typeof b !== 'object') saved[mode] = emptyBucket();
+    else if (!Array.isArray(b.items)) b.items = [];
+  });
+  saved.name = saved.name || '';
+  if (saved.mode === 'life' || saved.mode === 'business') {
+    const b = saved[saved.mode];
+    saved.items = b.items;
+    saved.northStar = b.northStar || '';
+    saved.vision = b.vision || '';
+    if (typeof b.draftEntry === 'string') saved.draftEntry = b.draftEntry;
+    saved.example = !!b.example;
+    saved.cleared = !!b.cleared;
+  } else {
+    saved.items = [];
+    saved.northStar = '';
+    saved.vision = '';
+    saved.example = false;
+  }
   return saved;
 }
-function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+function save() {
+  stashMode();
+  try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
+}
 function stamp() { S.items.forEach((it, i) => { if (!it.id) it.id = 'i' + Date.now().toString(36) + i; }); }
 function blank(mode) {
   return {mode: mode || '', example: false, cleared: true, northStar: '', vision: '', entries: [], items: [], name: ''};
@@ -414,10 +478,13 @@ function hasUserWork() {
 }
 function loadExample(mode) {
   const ex = JSON.parse(JSON.stringify(EXAMPLES[mode]));
-  ex.mode = mode;
-  ex.entries = [];
-  ex.cleared = false;
-  S = ex;
+  S.mode = mode;
+  S.items = ex.items;
+  S.northStar = ex.northStar || '';
+  S.vision = ex.vision || '';
+  delete S.draftEntry;
+  S.example = true;
+  S.cleared = false;
   stamp();
   save();
 }
@@ -448,9 +515,24 @@ function setUrlMode(mode) {
 function adoptUrlMode() {
   const forced = modeFromUrl();
   if (!forced || S.mode === forced) return;
-  if (S.cleared || hasUserWork()) {
+  stashMode();
+  const b = S[forced] || emptyBucket();
+  if (bucketWork(b)) {
     S.mode = forced;
+    applyBucket(forced);
     if (forced === 'life') remapLife();
+    save();
+    return;
+  }
+  if (b.cleared || S.cleared) {
+    S.mode = forced;
+    applyBucket(forced);
+    S.items = [];
+    S.northStar = '';
+    S.vision = '';
+    delete S.draftEntry;
+    S.example = false;
+    S.cleared = true;
     save();
     return;
   }
@@ -647,7 +729,17 @@ function flipClause(raw, mode) {
   }
   if (/^i come home too tired\b/i.test(t) || /^i(?:'m| am) too tired to enjoy\b/i.test(t)) return 'I have energy left for the people I love';
   if (/^i(?:'m| am) too tired\b/i.test(t)) return 'I have energy left for the day';
-  if ((m = t.match(/^i(?:'m| am) (?:so )?(?:worried|afraid|scared|anxious)(?: about| of| that)? (.+)$/i))) return 'I feel calm about ' + m[1].trim();
+  if (/burn(?:ing)? out\b/i.test(t) && /\b(?:afraid|scared|worried|anxious)\b/i.test(t)) return 'I feel steady, and I have energy for the work I care about';
+  if ((m = t.match(/^i(?:'m| am) (?:so )?(?:afraid|scared|worried|anxious) (?:that )?i (?:will|might|could|'ll) (.+)$/i))) {
+    if (/burn(?:ing)? out\b/i.test(m[1])) return 'I feel steady, and I have energy for the work I care about';
+    return '';
+  }
+  if (/^i(?:'m| am) (?:so )?(?:worried|afraid|scared|anxious)\.?$/i.test(t)) return 'I feel calm';
+  if ((m = t.match(/^i(?:'m| am) (?:so )?(?:worried|afraid|scared|anxious) (?:about|of|that) (.+)$/i))) {
+    const rest = m[1].trim();
+    if (/^i\b/i.test(rest)) return '';
+    return 'I feel calm about ' + rest;
+  }
   if ((m = t.match(/^i (?:go|wait) too long without (\w+)(?:\s+(.+))?$/i))) return tidyLine('I ' + gerundToVerb(m[1]) + (m[2] ? ' ' + m[2] : ''));
   if (/^i stay up too late$/i.test(t) || /^stay up too late$/i.test(t) || /^up too late$/i.test(t)) return 'I go to bed on time';
   if (/^skip (?:my |our )?meals$/i.test(t) || /^i skip (?:my |our )?meals$/i.test(t)) return 'I eat my meals';
@@ -667,10 +759,14 @@ function flipClause(raw, mode) {
     const verb = life ? teamVerb(m[1]) : m[1];
     return tidyLine(who + ' ' + verb + (m[2] ? ' ' + m[2] : ''));
   }
+  if (/\b(?:team|people|staff|crew) waits? for me\b/i.test(t) || /\bwaits? for me to (?:make|decide)\b/i.test(t)) return 'My team makes everyday decisions and tells me after';
+  if (/^i (?:don'?t|do not|never|can(?:not|'t)) (?:get )?enough sleep$/i.test(t) || /^i (?:don'?t|do not|never) sleep enough$/i.test(t)) return 'I get enough sleep';
+  if (/^i (?:don'?t|do not|never|can(?:not|'t)) sleep(?: well| at all)?$/i.test(t)) return 'I sleep well';
   if ((m = t.match(/^i (?:want|wish|need|hope)(?: to)? (.+)$/i))) {
     const inner = flipClause(m[1], mode);
     if (inner) return inner;
-    let rest = m[1].trim().replace(/^(?:to|a|an|the)\s+/i, '');
+    let rest = m[1].trim();
+    if (/^to\s+/i.test(rest)) rest = rest.replace(/^to\s+/i, '');
     if (/^(?:have|be|feel|see|know|get|keep|take)\b/i.test(rest)) return 'I ' + rest;
     return 'I have ' + rest;
   }
@@ -681,35 +777,46 @@ function flipClause(raw, mode) {
   }
   return '';
 }
+function acceptableFlip(s) {
+  if (!s) return '';
+  if (/\babout I\b/.test(s)) return '';
+  return s;
+}
 function localFlip(raw, mode) {
   const t = tidyLine(raw).replace(/[.!?]+$/, '');
   if (!t) return '';
-  const direct = flipClause(t, mode);
+  const direct = acceptableFlip(flipClause(t, mode));
   if (direct) return direct;
   const parts = t.split(/\s+and\s+/i).map(p => p.trim()).filter(Boolean);
   if (parts.length > 1 && parts.length < 4) {
-    const bits = parts.map(p => flipClause(p, mode));
+    const bits = parts.map(p => acceptableFlip(flipClause(p, mode)));
     if (bits.every(Boolean)) return bits[0] + ', and ' + bits.slice(1).join(', and ');
   }
   return '';
 }
 function weaveFlips(lines) {
-  const bits = lines.slice(0, 3).map(s => String(s).replace(/[.!?]+$/, '').trim()).filter(Boolean);
+  const bits = lines.map(s => String(s).replace(/[.!?]+$/, '').trim()).filter(Boolean);
   if (!bits.length) return '';
   if (bits.length === 1) return capLead(bits[0]) + '.';
   const last = lowerLead(bits[bits.length - 1]);
   const head = bits.slice(0, -1).map((b, i) => i === 0 ? capLead(b) : lowerLead(b));
   return head.join(', ') + ', and ' + last + '.';
 }
+function visionChunks(lines) {
+  const out = [];
+  let i = 0;
+  while (i < lines.length) {
+    const left = lines.length - i;
+    const n = left <= 3 ? left : 2;
+    out.push(lines.slice(i, i + n));
+    i += n;
+  }
+  return out;
+}
 function localVision() {
-  const lines = flipped().map(i => String(i.flip || '').trim().replace(/[.!?]+$/, '')).filter(Boolean);
-  const north = (S.northStar || '').trim().replace(/[.!?]+$/, '');
-  if (!lines.length && !north) return '';
-  const parts = [];
-  if (north) parts.push(capLead(north) + '.');
-  const woven = weaveFlips(lines);
-  if (woven) parts.push(woven);
-  return parts.join(' ');
+  const lines = flipped().map(i => String(i.flip || '').trim().replace(/[.!?]+$/, '')).filter(s => s && !/\babout I\b/.test(s));
+  if (!lines.length) return '';
+  return visionChunks(lines).map(chunk => weaveFlips(chunk)).filter(Boolean).join(' ');
 }
 async function suggestFlip(it) {
   if (AI && it.text && it.type !== 'positive') {
@@ -744,11 +851,12 @@ function renderFlips() {
     const kind = positive
       ? (i.p ? `Positive · ${esc(i.p)}` : 'Positive')
       : (i.p ? `${TYPES[i.type].one} · ${esc(i.p)}` : TYPES[i.type].one);
-    const from = positive ? 'Added here as already true.' : esc(i.text);
+    const from = positive ? '<span class="pos-note">Added here as already true.</span>' : `<s>${esc(i.text)}</s>`;
     const hint = positive ? 'Edit this line if you want.' : TYPES[i.type].hint;
-    const flipBtn = positive ? '' : `<button type="button" class="plain" data-auto="${esc(i.id)}">${i.flip && i.flip.trim() ? 'Replace this flip' : 'Flip this'}</button>`;
+    const flipLabel = !i.flip || !String(i.flip).trim() ? 'Flip this' : (i.flipSource === 'auto' ? 'Flip again' : 'Replace what I wrote');
+    const flipBtn = positive ? '' : `<button type="button" class="plain" data-auto="${esc(i.id)}">${flipLabel}</button>`;
     const removeBtn = positive ? `<button type="button" class="plain" data-del="${esc(i.id)}">Remove</button>` : '';
-    return `<div class="flip"><div class="from"><span class="k">${kind}</span><s>${from}</s></div>
+    return `<div class="flip"><div class="from"><span class="k">${kind}</span>${from}</div>
       <div class="to"><label for="f-${esc(i.id)}">${hint}</label>
       <textarea id="f-${esc(i.id)}" data-flip="${esc(i.id)}" rows="2" placeholder="Write it as if it's already true">${esc(i.flip)}</textarea>
       <div class="ctl"><label class="area-cap">Area ${areaSelect(i.id, i.p)}</label>
@@ -762,9 +870,8 @@ function meter() {
   $('meterTxt').textContent = n ? `${d} of ${n} flipped` : '';
 }
 function renderRead() {
-  const head = (S.northStar && S.northStar.trim() ? `<p class="north">${esc(S.northStar.trim())}</p>` : '') + (S.vision && S.vision.trim() ? `<p class="vision">${esc(S.vision.trim())}</p>` : '');
   const body = statementsHtml(flipped());
-  $('readPage').innerHTML = '<h4 style="margin-top:0">Read it out loud</h4>' + (head || body ? head + body : '<p class="empty">Flip a few items first, then come back and read them.</p>');
+  $('readPage').innerHTML = '<h4 style="margin-top:0">Read it out loud</h4>' + (body || '<p class="empty">Flip a few items first, then come back and read them.</p>');
 }
 function renderVision() {
   if (document.activeElement !== $('north')) $('north').value = S.northStar || '';
@@ -809,7 +916,7 @@ function renderSheet() {
   const empty = !who && !north && !vision && !list ? '<p class="empty">Your picture and your gratitude list will show here.</p>' : '';
   const mark = '<svg class="mark" xmlns="http://www.w3.org/2000/svg" viewBox="-5 -5 29 32" aria-hidden="true"><rect x="-5" y="-5" width="29" height="32" rx="7" fill="#F6F1E8" stroke="#E3D9CA"/><rect x="0" y="0" width="19" height="5" rx="1.4" fill="#292D30"/><rect x="0" y="8.5" width="15" height="5" rx="1.4" fill="#A33A32"/><rect x="0" y="17" width="19" height="5" rx="1.4" fill="#292D30"/></svg>';
   const foot = `<footer class="sheet-brand"><span class="lockup">${mark}<span class="word">structure</span></span><span>Growth needs structure. We build it.</span></footer>`;
-  $('sheet').innerHTML = `<p class="when">${esc(when)}</p>${who}<h2>${esc(c.sheet)}</h2>${north}${vision}${list}${empty}${foot}`;
+  $('sheet').innerHTML = `<div class="sheet-body"><p class="when">${esc(when)}</p>${who}<h2>${esc(c.sheet)}</h2>${north}${vision}${list}${empty}</div>${foot}`;
 }
 
 $('addForm').addEventListener('submit', e => {
@@ -826,7 +933,12 @@ $('addForm').addEventListener('submit', e => {
   $('aText').focus();
 });
 $('clearEx').addEventListener('click', () => {
-  S = {mode: S.mode, example: false, cleared: false, northStar: '', vision: '', entries: [], items: []};
+  S.items = [];
+  S.northStar = '';
+  S.vision = '';
+  delete S.draftEntry;
+  S.example = false;
+  S.cleared = false;
   save();
   renderAll();
   $('aText').focus();
@@ -836,6 +948,9 @@ $('flips').addEventListener('input', e => {
   if (!id) return;
   const it = S.items.find(i => i.id === id);
   it.flip = e.target.value;
+  it.flipSource = 'user';
+  const btn = e.target.closest('.flip') && e.target.closest('.flip').querySelector('[data-auto]');
+  if (btn && e.target.value.trim()) btn.textContent = 'Replace what I wrote';
   S.example = false;
   save();
   meter();
@@ -941,13 +1056,27 @@ $('tBtn').addEventListener('click', () => {
 $('pickLife').addEventListener('click', () => choose('life'));
 $('pickBiz').addEventListener('click', () => choose('business'));
 function choose(mode) {
-  if (S.cleared) {
+  stashMode();
+  const b = S[mode] || emptyBucket();
+  if (bucketWork(b) && !b.example) {
     S.mode = mode;
+    applyBucket(mode);
+    if (mode === 'life') remapLife();
     S.cleared = false;
+    save();
+  } else if (b.cleared) {
+    S.mode = mode;
+    applyBucket(mode);
+    S.cleared = true;
     S.example = false;
     save();
-  } else if (!hasUserWork()) loadExample(mode);
-  else {
+  } else if (!hasUserWork() || S.mode !== mode) {
+    if (b.example && b.items && b.items.length) {
+      S.mode = mode;
+      applyBucket(mode);
+      save();
+    } else loadExample(mode);
+  } else {
     S.mode = mode;
     if (mode === 'life') remapLife();
     save();
@@ -958,9 +1087,15 @@ function choose(mode) {
 }
 $('switchMode').addEventListener('click', () => {
   pauseTimer();
-  setUrlMode('');
+  stashMode();
   S.mode = '';
+  S.items = [];
+  S.northStar = '';
+  S.vision = '';
+  S.example = false;
+  delete S.draftEntry;
   save();
+  setUrlMode('');
   if (location.hash) location.hash = '';
   else show();
 });
@@ -969,7 +1104,28 @@ function doReset() {
   closeReset();
   stopTimer();
   const forced = modeFromUrl();
-  S = blank(forced);
+  const current = S.mode;
+  stashMode();
+  if (current === 'life' || current === 'business') S[current] = emptyBucket();
+  else {
+    S.life = emptyBucket();
+    S.business = emptyBucket();
+  }
+  if (current === 'life' || current === 'business') S[current].cleared = true;
+  S.entries = [];
+  S.name = '';
+  S.items = [];
+  S.northStar = '';
+  S.vision = '';
+  delete S.draftEntry;
+  S.example = false;
+  S.cleared = true;
+  S.mode = forced || '';
+  if (forced) {
+    S[forced] = emptyBucket();
+    S[forced].cleared = true;
+    applyBucket(forced);
+  }
   save();
   applied = '';
   if (location.hash) location.hash = '';
@@ -1072,6 +1228,7 @@ $('autoFlip').addEventListener('click', () => {
     const flip = localFlip(it.text, S.mode);
     if (!flip) { skipped++; return; }
     it.flip = flip;
+    it.flipSource = 'auto';
     n++;
   });
   if (n) { S.example = false; S.cleared = false; save(); }
@@ -1080,7 +1237,7 @@ $('autoFlip').addEventListener('click', () => {
   const notes = [];
   if (n) notes.push('Filled ' + n + ' empty line' + (n === 1 ? '' : 's') + ' on this page. Edit any line that does not sound like you.');
   if (skipped) notes.push(skipped + (skipped === 1 ? ' line was' : ' lines were') + ' left blank. A good opposite was not clear, so write ' + (skipped === 1 ? 'that one' : 'those') + ' yourself.');
-  $('autoNote').textContent = notes.join(' ') || 'Every line already has words. Use Replace this flip on a line if you want a new version.';
+  $('autoNote').textContent = notes.join(' ') || 'Every line already has words. Use Flip again, or Replace what I wrote, on a line if you want a new version.';
 });
 $('flips').addEventListener('click', async e => {
   const del = e.target.dataset.del;
@@ -1090,7 +1247,8 @@ $('flips').addEventListener('click', async e => {
   const it = S.items.find(i => i.id === id);
   if (!it || it.type === 'positive') return;
   const has = it.flip && it.flip.trim();
-  if (has && e.target.dataset.arm !== '1') {
+  const own = has && it.flipSource !== 'auto';
+  if (own && e.target.dataset.arm !== '1') {
     e.target.dataset.arm = '1';
     e.target.textContent = 'Replace what I wrote';
     $('autoNote').textContent = 'That line already has your words. Click Replace what I wrote to swap them.';
@@ -1102,11 +1260,12 @@ $('flips').addEventListener('click', async e => {
   const got = await suggestFlip(it);
   if (!got.text) {
     b.disabled = false;
-    b.textContent = has ? 'Replace this flip' : 'Flip this';
+    b.textContent = !has ? 'Flip this' : (it.flipSource === 'auto' ? 'Flip again' : 'Replace what I wrote');
     $('autoNote').textContent = 'Left blank. A good opposite was not clear for that line, so write it yourself.';
     return;
   }
     it.flip = got.text;
+    it.flipSource = 'auto';
     S.example = false;
     S.cleared = false;
     save();
