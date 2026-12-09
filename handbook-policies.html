@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="handbook-version" content="2026-12-03">
+<meta name="handbook-version" content="2026-12-09.2">
 <title>Handbook &amp; Policies · structure</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-5 -5 29 32'%3E%3Crect x='-5' y='-5' width='29' height='32' rx='7' fill='%23F6F1E8'/%3E%3Crect x='0' y='0' width='19' height='5' rx='1.4' fill='%23292D30'/%3E%3Crect x='0' y='8.5' width='15' height='5' rx='1.4' fill='%23A33A32'/%3E%3Crect x='0' y='17' width='19' height='5' rx='1.4' fill='%23292D30'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -162,7 +162,7 @@
 <body>
 <script>
 (function () {
-  var version = '2026-12-09.1';
+  var version = '2026-12-09.2';
   if (!new RegExp('[?&]v=' + version + '(?:&|$)').test(location.search)) {
     var query = location.search ? location.search + '&' : '?';
     location.replace(location.pathname + query + 'v=' + version + location.hash);
@@ -482,7 +482,7 @@
     <button type="button" class="btn secondary" id="stepBack">Back</button>
     <button type="button" class="btn" id="stepNext">Next</button>
   </div>
-  <p class="tool-foot">Updated Dec 3</p>
+  <p class="tool-foot">Updated Dec 9</p>
 </main>
 
 <style id="hbPageCss"></style>
@@ -1342,7 +1342,11 @@ function holidayPolicyText() {
   if (rows.some(function (row) { return row.jewish; })) {
     if (on('equalHolidays')) {
       parts.push('Every employee gets the same paid holidays.');
-      parts.push('Shared holidays count for both schedules. When the schedules would give a different number of paid days, the standard schedule includes floating holidays so the numbers match. The company publishes that number each year. You schedule a floating holiday with your manager.');
+      var extra = holidayBalance(calendarYear()).standardFloat;
+      if (extra) {
+        var days = extra === 1 ? 'One floating holiday is' : extra + ' floating holidays are';
+        parts.push(days + ' added so everyone gets the same number of paid days. The company publishes that number each year. You schedule a floating holiday with your manager.');
+      }
     } else if (on('scheduleChoice')) {
       parts.push('You may choose the Jewish holiday schedule or the standard schedule. Tell ' + hrName() + ' which one you want when you are hired, and tell ' + hrName() + ' again if you want to change it. Any employee may choose either schedule. The company does not ask you to state a religion. The choice is only which paid holidays you use.');
     }
@@ -1457,8 +1461,6 @@ function clauses() {
     pack('fmla', 29, 'Federal family and medical leave', ['Standard'], 'time', fmlaWorker(c), fmlaOwner(c), c.head != null && c.head >= 50),
     pack('personal', 30, 'Personal leave', ['Policy'], 'time', personalLeaveWorker(c),
       'This is unpaid personal leave. Personal days, if you offer them, are in the vacation section. The names are different on purpose.', false),
-    pack('otherstate', 26, 'Rules for this workplace', ['State'], 'company', otherStateText(c),
-      'This prints only the rules you typed for the other state. If the box is blank, the section is left out. The handbook does not invent a law for an unnamed state.', true),
     pack('bereave', 31, 'Bereavement', ['Policy'], 'time', bereavementWorker(c),
       'This is company policy, not a statement that the law requires these days. Confirm the relationships you cover and any state bereavement rule before you issue the handbook.', false),
     pack('jury', 32, 'Jury duty', ['State', 'Policy'], 'time', juryWorker(c),
@@ -1489,6 +1491,8 @@ function clauses() {
       hasCode(c, 'NJ')),
     pack('reviews', 44, 'Performance reviews', ['Policy'], 'standards', reviewWorker(c),
       'Do not refer to a 30/60/90 plan. That plan is not in this handbook.', false),
+    pack('otherstate', 46, 'Rules for this workplace', ['State'], 'standards', otherStateText(c),
+      'This prints only the rules you typed for the other state. If the box is blank, the section is left out. The handbook does not invent a law for an unnamed state.', true),
     pack('ack', 45, 'Acknowledgment', ['Standard'], 'close',
       (function () {
         var who = coverName(c);
@@ -1571,6 +1575,8 @@ function renderClauses() {
   }
   allClauses().forEach(function (clause) {
     if (isStockEdit(clause.id, edits[clause.id])) delete edits[clause.id];
+    var previewText = clause.readonly ? (clause.workerText || '') : (edits[clause.id] != null ? edits[clause.id] : (clause.workerText || ''));
+    if (clause.id === 'otherstate' && !String(previewText).trim() && !hasCode(c, 'OTHER')) return;
     var art = document.createElement('article');
     art.className = 'clause';
     art.id = 'sec-' + clause.id;
@@ -2441,7 +2447,7 @@ function renderEqualCount() {
   if (!on('equalHolidays')) { el.textContent = ''; return; }
   var bal = holidayBalance(calendarYear());
   el.textContent = bal.target
-    ? 'Every employee gets ' + bal.target + ' paid holidays.' + (bal.standardFloat ? ' The standard schedule includes ' + bal.standardFloat + ' floating holiday' + (bal.standardFloat === 1 ? '' : 's') + '.' : '')
+    ? 'Every employee gets ' + bal.target + ' paid holidays.' + (bal.standardFloat ? ' ' + bal.standardFloat + ' floating holiday' + (bal.standardFloat === 1 ? ' is' : 's are') + ' added so the number is the same for everyone.' : '')
     : 'Select paid holidays to see the count.';
 }
 
@@ -2861,7 +2867,7 @@ function ptoLines(c) {
     var bal = holidayBalance(calendarYear());
     if (bal.target) {
       lines.push('Every employee gets ' + bal.target + ' paid holidays.');
-      if (bal.standardFloat) lines.push('Standard schedule: ' + bal.standardFloat + ' floating holiday' + (bal.standardFloat === 1 ? '' : 's') + ', so the totals match.');
+      if (bal.standardFloat) lines.push(bal.standardFloat + ' floating holiday' + (bal.standardFloat === 1 ? ' is' : 's are') + ' added so everyone gets the same number of paid days.');
     }
   }
   return lines;
