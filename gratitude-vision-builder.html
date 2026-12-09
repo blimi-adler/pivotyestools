@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="gv-version" content="2026-12-09.3">
+<meta name="gv-version" content="2026-12-09.4">
 <title>Gratitude Vision Builder · structure</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-5 -5 29 32'%3E%3Crect x='-5' y='-5' width='29' height='32' rx='7' fill='%23F6F1E8'/%3E%3Crect x='0' y='0' width='19' height='5' rx='1.4' fill='%23292D30'/%3E%3Crect x='0' y='8.5' width='15' height='5' rx='1.4' fill='%23A33A32'/%3E%3Crect x='0' y='17' width='19' height='5' rx='1.4' fill='%23292D30'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -318,7 +318,7 @@ const COPY = {
     ],
     order: ['People', 'Health', 'Family', 'Money', 'Work', 'Home'],
     s2h: "Write what's true now",
-    s2sub: 'Present tense, as if it already happened. Not "I want to feel calm" but "I start my mornings calm". Flip the empty lines for a first draft, then edit it. Extra positive lines stay on this tab.',
+    s2sub: 'Present tense, as if it already happened. Not "I want to feel calm" but "I feel calm". Flip the empty lines for a first draft, then edit it. Extra positive lines stay on this tab.',
     s3h: "The life I'm building",
     s3sub: 'Read the picture and the list out loud. Edit the picture, or rewrite it from your lines. Then print one page.',
     north: "In one sentence, the life I'm building is…",
@@ -562,12 +562,14 @@ function sheetNameWords() {
   });
   return set;
 }
+const PROPER_TIME = new Set('sunday monday tuesday wednesday thursday friday saturday january february march april may june july august september october november december christmas hanukkah chanukah passover thanksgiving easter halloween diwali ramadan eid kwanzaa purim sukkot shavuot pentecost epiphany advent nowruz vesak'.split(' '));
 function keepFirstCapital(word, next) {
   const a = coreWord(word);
   if (!a) return true;
   if (a.length >= 2 && a === a.toUpperCase() && /[A-Z]/.test(a)) return true;
   if (/[a-z]/.test(a) && /[A-Z]/.test(a.slice(1))) return true;
   const low = a.toLowerCase().replace(/'/g, '');
+  if (PROPER_TIME.has(low)) return true;
   if (sheetNameWords().has(low)) return true;
   if (CO_SUFFIX.has(coreWord(next).toLowerCase())) return true;
   return !isCommon(a);
@@ -698,8 +700,12 @@ function capLead(s) {
 }
 function lowerLead(s) {
   if (!s) return s;
-  if (/^I\b/.test(s) || /^I'm\b/.test(s)) return s;
-  return s.charAt(0).toLowerCase() + s.slice(1);
+  const bits = String(s).split(/(\s+)/);
+  const i = bits.findIndex(p => p.trim());
+  if (i < 0) return s;
+  if (keepFirstCapital(bits[i], '')) return bits.join('');
+  bits[i] = bits[i].charAt(0).toLowerCase() + bits[i].slice(1);
+  return bits.join('');
 }
 function teamVerb(verb) {
   let v = verb;
@@ -794,29 +800,17 @@ function localFlip(raw, mode) {
   }
   return '';
 }
-function weaveFlips(lines) {
-  const bits = lines.map(s => String(s).replace(/[.!?]+$/, '').trim()).filter(Boolean);
-  if (!bits.length) return '';
-  if (bits.length === 1) return capLead(bits[0]) + '.';
-  const last = lowerLead(bits[bits.length - 1]);
-  const head = bits.slice(0, -1).map((b, i) => i === 0 ? capLead(b) : lowerLead(b));
-  return head.join(', ') + ', and ' + last + '.';
-}
-function visionChunks(lines) {
-  const out = [];
-  let i = 0;
-  while (i < lines.length) {
-    const left = lines.length - i;
-    const n = left <= 3 ? left : 2;
-    out.push(lines.slice(i, i + n));
-    i += n;
-  }
-  return out;
+function lineSentence(line) {
+  const s = String(line || '').trim().replace(/[.!?]+$/, '').trim();
+  if (!s || /\babout I\b/.test(s)) return '';
+  return capLead(s) + '.';
 }
 function localVision() {
-  const lines = flipped().map(i => String(i.flip || '').trim().replace(/[.!?]+$/, '')).filter(s => s && !/\babout I\b/.test(s));
+  const life = (S.mode || 'life') !== 'business';
+  const lines = flipped().map(i => lineSentence(i.flip)).filter(Boolean);
   if (!lines.length) return '';
-  return visionChunks(lines).map(chunk => weaveFlips(chunk)).filter(Boolean).join(' ');
+  const open = life ? "It's a Tuesday morning." : "It's a Monday morning.";
+  return open + ' ' + lines.join(' ');
 }
 async function suggestFlip(it) {
   if (AI && it.text && it.type !== 'positive') {
