@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="gv-version" content="2026-12-09.4">
+<meta name="gv-version" content="2026-12-09.5">
 <title>Gratitude Vision Builder · structure</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-5 -5 29 32'%3E%3Crect x='-5' y='-5' width='29' height='32' rx='7' fill='%23F6F1E8'/%3E%3Crect x='0' y='0' width='19' height='5' rx='1.4' fill='%23292D30'/%3E%3Crect x='0' y='8.5' width='15' height='5' rx='1.4' fill='%23A33A32'/%3E%3Crect x='0' y='17' width='19' height='5' rx='1.4' fill='%23292D30'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -284,7 +284,7 @@ body.on-finish #sheet{display:none}
 <div class="confirm" id="confirm" hidden>
   <div class="confirm-card" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
     <h2 id="confirmTitle">Start over?</h2>
-    <p>This clears your list, your picture, saved entries and your streak on this device.</p>
+    <p id="confirmBody">This clears the list, picture, saved entries and streak for this mode on this device. The other mode stays.</p>
     <div class="row"><button type="button" id="confirmYes">Start over</button><button type="button" class="plain" id="confirmNo">Cancel</button></div>
   </div>
 </div>
@@ -700,6 +700,7 @@ function capLead(s) {
 }
 function lowerLead(s) {
   if (!s) return s;
+  if (/^i\b/i.test(s)) return s.replace(/^i\b/i, 'I').replace(/^I'/, "I'");
   const bits = String(s).split(/(\s+)/);
   const i = bits.findIndex(p => p.trim());
   if (i < 0) return s;
@@ -744,7 +745,12 @@ function flipClause(raw, mode) {
   if ((m = t.match(/^i(?:'m| am) (?:so )?(?:worried|afraid|scared|anxious) (?:about|of|that) (.+)$/i))) {
     const rest = m[1].trim();
     if (/^i\b/i.test(rest)) return '';
-    return 'I feel calm about ' + rest;
+    if (/\bcustomers?\b/i.test(rest) && /\b(leave|leaves|leaving|quit|quits|go|gone)\b/i.test(rest)) return 'My customers stay';
+    if (/\bclients?\b/i.test(rest) && /\b(leave|leaves|leaving|quit|quits)\b/i.test(rest)) return 'My clients stay';
+    if (/\b(will|won't|might|could|would|shall)\b/i.test(rest)) return '';
+    if (/^(getting|losing|being|becoming|failing|missing|catching)\b/i.test(rest)) return '';
+    if (/^(?:the |my |our |a |an )?[a-z]+(?: [a-z]+)?$/i.test(rest)) return 'I feel calm about ' + rest;
+    return '';
   }
   if ((m = t.match(/^i (?:go|wait) too long without (\w+)(?:\s+(.+))?$/i))) return tidyLine('I ' + gerundToVerb(m[1]) + (m[2] ? ' ' + m[2] : ''));
   if (/^i stay up too late$/i.test(t) || /^stay up too late$/i.test(t) || /^up too late$/i.test(t)) return 'I go to bed on time';
@@ -806,11 +812,20 @@ function lineSentence(line) {
   return capLead(s) + '.';
 }
 function localVision() {
-  const life = (S.mode || 'life') !== 'business';
-  const lines = flipped().map(i => lineSentence(i.flip)).filter(Boolean);
+  const lines = flipped().map(i => {
+    const s = String(i.flip || '').trim().replace(/[.!?]+$/, '').trim();
+    if (!s || /\babout I\b/.test(s)) return '';
+    if (/\bcalm about\b/i.test(s) && /\b(will|leave|leaves|getting)\b/i.test(s)) return '';
+    return s;
+  }).filter(Boolean);
   if (!lines.length) return '';
-  const open = life ? "It's a Tuesday morning." : "It's a Monday morning.";
-  return open + ' ' + lines.join(' ');
+  const sentences = [];
+  for (let i = 0; i < lines.length; i += 2) {
+    const a = capLead(lines[i]);
+    const b = lines[i + 1];
+    sentences.push(b ? a + ', and ' + lowerLead(b) + '.' : a + '.');
+  }
+  return "It's a quiet morning. " + sentences.join(' ');
 }
 async function suggestFlip(it) {
   if (AI && it.text && it.type !== 'positive') {
@@ -1097,15 +1112,10 @@ function closeReset() { $('confirm').hidden = true; }
 function doReset() {
   closeReset();
   stopTimer();
-  const forced = modeFromUrl();
   const current = S.mode;
-  stashMode();
-  if (current === 'life' || current === 'business') S[current] = emptyBucket();
-  else {
-    S.life = emptyBucket();
-    S.business = emptyBucket();
-  }
-  if (current === 'life' || current === 'business') S[current].cleared = true;
+  if (current !== 'life' && current !== 'business') return;
+  S[current] = emptyBucket();
+  S[current].cleared = true;
   S.entries = [];
   S.name = '';
   S.items = [];
@@ -1114,18 +1124,24 @@ function doReset() {
   delete S.draftEntry;
   S.example = false;
   S.cleared = true;
-  S.mode = forced || '';
-  if (forced) {
-    S[forced] = emptyBucket();
-    S[forced].cleared = true;
-    applyBucket(forced);
-  }
+  S.mode = current;
+  applyBucket(current);
   save();
   applied = '';
   if (location.hash) location.hash = '';
   show();
 }
-$('startOver').addEventListener('click', () => { $('confirm').hidden = false; $('confirmNo').focus(); });
+$('startOver').addEventListener('click', () => {
+  const label = S.mode === 'business' ? 'My business' : S.mode === 'life' ? 'My life' : '';
+  if (!label) {
+    toast('Open My life or My business first. Start over clears only that mode.');
+    return;
+  }
+  const other = S.mode === 'business' ? 'My life' : 'My business';
+  $('confirmBody').textContent = 'This clears the ' + label + ' list, picture, saved entries and streak on this device. ' + other + ' stays.';
+  $('confirm').hidden = false;
+  $('confirmNo').focus();
+});
 $('confirmYes').addEventListener('click', doReset);
 $('confirmNo').addEventListener('click', closeReset);
 $('confirm').addEventListener('click', e => { if (e.target === $('confirm')) closeReset(); });
