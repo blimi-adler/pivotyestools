@@ -108,10 +108,10 @@
     <div id="ownerCopy"></div>
   </div>
 </main>
-<script src="structure-company.js?v=2026-12-14.10"></script>
+<script src="structure-company.js?v=2026-12-14.11"></script>
 <script>
 (function () {
-  var need = "2026-12-14.10";
+  var need = "2026-12-14.11";
   var lib = window.StructureCompany;
   function older(have, want) {
     var a = String(have || "").split(/[.-]/).map(function (n) { return parseInt(n, 10) || 0; });
@@ -175,7 +175,7 @@ function showAnswer() {
   var amount = form.proposed ? money(form.proposed) + ' a year' : '';
   var employee = 'Your pay is staying the same for now.';
   if (result.answer === 'Yes' && amount) employee = 'We propose pay of ' + amount + ', starting on the date in your offer letter.';
-  else if (result.answer === 'Not at this number') employee = 'We can talk about your pay. The number we can use is inside the range for this role.';
+  else if (result.answer === 'Not at this number') employee = 'This amount reflects the pay for your role and your review.';
   document.getElementById('employeeCopy').innerHTML = '<h2>For ' + (form.name || 'you') + '</h2><p>' + employee + '</p>';
   document.getElementById('ownerCopy').innerHTML = '<h2>Owner summary</h2><p><strong>' + result.answer + '</strong></p><p>' + result.detail + '</p><p>' + bits.join(' · ') + '</p>';
 }
