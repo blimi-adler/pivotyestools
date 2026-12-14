@@ -23798,10 +23798,10 @@ var __async = (__this, __arguments, generator) => {
 <style id="planPageCss"></style>
 <div id="printMount"></div>
 
-<script src="structure-company.js?v=2026-12-14.1"></script>
+<script src="structure-company.js?v=2026-12-14.2"></script>
 <script>
 (function () {
-  var need = "2026-12-14.1";
+  var need = "2026-12-14.2";
   var lib = window.StructureCompany;
   function older(have, want) {
     var a = String(have || "").split(/[.-]/).map(function (n) { return parseInt(n, 10) || 0; });
@@ -24942,6 +24942,7 @@ if (window.StructureCompany) {
     tool: 'offer',
     title: 'Offer & Onboarding',
     useLabel: 'Fill the letter',
+    pickKind: 'person',
     choices: function (company) {
       var list = [];
       var chosen = company.tools && company.tools.rightHire && company.tools.rightHire.chosen;

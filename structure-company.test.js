@@ -92,7 +92,9 @@ var mixed = sc.parse({
 var caseyNames = sc.activitiesForPerson(mixed.company, 'p_casey').map(function (row) { return row.name; }).sort();
 assert.deepStrictEqual(caseyNames, ['Customer calls', 'Scheduling']);
 var patNames = sc.activitiesForPerson(mixed.company, 'p_pat').map(function (row) { return row.name; });
-assert.ok(patNames.indexOf('Hiring') !== -1);
+assert.ok(patNames.indexOf('Hiring') === -1);
+var held = (mixed.company.seats || []).filter(function (seat) { return seat.id === 'seat_pat'; })[0];
+assert.ok(held && held.activities.some(function (row) { return row.name === 'Hiring'; }));
 var byOwner = sc.parse({
   app: 'structure-owner-pack',
   company: { name: 'Sample Co' },
@@ -115,6 +117,40 @@ assert.strictEqual(again.company.name, 'Harbor & Pine Remodeling');
 assert.strictEqual(again.roster[0].name, 'Casey Nguyen');
 assert.strictEqual(again.seats[0].title, 'COO');
 assert.strictEqual(again.tools.pay.proposed, 1);
+
+var second = sc.parse({
+  app: 'structure-team-assessment',
+  assessment: {
+    companyName: 'Northwind Sample',
+    people: [
+      { id: 'p_alex', name: 'Alex Sample', role: 'Coordinator' },
+      { id: 'p_sam', name: 'Sam Rivera', role: 'Buyer' }
+    ],
+    activities: [
+      { id: 'a1', name: 'Dispatch', department: 'Operations', assignments: [{ personId: 'p_alex', role: 'owner', pct: 30 }] },
+      { id: 'a2', name: 'Calls', department: 'Sales', assignments: [{ personId: 'p_sam', role: 'owner', pct: 10 }] },
+      { id: 'a3', name: 'Calls', department: 'Operations', assignments: [{ personId: 'p_sam', role: 'owner', pct: 10 }] },
+      { id: 'a4', name: 'שירות לקוחות', department: 'Sales', frequency: 'weekly', assignments: [{ personId: 'p_alex', role: 'owner', pct: 15 }] }
+    ]
+  }
+});
+var replaced = sc.applyIncoming(parsed.company, second);
+assert.strictEqual(replaced.roster.length, 2);
+assert.ok(!replaced.roster.some(function (row) { return row.name === 'Casey Nguyen'; }));
+assert.strictEqual(replaced.company.name, 'Northwind Sample');
+var sam = sc.activitiesForPerson(replaced, 'p_sam').map(function (row) { return row.name + '@' + row.department; }).sort();
+assert.deepStrictEqual(sam, ['Calls@Operations', 'Calls@Sales']);
+var alex = sc.activitiesForPerson(replaced, 'p_alex');
+assert.ok(alex.some(function (row) { return row.name === 'שירות לקוחות' && row.freq === 'weekly'; }));
+var titled = sc.parse({
+  app: 'structure-company',
+  company: { name: 'Northwind Sample' },
+  roster: [{ id: 'p_sam', name: 'Sam Rivera', role: 'Buyer' }],
+  activities: [{ id: 'a2', name: 'Calls', department: 'Sales', assignments: [{ personId: 'p_sam', role: 'owner', pct: 10 }] }],
+  seats: [{ id: 'seat_buyer', title: 'Buyer', open: true, activities: [{ name: 'Vendor chase', pct: 20 }] }]
+});
+var samOnly = sc.activitiesForPerson(titled.company, 'p_sam').map(function (row) { return row.name; });
+assert.deepStrictEqual(samOnly, ['Calls']);
 
 var withSystems = sc.parse({
   app: 'structure-company',
