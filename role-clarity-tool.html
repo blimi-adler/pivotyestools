@@ -290,8 +290,7 @@
     body.printing-roles { background: #fff !important; }
     body.printing-roles .role-sheet { box-sizing: border-box !important; box-shadow: none !important; margin: 0 !important; width: auto !important; height: auto !important; min-height: 0 !important; max-height: none !important; overflow: visible !important; padding: 0 !important; page-break-after: always; break-after: page; break-inside: auto; }
     body.printing-roles .role-sheet:last-child { page-break-after: auto; break-after: auto; }
-    body.printing-roles .role-sheet thead, body.printing-roles .role-group thead { display: table-header-group; }
-    body.printing-roles .role-again { display: block !important; }
+    body.printing-roles .role-sheet thead { display: table-header-group; }
     body.printing-roles .role-sheet tfoot { display: table-footer-group; }
     body.printing-roles .role-sheet tr { break-inside: avoid; page-break-inside: avoid; }
     .main { max-width: 100% !important; padding: 0 !important; }
@@ -695,10 +694,10 @@
 <div id="reviewPrint"></div>
 <div id="rolePrint"></div>
 
-<script src="structure-company.js?v=2026-12-14.4"></script>
+<script src="structure-company.js?v=2026-12-14.5"></script>
 <script>
 (function () {
-  var need = "2026-12-14.4";
+  var need = "2026-12-14.5";
   var lib = window.StructureCompany;
   function older(have, want) {
     var a = String(have || "").split(/[.-]/).map(function (n) { return parseInt(n, 10) || 0; });
@@ -1253,7 +1252,11 @@ function scheduleRemember() {
   if (roleFilling) return;
   roleTouched = true;
   clearTimeout(rememberTimer);
-  rememberTimer = setTimeout(function () { rememberRole(lastChoice); }, 400);
+  rememberTimer = setTimeout(function () {
+    rememberTimer = 0;
+    if (companyApi && companyApi.get && window.StructureCompany) StructureCompany.touchCompany(companyApi.get());
+    rememberRole(lastChoice);
+  }, 400);
 }
 function noteRoleRemoved() { scheduleRemember(); }
 function noteRoleEdit(event) {
@@ -1338,12 +1341,35 @@ function flushRemember() {
   if (!rememberTimer) return;
   clearTimeout(rememberTimer);
   rememberTimer = 0;
+  if (companyApi && companyApi.get && window.StructureCompany) StructureCompany.touchCompany(companyApi.get());
   rememberRole(lastChoice);
 }
-window.addEventListener('beforeunload', flushRemember);
-window.addEventListener('pagehide', flushRemember);
+var reviewTimer = 0;
+function flushReview() {
+  if (reviewTimer) { clearTimeout(reviewTimer); reviewTimer = 0; }
+  if (review && review.personId) stashReview();
+  if (reviewMode || (review && review.personId)) {
+    if (companyApi && companyApi.get && window.StructureCompany) StructureCompany.touchCompany(companyApi.get());
+    rememberRole(lastChoice);
+  }
+}
+function scheduleReviewSave() {
+  clearTimeout(reviewTimer);
+  reviewTimer = setTimeout(flushReview, 400);
+}
+document.addEventListener('input', function (event) {
+  var node = event.target;
+  if (!node || !node.closest || !node.closest('#s-review')) return;
+  scheduleReviewSave();
+});
+function flushPending() {
+  flushRemember();
+  flushReview();
+}
+window.addEventListener('beforeunload', flushPending);
+window.addEventListener('pagehide', flushPending);
 document.addEventListener('visibilitychange', function () {
-  if (document.visibilityState === 'hidden') flushRemember();
+  if (document.visibilityState === 'hidden') flushPending();
 });
 function clearRoleForm() {
   roleFilling = true;
@@ -1451,6 +1477,18 @@ var reviewMode = false;
 var savedReviews = {};
 var review = blankReview();
 
+function normalizeReview(saved, personId) {
+  var next = blankReview();
+  saved = saved || {};
+  Object.keys(next).forEach(function (key) {
+    if (saved[key] != null) next[key] = saved[key];
+  });
+  ['responsibilities', 'daily', 'weekly', 'expectations', 'changes', 'steps'].forEach(function (key) {
+    if (!Array.isArray(next[key]) || !next[key].length) next[key] = key === 'changes' ? [{ item: '', before: '', now: '' }] : [{ text: '' }];
+  });
+  if (!next.personId) next.personId = personId || '';
+  return next;
+}
 function blankReview() {
   return {
     personId: '', name: '', oldRole: '', role: '', manager: '', purpose: '',
@@ -1465,7 +1503,16 @@ function blankReview() {
     managerDate: ''
   };
 }
+var reviewReturnScreen = 0;
+function activeStep() {
+  for (var i = 0; i <= 3; i++) {
+    var el = document.getElementById('s' + i);
+    if (el && el.classList.contains('active')) return i;
+  }
+  return 0;
+}
 function startReview() {
+  reviewReturnScreen = activeStep();
   if (typeof closeRolePreview === 'function') closeRolePreview();
   reviewMode = true;
   var seatNote = document.getElementById('reviewSeatNote');
@@ -1479,9 +1526,12 @@ function startReview() {
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 function backToIntro() {
+  flushReview();
   reviewMode = false;
-  document.querySelectorAll('.screen').forEach(function (screen) { screen.classList.remove('active'); });
-  document.getElementById('s-preintro').classList.add('active');
+  var step = reviewReturnScreen;
+  rememberRole(lastChoice);
+  if (typeof step === 'number' && step >= 0 && step <= 3 && document.getElementById('s' + step)) goTo(step);
+  else goTo(0);
 }
 function activeCompany() {
   return companyApi && companyApi.get ? companyApi.get() : null;
@@ -1543,6 +1593,7 @@ function fillReviewPeople() {
   };
 }
 function openReviewPerson(company, personId) {
+  if (review && review.personId && review.personId !== personId) stashReview();
   reviewMode = true;
   var seatNote = document.getElementById('reviewSeatNote');
   if (seatNote) seatNote.textContent = '';
@@ -1552,7 +1603,7 @@ function openReviewPerson(company, personId) {
   var person = null;
   (company.roster || []).forEach(function (row) { if (row.id === personId) person = row; });
   if (!person) return;
-  if (savedReviews[personId]) review = JSON.parse(JSON.stringify(savedReviews[personId]));
+  if (savedReviews[personId]) review = normalizeReview(savedReviews[personId], personId);
   else {
     var seat = futureSeat(company, personId);
     var fromFile = currentActs(company, personId);
@@ -1806,6 +1857,13 @@ if (window.StructureCompany) {
     useLabel: 'Bring in their work',
     pickKind: 'both',
     fillOnChoose: true,
+    confirmEdits: function (incoming) {
+      if (!roleTouched) return false;
+      var typedName = ((document.getElementById('empName') || {}).value || '').trim().toLowerCase();
+      return (incoming.roster || []).some(function (row) {
+        return (lastChoice && row.id === lastChoice) || (typedName && row.name && row.name.trim().toLowerCase() === typedName);
+      });
+    },
     choices: function (company) {
       var people = (company.roster || []).filter(function (row) { return row.name || row.role; }).map(function (row) {
         return { id: row.id, label: (row.name || 'Unnamed') + (row.role ? ', ' + row.role : '') };
@@ -1852,20 +1910,6 @@ if (window.StructureCompany) {
       reviewMode = false;
       var seatNote = document.getElementById('reviewSeatNote');
       if (seatNote) seatNote.textContent = '';
-      var typedName = ((document.getElementById('empName') || {}).value || '').trim().toLowerCase();
-      var stillThere = roleTouched && (company.roster || []).some(function (row) {
-        return (lastChoice && row.id === lastChoice) || (typedName && row.name && row.name.trim().toLowerCase() === typedName);
-      });
-      if (stillThere && !window.confirm('Replace what you typed with the work from the company file?')) {
-        rememberRole(lastChoice);
-        var keptBook = company.tools && company.tools.roleReview && company.tools.roleReview.people;
-        if (keptBook) {
-          Object.keys(keptBook).forEach(function (id) { if (!savedReviews[id]) savedReviews[id] = JSON.parse(JSON.stringify(keptBook[id])); });
-        }
-        fillReviewPeople();
-        goTo(0);
-        return;
-      }
       clearRoleForm();
       var saved = company.tools && company.tools.roleClarity;
       if (saved && (saved.personName || (saved.tasks && saved.tasks.length) || (saved.intended && saved.intended.length) || saved.tenure)) {
@@ -1931,7 +1975,7 @@ if (window.StructureCompany) {
   } else {
     var boot = companyApi && companyApi.get ? companyApi.get() : null;
     var savedBoot = boot && boot.tools && boot.tools.roleClarity;
-    if (savedBoot && (savedBoot.personName || (savedBoot.tasks && savedBoot.tasks.length))) {
+    if (savedBoot && (savedBoot.personName || (savedBoot.tasks && savedBoot.tasks.length) || savedBoot.tenure || savedBoot.purpose || (savedBoot.intended && savedBoot.intended.length) || savedBoot.reviewOpen)) {
       var bootBook = boot.tools && boot.tools.roleReview && boot.tools.roleReview.people;
       savedReviews = bootBook ? JSON.parse(JSON.stringify(bootBook)) : {};
       roleFilling = true;
@@ -2063,28 +2107,57 @@ function renderRoleSheets(allPeople) {
   }
   var head = window.StructureCompany && StructureCompany.letterheadHtml ? StructureCompany.letterheadHtml(pack.company) : '';
   var date = roleDateLine();
-  var sheets = pack.pages.map(function (page) {
-    var meta = [page.title, page.department, page.manager ? 'Reports to ' + page.manager : ''].filter(Boolean).map(esc).join(' · ');
-    var groups = '';
-    if (!page.lines.length) groups = '<p class="role-empty">Responsibilities to be confirmed</p>';
-    else {
-      groups = roleGroups(page.lines).map(function (group) {
-        var items = group.items.map(function (item) {
-          var freq = item.freq ? item.freq.charAt(0).toUpperCase() + item.freq.slice(1) : '';
-          return '<tr><td><ul><li>' + esc(item.name) + (freq ? ' <span class="role-freq">(' + esc(freq) + ')</span>' : '') + '</li></ul></td></tr>';
-        }).join('');
-        return '<table class="role-group"><thead><tr><td><p class="role-again">' + esc(page.name || 'Employee') + '</p><h2>' + esc(group.name) + '</h2></td></tr></thead><tbody>' + items + '</tbody></table>';
-      }).join('');
-    }
-    return '<article class="role-sheet"><table class="role-head"><thead><tr><td>' + head
-      + '<h1>' + esc(page.name || 'Employee') + '</h1>'
-      + (meta ? '<p class="role-meta">' + meta + '</p>' : '')
-      + (page.purpose ? '<p class="role-purpose">' + esc(page.purpose) + '</p>' : '')
-      + '</td></tr></thead></table>' + groups
-      + '<p class="role-date">' + esc(date) + '</p></article>';
-  }).join('');
-  mount.innerHTML = '<div class="roles-preview-bar"><button type="button" class="btn-secondary" onclick="closeRolePreview()">Close preview</button></div>' + sheets;
+  var sheets = [];
+  pack.pages.forEach(function (page) { sheets = sheets.concat(paginateRole(page, head, date)); });
+  mount.innerHTML = '<div class="roles-preview-bar"><button type="button" class="btn-secondary" onclick="closeRolePreview()">Close preview</button></div>' + sheets.join('');
   return pack;
+}
+function paginateRole(page, head, date) {
+  var budget = 26;
+  var meta = [page.title, page.department, page.manager ? 'Reports to ' + page.manager : ''].filter(Boolean).map(esc).join(' · ');
+  var person = esc(page.name || 'Employee');
+  function header(continued) {
+    return head + '<h1>' + person + (continued ? ' (continued)' : '') + '</h1>' + (meta ? '<p class="role-meta">' + meta + '</p>' : '') + (!continued && page.purpose ? '<p class="role-purpose">' + esc(page.purpose) + '</p>' : '');
+  }
+  var footer = '<p class="role-date">' + esc(date) + '</p>';
+  var blocks = [];
+  if (!page.lines.length) blocks.push({ html: '<p class="role-empty">Responsibilities to be confirmed</p>', dept: '', heading: true, cost: 2 });
+  else {
+    roleGroups(page.lines).forEach(function (group) {
+      blocks.push({ html: '<h2>' + esc(group.name) + '</h2>', dept: group.name, heading: true, cost: 2 });
+      group.items.forEach(function (item) {
+        var freq = item.freq ? item.freq.charAt(0).toUpperCase() + item.freq.slice(1) : '';
+        blocks.push({ html: '<ul><li>' + esc(item.name) + (freq ? ' <span class="role-freq">(' + esc(freq) + ')</span>' : '') + '</li></ul>', dept: group.name, heading: false, cost: 1 });
+      });
+    });
+  }
+  var pages = [];
+  var current = [];
+  var used = 0;
+  var continued = false;
+  function pushPage() {
+    if (!current.length) return;
+    pages.push({ continued: continued, html: current.join('') });
+  }
+  blocks.forEach(function (block) {
+    if (current.length && used + block.cost > budget) {
+      pushPage();
+      current = [];
+      used = 0;
+      continued = true;
+      if (!block.heading && block.dept) {
+        current.push('<h2>' + esc(block.dept) + ' (continued)</h2>');
+        used += 2;
+      }
+    }
+    current.push(block.html);
+    used += block.cost;
+  });
+  pushPage();
+  if (!pages.length) pages.push({ continued: false, html: '<p class="role-empty">Responsibilities to be confirmed</p>' });
+  return pages.map(function (part) {
+    return '<article class="role-sheet">' + header(part.continued) + part.html + footer + '</article>';
+  });
 }
 function closeRolePreview() {
   document.body.classList.remove('roles-preview');
