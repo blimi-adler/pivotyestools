@@ -1,6 +1,6 @@
 /* Shared company file for the structure tools.
    Twin file: this copy must stay identical in structure-internal-tools and pivotyestools.
-   Library version: 2026-12-14.3
+   Library version: 2026-12-14.4
    A browser opens and saves a JSON file. Nothing is uploaded.
    The owner pack and the team assessment are read here.
    Pay, private notes, and keep/coach/reassign/replace never enter the roster. */
@@ -11,7 +11,7 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   var APP = 'structure-company';
   var VERSION = 1;
-  var LIB = '2026-12-14.3';
+  var LIB = '2026-12-14.4';
   var COMPANY_KEY = 'structure.company.v1';
   var ROSTER_KEYS = ['id', 'name', 'role', 'department', 'place', 'manager', 'startDate'];
 
@@ -107,7 +107,7 @@
     'people hr': 'HR',
     'people management': 'HR',
     'people and management': 'HR',
-    'it': 'HR',
+    'it': 'IT',
     'leadership': 'Leadership'
   };
   var ACTIVITY_ALIASES = {
@@ -120,6 +120,11 @@
     var key = norm(name);
     if (FUNCTION_ALIASES[key]) return FUNCTION_ALIASES[key];
     return text(name) || 'Operations';
+  }
+  function mappedDepartment(value) {
+    var raw = text(value);
+    if (!raw) return '';
+    return canonicalFunction(raw);
   }
   function activityNameKey(name) {
     var key = norm(name);
@@ -537,12 +542,12 @@
       open: raw.open == null ? !personId : !!raw.open,
       personId: personId,
       purpose: text(raw.purpose || raw.rolePurpose),
-      department: text(raw.department),
+      department: mappedDepartment(raw.department),
       activities: activities.map(function (row) {
         return {
           name: text(row && row.name),
           pct: num(row && row.pct),
-          department: text(row && (row.department || row.function)),
+          department: mappedDepartment(row && (row.department || row.function)),
           frequency: text(row && (row.frequency || row.freq))
         };
       }).filter(function (row) { return row.name; })
@@ -746,10 +751,33 @@
     if (!current || !current.company || !incoming || !incoming.company) return false;
     var leftId = text(current.company.id);
     var rightId = text(incoming.company.id);
-    if (leftId && rightId && leftId === rightId) return true;
     var leftName = norm(current.company.name);
     var rightName = norm(incoming.company.name);
-    return !!leftName && leftName === rightName;
+    var namesMatch = !!leftName && leftName === rightName;
+    if (leftId && rightId) return leftId === rightId && namesMatch;
+    return namesMatch;
+  }
+
+  function mergeToolWork(fileTools, browserTools) {
+    var out = clone(fileTools || {});
+    var browser = browserTools || {};
+    Object.keys(browser).forEach(function (key) {
+      if (!out[key]) {
+        out[key] = clone(browser[key]);
+        return;
+      }
+      var fileBook = out[key];
+      var browserBook = browser[key];
+      if (!fileBook || !browserBook || typeof fileBook !== 'object' || typeof browserBook !== 'object') return;
+      if (!fileBook.people && !browserBook.people) return;
+      var people = clone(fileBook.people || {});
+      Object.keys(browserBook.people || {}).forEach(function (id) {
+        if (!people[id]) people[id] = clone(browserBook.people[id]);
+      });
+      out[key] = clone(fileBook);
+      out[key].people = people;
+    });
+    return out;
   }
 
   function applyIncoming(current, parsed) {
@@ -761,9 +789,11 @@
       fresh.version = VERSION;
       if (current && sameCompany(current, incoming)) {
         BRAND_KEYS.forEach(function (key) {
-          if (text(current.company && current.company[key])) fresh.company[key] = current.company[key];
+          if (!text(fresh.company && fresh.company[key]) && text(current.company && current.company[key])) {
+            fresh.company[key] = current.company[key];
+          }
         });
-        fresh.tools = Object.assign({}, fresh.tools || {}, clone(current.tools || {}));
+        fresh.tools = mergeToolWork(fresh.tools, current.tools);
       }
       return normalizeMap(fresh, { importActivities: true });
     }
