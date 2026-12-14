@@ -1793,10 +1793,10 @@
 </div><!-- /main -->
 <div id="evalPrint"></div>
 
-<script src="structure-company.js?v=2026-12-14.7"></script>
+<script src="structure-company.js?v=2026-12-14.8"></script>
 <script>
 (function () {
-  var need = "2026-12-14.7";
+  var need = "2026-12-14.8";
   var lib = window.StructureCompany;
   function older(have, want) {
     var a = String(have || "").split(/[.-]/).map(function (n) { return parseInt(n, 10) || 0; });
@@ -2430,7 +2430,7 @@ function reportFor(emp, mode) {
   if (!manager && proseBlock(f.empSuccess)) html += reportSection('What success looks like', proseBlock(f.empSuccess));
   if (shared) html += reportSection(manager ? 'Shared with the employee' : 'Manager comments', shared);
   if (manager && privateNotes) html += reportSection('Private manager notes', privateNotes);
-  [['fbGeneral','General feedback'],['fbPositive','What is going well'],['fbImprove','What to work on'],['fbComms','How you will work together'],['vision','Company direction'],['empSuccess','What success looks like']].forEach(function(pair){
+  [['fbGeneral','General feedback'],['fbPositive','What is going well'],['fbImprove','What to work on'],['fbComms','Communication and structure'],['vision','Company direction'],['empSuccess','What success looks like']].forEach(function(pair){
     if (!manager) return;
     var body = proseBlock(f[pair[0]]);
     if (body) html += reportSection(pair[1], body);
@@ -3029,10 +3029,8 @@ function loadedCompanyRecord() {
 }
 function sessionMatchesCompany(session) {
   var company = loadedCompanyRecord();
-  if (!company || !company.id || !session) return false;
-  if (session.companyId) return session.companyId === company.id;
-  var name = company.name || company.legalName || '';
-  return !!(session.companyName && name && session.companyName === name);
+  if (!company || !company.id || !session || !session.companyId) return false;
+  return session.companyId === company.id;
 }
 function renderSavedHome() {
   var card = document.getElementById('savedHome');
@@ -3051,7 +3049,7 @@ function renderSavedHome() {
     var strong = document.createElement('strong');
     strong.textContent = String(s.name || '').trim() || 'Untitled review';
     var span = document.createElement('span');
-    span.textContent = (s.companyName ? s.companyName + ' · ' : '') + progressPhrase(s) + ' · ' + savedWhen(s.updatedAt);
+    span.textContent = 'Company: ' + (s.companyName || 'not recorded') + ' · ' + progressPhrase(s) + ' · ' + savedWhen(s.updatedAt);
     btn.appendChild(strong);
     btn.appendChild(span);
     btn.onclick = function(){ resumeSession(s.id); };
@@ -3209,7 +3207,7 @@ function renderOtherSessions() {
     var strong = document.createElement('strong');
     strong.textContent = String(s.name || '').trim() || 'Untitled review';
     var span = document.createElement('span');
-    span.textContent = (s.companyName ? s.companyName + ' · ' : '') + progressPhrase(s) + ' · ' + savedWhen(s.updatedAt);
+    span.textContent = 'Company: ' + (s.companyName || 'not recorded') + ' · ' + progressPhrase(s) + ' · ' + savedWhen(s.updatedAt);
     btn.appendChild(strong);
     btn.appendChild(span);
     btn.onclick = function(){ resumeSession(s.id); };

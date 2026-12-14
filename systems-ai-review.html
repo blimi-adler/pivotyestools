@@ -296,11 +296,11 @@
 <p class="footer-note no-print">Privacy: what you type stays in this browser. It is not sent to structure or to anyone else. Saved files come in only when you open them. Download a file if you want a copy. Remove the review when you are done on a shared computer.</p>
 <div id="printMount"></div>
 <input class="file-input" type="file" id="openFile" accept="application/json,.json" aria-label="Open a saved review file">
-<script src="systems-ai-review-logic.js?v=2026-12-14.1"></script>
-<script src="structure-company.js?v=2026-12-14.7"></script>
+<script src="systems-ai-review-logic.js?v=2026-12-14.8"></script>
+<script src="structure-company.js?v=2026-12-14.8"></script>
 <script>
 (function () {
-  var need = "2026-12-14.7";
+  var need = "2026-12-14.8";
   var lib = window.StructureCompany;
   function older(have, want) {
     var a = String(have || "").split(/[.-]/).map(function (n) { return parseInt(n, 10) || 0; });
@@ -1249,7 +1249,11 @@ function brandOf(eng){
   return brand;
 }
 function showClientChrome(eng){
-  const name = eng ? (eng.name || "") : "";
+  if(!eng || eng.sampleKey) return;
+  const name = eng.name || "";
+  const loaded = companyApi && companyApi.get ? companyApi.get() : null;
+  const loadedName = loaded && loaded.company ? (loaded.company.name || "") : "";
+  if(loadedName && name && loadedName.toLowerCase() !== name.toLowerCase()) return;
   if(companyApi){
     const brand = brandOf(eng);
     companyApi.patch(Object.assign({ name: name }, brand));
@@ -1489,7 +1493,7 @@ function adoptCompany(company, source, quiet){
   render();
   if(quiet) return;
   if(source==="owner-pack") setFileMsg("Opened the owner pack. Step 2 uses the team assessment activities, with owners and percentages.");
-  else if(source==="company") setFileMsg("Opened a company file. Tasks use the map item id, including process steps.");
+  else if(source==="company") setFileMsg("Opened a company file. Tasks include each process step.");
   else if(source==="assessment") setFileMsg("Opened a team assessment. Tasks use each activity id, with the owner and percent.");
   else setFileMsg("Opened the file.");
 }
@@ -1870,7 +1874,7 @@ document.addEventListener("click", e=>{
     if(store[currentId] && (currentStep!==0 || !brandDetached)) showClientChrome(store[currentId]);
     persistNow(); render(); window.scrollTo(0,0); return;
   }
-  if(b.dataset.act==="sample"){ const s=sampleReview(); store[s.id]=s; currentId=s.id; currentStep=1; showClientChrome(s); persistNow(); render(); window.scrollTo(0,0); setFileMsg(""); return; }
+  if(b.dataset.act==="sample"){ const s=sampleReview(); store[s.id]=s; currentId=s.id; currentStep=1; persistNow(); render(); window.scrollTo(0,0); setFileMsg("Sample loaded in this review. The company in the bar is unchanged."); return; }
   if(b.dataset.act==="openFile" || b.dataset.act==="changeCompany"){ document.getElementById("openFile").click(); return; }
   if(b.dataset.act==="dismissLoaded"){ bannerOff = true; try { sessionStorage.setItem("structure.systems.bannerOff", loadedCompanyName); } catch (err) {} render(); return; }
   const eng = store[currentId]; if(!eng) return;
@@ -1946,7 +1950,6 @@ companyApi = StructureCompany.mount({
   }
 });
 if(savedStep!=null) currentStep = savedStep;
-if(currentId && store[currentId]) showClientChrome(store[currentId]);
 render();
 try {
   const stored = storedCompany;
