@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="handbook-version" content="2026-12-14.9">
+<meta name="handbook-version" content="2026-12-14.10">
 <title>Handbook &amp; Policies · structure</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-5 -5 29 32'%3E%3Crect x='-5' y='-5' width='29' height='32' rx='7' fill='%23F6F1E8'/%3E%3Crect x='0' y='0' width='19' height='5' rx='1.4' fill='%23292D30'/%3E%3Crect x='0' y='8.5' width='15' height='5' rx='1.4' fill='%23A33A32'/%3E%3Crect x='0' y='17' width='19' height='5' rx='1.4' fill='%23292D30'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -162,7 +162,7 @@
 <body>
 <script>
 (function () {
-  var version = '2026-12-14.9';
+  var version = '2026-12-14.10';
   if (!new RegExp('[?&]v=' + version + '(?:&|$)').test(location.search)) {
     var query = location.search ? location.search + '&' : '?';
     location.replace(location.pathname + query + 'v=' + version + location.hash);
@@ -487,10 +487,10 @@
 
 <style id="hbPageCss"></style>
 <div id="printMount"></div>
-<script src="structure-company.js?v=2026-12-14.9"></script>
+<script src="structure-company.js?v=2026-12-14.10"></script>
 <script>
 (function () {
-  var need = "2026-12-14.9";
+  var need = "2026-12-14.10";
   var lib = window.StructureCompany;
   function older(have, want) {
     var a = String(have || "").split(/[.-]/).map(function (n) { return parseInt(n, 10) || 0; });
@@ -2170,10 +2170,26 @@ function markDirty() {
   dirty = true;
   saveDraftNow();
 }
+function draftBag() {
+  var bag = { drafts: {} };
+  try {
+    var raw = localStorage.getItem(DRAFT_KEY);
+    if (!raw) return bag;
+    var data = JSON.parse(raw);
+    if (data && data.drafts && typeof data.drafts === 'object') return data;
+    if (data && data.draftVersion === 1 && data.companyId) bag.drafts[data.companyId] = data;
+  } catch (err) {}
+  return bag;
+}
+function handbookCompanyId() {
+  try { return (companyApi && companyApi.get().company.id) || ''; } catch (err) { return ''; }
+}
 function saveDraftNow() {
+  var id = handbookCompanyId();
+  if (!id) return;
   var data = readDoc();
   data.draftVersion = 1;
-  try { data.companyId = (companyApi && companyApi.get().company.id) || ''; } catch (err) { data.companyId = ''; }
+  data.companyId = id;
   var brand = brandOf();
   data.brand = {
     name: brand.name || '',
@@ -2184,32 +2200,29 @@ function saveDraftNow() {
     website: brand.website || '',
     logo: brand.logo || ''
   };
-  try { localStorage.setItem(DRAFT_KEY, JSON.stringify(data)); }
+  var bag = draftBag();
+  bag.drafts[id] = data;
+  try { localStorage.setItem(DRAFT_KEY, JSON.stringify(bag)); }
   catch (err) {
     data.brand.logo = '';
-    try { localStorage.setItem(DRAFT_KEY, JSON.stringify(data)); } catch (again) {}
+    bag.drafts[id] = data;
+    try { localStorage.setItem(DRAFT_KEY, JSON.stringify(bag)); } catch (again) {}
   }
 }
+function draftFor(id) {
+  if (!id) return null;
+  var data = draftBag().drafts[id];
+  if (!data || data.draftVersion !== 1) return null;
+  return data;
+}
 function restoreDraft() {
-  var raw = null;
-  try { raw = localStorage.getItem(DRAFT_KEY); } catch (err) { return false; }
-  if (!raw) return false;
-  try {
-    var data = JSON.parse(raw);
-    if (!data || data.draftVersion !== 1) return false;
-    var loadedId = '';
-    try { loadedId = (companyApi && companyApi.get().company.id) || ''; } catch (err) { loadedId = ''; }
-    if ((data.companyId || '') !== loadedId) return false;
-    if (!loadedId) return false;
-    applying = true;
-    applyDoc(data);
-    applying = false;
-    dirty = false;
-    return true;
-  } catch (err) {
-    applying = false;
-    return false;
-  }
+  var data = draftFor(handbookCompanyId());
+  if (!data) return false;
+  applying = true;
+  applyDoc(data);
+  applying = false;
+  dirty = false;
+  return true;
 }
 function seedNewHandbook() {
   ['nyd', 'mem', 'july4', 'labor', 'thanks', 'xmas'].forEach(function (id) { holidayOn[id] = true; });
@@ -2325,7 +2338,6 @@ function init() {
     hideUse: true,
     onBrand: function () { if (applying) return; renderClauses(); renderTodo(); markDirty(); },
     onNew: function () {
-      try { localStorage.removeItem(DRAFT_KEY); } catch (e) {}
       resetHandbookForm();
       seedNewHandbook();
       if (!val('calYear') && document.getElementById('calYear')) document.getElementById('calYear').value = defaultCalendarYear();
@@ -2337,14 +2349,17 @@ function init() {
       renderTodo();
       showStep('company');
       dirty = false;
-      saveDraftNow();
     },
     onFile: function (company) {
       resetHandbookForm();
       applying = true;
       try {
+        var id = company && company.company && company.company.id;
+        var draft = draftFor(id);
         var saved = company.tools && company.tools.handbook;
-        if (saved && (saved.state || (saved.states && saved.states.length) || saved.shortName || saved.hr || saved.edits || saved.holidayIds || saved.equalHolidays != null || saved.dress || saved.dressPolicy || saved.payday)) applyDoc(saved);
+        var fileHas = saved && (saved.state || (saved.states && saved.states.length) || saved.shortName || saved.hr || saved.edits || saved.holidayIds || saved.equalHolidays != null || saved.dress || saved.dressPolicy || saved.payday);
+        if (draft) applyDoc(draft);
+        else if (fileHas) applyDoc(saved);
         else seedNewHandbook();
         var legalInput = document.getElementById('legalNameInput');
         if (legalInput) legalInput.value = (company.company && company.company.legalName) || '';
