@@ -695,10 +695,10 @@
 <div id="reviewPrint"></div>
 <div id="rolePrint"></div>
 
-<script src="structure-company.js?v=2026-12-14.7"></script>
+<script src="structure-company.js?v=2026-12-14.8"></script>
 <script>
 (function () {
-  var need = "2026-12-14.7";
+  var need = "2026-12-14.8";
   var lib = window.StructureCompany;
   function older(have, want) {
     var a = String(have || "").split(/[.-]/).map(function (n) { return parseInt(n, 10) || 0; });
@@ -1245,6 +1245,7 @@ function setIntended(lines) {
   });
 }
 var lastChoice = '';
+var redistByPerson = {};
 var roleTouched = false;
 var roleFilling = false;
 var rolesPrintAll = true;
@@ -1380,6 +1381,10 @@ function retireCompany() {
   lastChoice = '';
   roleTouched = false;
   reviewMode = false;
+  S.diagnosis = null;
+  S.redistDecisions = {};
+  S.redistAssign = {};
+  redistByPerson = {};
   var reviewSelect = document.getElementById('reviewPerson');
   if (reviewSelect) reviewSelect.value = '';
 }
@@ -1401,11 +1406,23 @@ function clearRoleForm() {
   roleFilling = true;
   S.tasks = [];
   S.members = [];
+  S.diagnosis = null;
+  S.redistDecisions = {};
+  S.redistAssign = {};
+  redistByPerson = {};
   setIntended([]);
-  ['empName', 'jobTitle', 'dept', 'reportsTo', 'tenure', 'rolePurpose'].forEach(function (id) {
-    var el = document.getElementById(id);
-    if (el) el.value = '';
+  document.querySelectorAll('.pdf-val').forEach(function (el) { el.remove(); });
+  document.querySelectorAll('#s0 input, #s0 textarea, #s1 input, #s1 textarea, #s2 input, #s2 textarea, #s3 input, #s3 textarea, #s-review input, #s-review textarea, #s-preintro input, #s-preintro textarea').forEach(function (el) {
+    if (el.closest && el.closest('.sc-sticky, .sc-bar, .sc-brand')) return;
+    if (el.type === 'checkbox' || el.type === 'radio') el.checked = false;
+    else el.value = '';
   });
+  ['volume', 'scope', 'capacity', 'mixed'].forEach(function (key) {
+    var el = document.getElementById('d-' + key);
+    if (el) el.className = 'diag-option';
+  });
+  var verdict = document.getElementById('diagVerdict');
+  if (verdict) verdict.innerHTML = '';
   bringNote('', 0);
   roleTouched = false;
   lastChoice = '';
@@ -1489,9 +1506,16 @@ function restoreRole(saved) {
   }
   S.tasks = saved.tasks || [];
   S.members = saved.members || [];
-  S.diagnosis = saved.diagnosis || null;
-  S.redistDecisions = saved.redistDecisions || {};
-  S.redistAssign = saved.redistAssign || {};
+  redistByPerson = saved.redistByPerson ? JSON.parse(JSON.stringify(saved.redistByPerson)) : {};
+  var redistKey = saved.choiceId && String(saved.choiceId).indexOf('seat:') !== 0 ? saved.choiceId : '';
+  if (!saved.redistByPerson && redistKey && (saved.diagnosis || saved.redistDecisions || saved.redistAssign)) {
+    redistByPerson[redistKey] = {
+      diagnosis: saved.diagnosis || null,
+      decisions: saved.redistDecisions || {},
+      assign: saved.redistAssign || {}
+    };
+  }
+  applyRedistBucket(redistKey ? redistByPerson[redistKey] : null);
   renderTasks();
   renderMembers();
   if (saved.reviewOpen) return;
@@ -1539,15 +1563,50 @@ function activeStep() {
   }
   return 'intro';
 }
+function personRedistKey() {
+  if (lastChoice && String(lastChoice).indexOf('seat:') !== 0) return lastChoice;
+  var name = ((document.getElementById('empName') || {}).value || '').trim().toLowerCase();
+  return name ? 'name:' + name : '';
+}
+function stashRedist() {
+  var key = personRedistKey();
+  if (!key) return;
+  redistByPerson[key] = {
+    diagnosis: S.diagnosis || null,
+    decisions: JSON.parse(JSON.stringify(S.redistDecisions || {})),
+    assign: JSON.parse(JSON.stringify(S.redistAssign || {}))
+  };
+}
+function applyRedistBucket(bucket) {
+  bucket = bucket || {};
+  S.diagnosis = bucket.diagnosis || null;
+  S.redistDecisions = JSON.parse(JSON.stringify(bucket.decisions || {}));
+  S.redistAssign = JSON.parse(JSON.stringify(bucket.assign || {}));
+  ['volume', 'scope', 'capacity', 'mixed'].forEach(function (key) {
+    var el = document.getElementById('d-' + key);
+    if (el) el.className = 'diag-option';
+  });
+  if (S.diagnosis && document.getElementById('d-' + S.diagnosis)) selectDiag(S.diagnosis, S.diagnosis === 'volume' ? 'risk' : 'improve');
+  else {
+    var verdict = document.getElementById('diagVerdict');
+    if (verdict) verdict.innerHTML = '';
+  }
+}
+function loadRedist(key) {
+  applyRedistBucket(key ? redistByPerson[key] : null);
+}
 function syncPickers(choice) {
   var top = document.querySelector('.sc-pick select');
   if (top) {
     if (choice && Array.prototype.some.call(top.options, function (opt) { return opt.value === choice; })) top.value = choice;
+    else top.value = '';
   }
   var reviewSelect = document.getElementById('reviewPerson');
   if (!reviewSelect) return;
-  if (choice && String(choice).indexOf('seat:') !== 0 && Array.prototype.some.call(reviewSelect.options, function (opt) { return opt.value === choice; })) reviewSelect.value = choice;
+  var personChoice = choice && String(choice).indexOf('seat:') !== 0 ? choice : '';
+  if (personChoice && Array.prototype.some.call(reviewSelect.options, function (opt) { return opt.value === personChoice; })) reviewSelect.value = personChoice;
   else reviewSelect.value = '';
+  if (!personChoice && review) review.personId = '';
 }
 function startReview() {
   reviewReturnScreen = activeStep();
@@ -1562,6 +1621,8 @@ function startReview() {
   var personId = lastChoice && String(lastChoice).indexOf('seat:') !== 0 ? lastChoice : '';
   if (personId && company) openReviewPerson(company, personId);
   else {
+    lastChoice = '';
+    review = blankReview();
     fillReviewPeople();
     renderReview();
     syncPickers('');
@@ -1575,8 +1636,11 @@ function backToIntro() {
   rememberRole(lastChoice);
   var reviewSelect = document.getElementById('reviewPerson');
   if (reviewSelect) reviewSelect.value = '';
+  if (review) review.personId = '';
   var topAfter = document.querySelector('.sc-pick select');
-  if (topAfter && lastChoice && Array.prototype.some.call(topAfter.options, function (opt) { return opt.value === lastChoice; })) topAfter.value = lastChoice;
+  var topKnown = topAfter && lastChoice && Array.prototype.some.call(topAfter.options, function (opt) { return opt.value === lastChoice; });
+  if (topAfter) topAfter.value = topKnown ? lastChoice : '';
+  if (!topKnown) lastChoice = '';
   if (step === 'intro') {
     document.getElementById('progressWrap').style.display = 'none';
     document.querySelectorAll('.screen').forEach(function (screen) { screen.classList.remove('active'); });
@@ -1643,6 +1707,7 @@ function fillReviewPeople() {
     stashReview();
     if (!select.value || !company) {
       review = blankReview();
+      lastChoice = '';
       renderReview();
       syncPickers('');
       return;
@@ -1916,6 +1981,7 @@ if (window.StructureCompany) {
     useLabel: 'Bring in their work',
     pickKind: 'both',
     fillOnChoose: true,
+    flushPending: flushPending,
     onNew: function () {
       retireCompany();
       clearRoleForm();
@@ -1948,14 +2014,16 @@ if (window.StructureCompany) {
         if (sel) sel.value = lastChoice;
         return;
       }
+      stashRedist();
       roleFilling = true;
       if (String(personId).indexOf('seat:') === 0) {
         if (reviewMode) {
+          reviewMode = false;
+          review = blankReview();
           var seatNote = document.getElementById('reviewSeatNote');
-          if (seatNote) seatNote.textContent = 'Open seats are for the role snapshot. Role review stays on a person.';
-          syncPickers(personId);
-          roleFilling = false;
-          return;
+          if (seatNote) seatNote.textContent = '';
+          var reviewSelect = document.getElementById('reviewPerson');
+          if (reviewSelect) reviewSelect.value = '';
         }
         var seatId = String(personId).slice(5);
         var seat = null;
@@ -1967,6 +2035,7 @@ if (window.StructureCompany) {
         return;
       } else fillRolePerson(company, personId);
       lastChoice = personId;
+      loadRedist(String(personId).indexOf('seat:') === 0 ? '' : personId);
       roleTouched = false;
       roleFilling = false;
       rememberRole(personId);
@@ -2018,7 +2087,8 @@ if (window.StructureCompany) {
         tasks: S.tasks,
         diagnosis: S.diagnosis,
         redistDecisions: S.redistDecisions,
-        redistAssign: S.redistAssign
+        redistAssign: S.redistAssign,
+        redistByPerson: (function () { stashRedist(); return redistByPerson; })()
       };
     }
   });

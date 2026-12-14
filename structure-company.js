@@ -1,6 +1,6 @@
 /* Shared company file for the structure tools.
    Twin file: this copy must stay identical in structure-internal-tools and pivotyestools.
-   Library version: 2026-12-14.7
+   Library version: 2026-12-14.8
    A browser opens and saves a JSON file. Nothing is uploaded.
    The owner pack and the team assessment are read here.
    Pay, private notes, and keep/coach/reassign/replace never enter the roster. */
@@ -11,7 +11,7 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   var APP = 'structure-company';
   var VERSION = 1;
-  var LIB = '2026-12-14.7';
+  var LIB = '2026-12-14.8';
   var COMPANY_KEY = 'structure.company.v1';
   var ROSTER_KEYS = ['id', 'name', 'role', 'department', 'place', 'manager', 'startDate'];
 
@@ -1318,7 +1318,7 @@
         emptyOpt.textContent = 'No people or open seats yet';
         pick.appendChild(emptyOpt);
       }
-      if (!hasCompany()) setMessage(emptyCopy());
+      if (!hasCompany()) setMessage('');
       else if (msg.textContent === emptyCopy()) setMessage(optionsList.length ? 'Choose what to bring into this tool.' : '');
       else if (optionsList.length && !msg.textContent) setMessage('Choose what to bring into this tool.');
       else sub.classList.toggle('on', !!msg.textContent || optionsList.length > 0);
@@ -1521,6 +1521,9 @@
       afterRename('same');
     }
     function saveCompanyFile() {
+      if (nameTimer) { clearTimeout(nameTimer); nameTimer = 0; }
+      commitName();
+      if (typeof options.flushPending === 'function') options.flushPending();
       state.company.name = nameInput.value.trim();
       state.app = APP;
       state.version = VERSION;
