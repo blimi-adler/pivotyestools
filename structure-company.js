@@ -1,6 +1,6 @@
 /* Shared company file for the structure tools.
    Twin file: this copy must stay identical in structure-internal-tools and pivotyestools.
-   Library version: 2026-12-14.6
+   Library version: 2026-12-14.7
    A browser opens and saves a JSON file. Nothing is uploaded.
    The owner pack and the team assessment are read here.
    Pay, private notes, and keep/coach/reassign/replace never enter the roster. */
@@ -11,7 +11,7 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   var APP = 'structure-company';
   var VERSION = 1;
-  var LIB = '2026-12-14.6';
+  var LIB = '2026-12-14.7';
   var COMPANY_KEY = 'structure.company.v1';
   var ROSTER_KEYS = ['id', 'name', 'role', 'department', 'place', 'manager', 'startDate'];
 
@@ -1386,6 +1386,9 @@
       saveNow.hidden = true;
       confirmingNew = false;
       newBtn.textContent = 'Start a new company';
+      if (nameTimer) { clearTimeout(nameTimer); nameTimer = 0; }
+      committedName = '';
+      if (typeof options.cancelPending === 'function') options.cancelPending();
       var previous = state;
       state = blank();
       forgetCompany();
@@ -1466,6 +1469,7 @@
       state = applyIncoming(how === 'different' ? blank() : state, parsed, how === 'different' ? 'different' : 'same');
       rememberCompany(state);
       nameInput.value = state.company.name || '';
+      committedName = text(state.company.name);
       paintBrand();
       setMessage(sourceNote(parsed.source, state));
       renderPick();
@@ -1484,7 +1488,7 @@
           return;
         }
         if (older) {
-          askChoice('This file is older than the work in this browser.', 'Use file', 'Keep my newer work').then(function (pick) {
+          askChoice('This file is older than the work in this browser.', 'Use file', 'Keep my newer work', 'Cancel').then(function (pick) {
             if (pick !== 'yes') return;
             afterOlder();
           });
@@ -1556,6 +1560,7 @@
         state = next || blank();
         rememberCompany(state);
         nameInput.value = state.company.name || '';
+        committedName = text(state.company.name);
         paintBrand();
         renderPick();
       },
