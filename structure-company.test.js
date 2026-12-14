@@ -197,6 +197,21 @@ assert.strictEqual(asNew.company.legalName, 'Template Legal');
 assert.ok(!asNew.roster.some(function (row) { return row.name === 'Casey Nguyen'; }));
 assert.ok(!asNew.tools.roleReview);
 assert.strictEqual(sc.canonicalFunction('IT'), 'IT');
+assert.strictEqual(sc.companyRelation(keptBase, parsed.company), 'same');
+assert.strictEqual(sc.companyRelation(keptBase, renamed.company), 'ask');
+var alias = JSON.parse(JSON.stringify(keptBase));
+alias.company.name = 'Harbor Filed Name';
+alias.company.formerNames = ['Harbor & Pine Remodeling'];
+assert.strictEqual(sc.companyRelation(alias, parsed.company), 'same');
+var noId = sc.parse({ app: 'structure-company', company: { name: 'Harbor & Pine Remodeling' }, roster: [{ id: 'p_casey', name: 'Casey Nguyen', role: 'Scheduler' }], activities: [], seats: [] });
+delete noId.company.company.id;
+assert.strictEqual(sc.companyRelation(keptBase, noId.company), 'ask');
+alias.updatedAt = '2026-12-14T18:00:00.000Z';
+var olderFile = JSON.parse(JSON.stringify(parsed.company));
+olderFile.updatedAt = '2026-12-01T00:00:00.000Z';
+assert.strictEqual(sc.fileIsOlder(alias, olderFile), true);
+olderFile.updatedAt = '2026-12-14T19:00:00.000Z';
+assert.strictEqual(sc.fileIsOlder(alias, olderFile), false);
 assert.strictEqual(sc.canonicalFunction('Operations/Field'), 'Operations');
 assert.strictEqual(sc.canonicalFunction('PM'), 'Operations');
 assert.strictEqual(sc.canonicalFunction('Admin'), 'HR');
@@ -254,6 +269,7 @@ assert.ok(est.activities.some(function (row) { return row.name === 'Site visits'
 assert.ok(est.activities.some(function (row) { return row.name === 'Vendor calls' && row.department === 'Sales'; }));
 assert.ok(est.activities.some(function (row) { return row.name === 'Benefits' && row.department === 'HR'; }));
 assert.ok(est.activities.some(function (row) { return row.name === 'Passwords' && row.department === 'IT'; }));
+assert.strictEqual(sc.companyRelation(keptBase, otherCo.company), 'different');
 
 var withSystems = sc.parse({
   app: 'structure-company',

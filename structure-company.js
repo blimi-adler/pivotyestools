@@ -1,6 +1,6 @@
 /* Shared company file for the structure tools.
    Twin file: this copy must stay identical in structure-internal-tools and pivotyestools.
-   Library version: 2026-12-14.4
+   Library version: 2026-12-14.5
    A browser opens and saves a JSON file. Nothing is uploaded.
    The owner pack and the team assessment are read here.
    Pay, private notes, and keep/coach/reassign/replace never enter the roster. */
@@ -11,7 +11,7 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   var APP = 'structure-company';
   var VERSION = 1;
-  var LIB = '2026-12-14.4';
+  var LIB = '2026-12-14.5';
   var COMPANY_KEY = 'structure.company.v1';
   var ROSTER_KEYS = ['id', 'name', 'role', 'department', 'place', 'manager', 'startDate'];
 
@@ -302,6 +302,10 @@
       params.set('fresh', remote);
       location.replace(location.pathname + '?' + params.toString() + location.hash);
     }).catch(function () {});
+  }
+  function touchCompany(company) {
+    if (!company) return;
+    company.updatedAt = new Date().toISOString();
   }
   function rememberCompany(company) {
     try { if (typeof localStorage !== 'undefined') localStorage.setItem(COMPANY_KEY, JSON.stringify(company)); } catch (e) {}
@@ -747,15 +751,68 @@
     return next;
   }
 
-  function sameCompany(current, incoming) {
-    if (!current || !current.company || !incoming || !incoming.company) return false;
+  function knownNames(company) {
+    var names = [];
+    function add(value) {
+      var key = norm(value);
+      if (key && names.indexOf(key) < 0) names.push(key);
+    }
+    if (!company) return names;
+    add(company.name);
+    (company.formerNames || []).forEach(add);
+    return names;
+  }
+  function namesClose(a, b) {
+    var left = norm(a);
+    var right = norm(b);
+    if (!left || !right) return false;
+    if (left === right) return true;
+    if (left.length >= 4 && right.length >= 4 && (left.indexOf(right) >= 0 || right.indexOf(left) >= 0)) return true;
+    return false;
+  }
+  function namesKnown(current, incoming) {
+    var left = knownNames(current && current.company);
+    var right = knownNames(incoming && incoming.company);
+    for (var i = 0; i < left.length; i++) {
+      if (right.indexOf(left[i]) >= 0) return true;
+    }
+    return false;
+  }
+  function namesAreClose(current, incoming) {
+    if (namesKnown(current, incoming)) return true;
+    var leftName = current && current.company && current.company.name;
+    var rightName = incoming && incoming.company && incoming.company.name;
+    if (namesClose(leftName, rightName)) return true;
+    var formers = (current && current.company && current.company.formerNames) || [];
+    for (var i = 0; i < formers.length; i++) {
+      if (namesClose(formers[i], rightName)) return true;
+    }
+    return false;
+  }
+  function companyRelation(current, incoming) {
+    if (!current || !current.company) return 'different';
+    var loaded = !!(text(current.company.name) || text(current.company.id) || (current.roster && current.roster.length));
+    if (!loaded) return 'different';
+    incoming = incoming || {};
+    var incomingCompany = incoming.company || incoming;
     var leftId = text(current.company.id);
-    var rightId = text(incoming.company.id);
-    var leftName = norm(current.company.name);
-    var rightName = norm(incoming.company.name);
-    var namesMatch = !!leftName && leftName === rightName;
-    if (leftId && rightId) return leftId === rightId && namesMatch;
-    return namesMatch;
+    var rightId = text(incomingCompany.id);
+    var idMatch = !!(leftId && rightId && leftId === rightId);
+    var idConflict = !!(leftId && rightId && leftId !== rightId);
+    var known = namesKnown(current, { company: incomingCompany });
+    var close = namesAreClose(current, { company: incomingCompany });
+    if (idMatch && known) return 'same';
+    if (idConflict && !close) return 'different';
+    if (!idMatch && !idConflict && !close) return 'different';
+    return 'ask';
+  }
+  function fileIsOlder(current, incoming) {
+    if (!current) return false;
+    var browserTime = Date.parse(current.updatedAt || '') || 0;
+    if (!browserTime) return false;
+    var fileTime = Date.parse((incoming && (incoming.updatedAt || incoming.exportedAt)) || '') || 0;
+    if (!fileTime) return true;
+    return fileTime < browserTime;
   }
 
   function mergeToolWork(fileTools, browserTools) {
@@ -780,20 +837,32 @@
     return out;
   }
 
-  function applyIncoming(current, parsed) {
+  function applyIncoming(current, parsed, mode) {
     var incoming = parsed.company;
     var replace = parsed.source === 'company' || parsed.source === 'owner-pack' || parsed.source === 'assessment';
     if (replace) {
       var fresh = clone(incoming);
       fresh.app = APP;
       fresh.version = VERSION;
-      if (current && sameCompany(current, incoming)) {
+      var relation = mode || companyRelation(current, incoming);
+      if (current && relation === 'same') {
         BRAND_KEYS.forEach(function (key) {
           if (!text(fresh.company && fresh.company[key]) && text(current.company && current.company[key])) {
             fresh.company[key] = current.company[key];
           }
         });
         fresh.tools = mergeToolWork(fresh.tools, current.tools);
+        var formers = (current.company.formerNames || []).slice();
+        if (text(current.company.name) && norm(current.company.name) !== norm(fresh.company.name) && formers.indexOf(current.company.name) < 0) {
+          formers.push(current.company.name);
+        }
+        (fresh.company.formerNames || []).forEach(function (name) {
+          if (formers.indexOf(name) < 0) formers.push(name);
+        });
+        if (formers.length) fresh.company.formerNames = formers;
+        if ((Date.parse(current.updatedAt || '') || 0) > (Date.parse(fresh.updatedAt || fresh.exportedAt || '') || 0)) {
+          fresh.updatedAt = current.updatedAt;
+        }
       }
       return normalizeMap(fresh, { importActivities: true });
     }
@@ -1028,7 +1097,11 @@
       '.sc-loaded-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:0 22px 10px;background:#F6F1E8;font-family:"DM Sans",Arial,sans-serif;font-size:13px;color:#6B6560}',
       'body.sc-ready .site-header{display:none}',
       '@media(max-width:900px){.sc-sticky{position:static}.sc-bar{flex-wrap:wrap;min-height:0;padding:8px 12px;gap:8px}.sc-tool{font-size:13px}.sc-btn{padding:6px 10px;font-size:12px}.sc-company input{width:120px;padding:6px 8px}}',
-      '@media print{html,body{background:#fff !important}h1 em,.screen-title em{color:#292D30 !important}.sc-sticky,.sc-bar,.sc-sub,.sc-brand,.sc-loaded-row,.sc-empty,body.sc-ready .site-header,.ph-logo,.ph-title,.print-header > img{display:none !important}.print-header{display:block !important;background:transparent !important;border:0 !important;padding:0 !important;margin:0 0 12px !important}.sc-letterhead{display:block !important}}'
+      '.sc-ask{position:fixed;inset:0;z-index:80;background:rgba(41,45,48,.35);display:flex;align-items:center;justify-content:center;padding:24px}',
+      '.sc-ask-card{background:#fff;color:#292D30;max-width:440px;width:100%;border-radius:16px;padding:22px;box-shadow:0 16px 40px rgba(41,45,48,.18)}',
+      '.sc-ask-card p{margin:0 0 16px;font-size:15px;line-height:1.5}',
+      '.sc-ask-card .sc-ask-actions{display:flex;flex-wrap:wrap;gap:8px}',
+      '@media print{html,body{background:#fff !important}h1 em,.screen-title em{color:#292D30 !important}.sc-sticky,.sc-bar,.sc-sub,.sc-brand,.sc-loaded-row,.sc-empty,.sc-ask,body.sc-ready .site-header,.ph-logo,.ph-title,.print-header > img{display:none !important}.print-header{display:block !important;background:transparent !important;border:0 !important;padding:0 !important;margin:0 0 12px !important}.sc-letterhead{display:block !important}}'
     ].join('');
   }
 
@@ -1229,10 +1302,18 @@
     });
 
     nameInput.addEventListener('input', function () {
-      state.company.name = nameInput.value.trim();
+      var previous = text(state.company.name);
+      var next = nameInput.value.trim();
+      if (previous && next && norm(previous) !== norm(next)) {
+        state.company.formerNames = state.company.formerNames || [];
+        if (state.company.formerNames.indexOf(previous) < 0) state.company.formerNames.push(previous);
+      }
+      state.company.name = next;
+      touchCompany(state);
       activeCompany = state.company;
       paintPrintLetterhead();
       paintLoaded();
+      rememberCompany(state);
     });
     switchBtn.addEventListener('click', function () {
       confirmingNew = false;
@@ -1282,13 +1363,7 @@
             return;
           }
           var parsed = parse(String(reader.result || ''));
-          state = applyIncoming(state, parsed);
-          rememberCompany(state);
-          nameInput.value = state.company.name || '';
-          paintBrand();
-          setMessage(sourceNote(parsed.source, parsed.company));
-          renderPick();
-          if (typeof options.onFile === 'function') options.onFile(state, parsed.source);
+          openParsed(parsed);
         } catch (err) {
           setMessage(err && err.message ? err.message : 'Could not open that file.');
         }
@@ -1302,11 +1377,92 @@
       options.onUse(state, pick.value);
     });
 
+    function askChoice(message, yesLabel, noLabel) {
+      return new Promise(function (resolve) {
+        var box = document.createElement('div');
+        box.className = 'sc-ask';
+        box.innerHTML = '<div class="sc-ask-card" role="dialog" aria-modal="true"><p></p><div class="sc-ask-actions"><button type="button" class="sc-btn primary" data-sc="yes"></button><button type="button" class="sc-btn" data-sc="no"></button></div></div>';
+        box.querySelector('p').textContent = message;
+        box.querySelector('[data-sc="yes"]').textContent = yesLabel;
+        box.querySelector('[data-sc="no"]').textContent = noLabel;
+        function finish(value) {
+          document.removeEventListener('keydown', onKey);
+          if (box.parentNode) box.parentNode.removeChild(box);
+          resolve(value);
+        }
+        function onKey(event) {
+          if (event.key === 'Escape') finish('cancel');
+        }
+        box.querySelector('[data-sc="yes"]').onclick = function () { finish('yes'); };
+        box.querySelector('[data-sc="no"]').onclick = function () { finish('no'); };
+        box.addEventListener('click', function (event) { if (event.target === box) finish('cancel'); });
+        document.addEventListener('keydown', onKey);
+        document.body.appendChild(box);
+        box.querySelector('[data-sc="yes"]').focus();
+      });
+    }
+    function commitOpen(parsed, how) {
+      if (how === 'cancel' || how === 'keep') return;
+      try {
+      state = applyIncoming(how === 'different' ? blank() : state, parsed, how === 'different' ? 'different' : 'same');
+      rememberCompany(state);
+      nameInput.value = state.company.name || '';
+      paintBrand();
+      setMessage(sourceNote(parsed.source, state));
+      renderPick();
+      if (typeof options.onFile === 'function') options.onFile(state, parsed.source);
+      } catch (err) {
+        setMessage(err && err.message ? err.message : 'Could not open that file.');
+      }
+    }
+    function openParsed(parsed) {
+      var relation = companyRelation(state, parsed.company);
+      var older = relation !== 'different' && fileIsOlder(state, parsed.company);
+      function afterRename(choice) {
+        if (choice === 'cancel') return;
+        if (choice === 'different') {
+          commitOpen(parsed, 'different');
+          return;
+        }
+        if (older) {
+          askChoice('This file is older than the work in this browser.', 'Use file', 'Keep my newer work').then(function (pick) {
+            if (pick !== 'yes') return;
+            afterOlder();
+          });
+          return;
+        }
+        afterOlder();
+      }
+      function afterOlder() {
+        var needsEdits = typeof options.confirmEdits === 'function' && options.confirmEdits(parsed.company);
+        if (!needsEdits) {
+          commitOpen(parsed, 'same');
+          return;
+        }
+        askChoice('Replace what you typed with the work from the company file?', 'Replace', 'Cancel').then(function (pick) {
+          if (pick !== 'yes') return;
+          commitOpen(parsed, 'same');
+        });
+      }
+      if (relation === 'different') {
+        commitOpen(parsed, 'different');
+        return;
+      }
+      if (relation === 'ask') {
+        askChoice('Is this the same company, renamed? Same company keeps your work and takes the file\'s details. Different company starts fresh.', 'Same company', 'Different company').then(function (pick) {
+          if (pick === 'cancel') return;
+          afterRename(pick === 'yes' ? 'same' : 'different');
+        });
+        return;
+      }
+      afterRename('same');
+    }
     function saveCompanyFile() {
       state.company.name = nameInput.value.trim();
       state.app = APP;
       state.version = VERSION;
-      state.exportedAt = new Date().toISOString();
+      touchCompany(state);
+      state.exportedAt = state.updatedAt;
       state.roster = (state.roster || []).map(person);
       if (typeof options.rosterFromTool === 'function') {
         state.roster = mergeRoster(state.roster, options.rosterFromTool(state) || []);
@@ -1369,6 +1525,8 @@
     blank: blank,
     parse: parse,
     applyIncoming: applyIncoming,
+    companyRelation: companyRelation,
+    fileIsOlder: fileIsOlder,
     normalizeMap: normalizeMap,
     validateMap: validateMap,
     mapItem: mapItem,
@@ -1377,6 +1535,7 @@
     datedFileName: datedFileName,
     COMPANY_KEY: COMPANY_KEY,
     rememberCompany: rememberCompany,
+    touchCompany: touchCompany,
     forgetCompany: forgetCompany,
     recallCompany: recallCompany,
     canonicalFunction: canonicalFunction,
