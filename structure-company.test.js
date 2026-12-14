@@ -70,6 +70,37 @@ var acts = sc.activitiesForPerson(parsed.company, 'p_casey');
 assert.strictEqual(acts[0].name, 'Scheduling');
 assert.strictEqual(acts[0].pct, 40);
 
+var mixed = sc.parse({
+  app: 'structure-team-assessment',
+  assessment: {
+    companyName: 'Sample Co',
+    people: [
+      { id: 'p_casey', name: 'Casey Nguyen', role: 'Scheduler' },
+      { id: 'p_pat', name: 'Pat Lee', role: 'Owner' }
+    ],
+    activities: [
+      { id: 'act1', name: 'Scheduling', assignments: [{ personId: 'p_casey', role: 'owner', pct: 40 }] },
+      { id: 'act2', name: 'Customer calls', assignments: [{ personId: 'Casey Nguyen', role: 'owner', pct: 20 }] },
+      { id: 'act3', name: 'Hiring', assignments: [] }
+    ],
+    future: {
+      seats: [{ id: 'seat_pat', title: 'Owner', personId: 'p_pat' }],
+      moves: [{ activityId: 'act3', seatId: 'seat_pat', pct: 30 }]
+    }
+  }
+});
+var caseyNames = sc.activitiesForPerson(mixed.company, 'p_casey').map(function (row) { return row.name; }).sort();
+assert.deepStrictEqual(caseyNames, ['Customer calls', 'Scheduling']);
+var patNames = sc.activitiesForPerson(mixed.company, 'p_pat').map(function (row) { return row.name; });
+assert.ok(patNames.indexOf('Hiring') !== -1);
+var byOwner = sc.parse({
+  app: 'structure-owner-pack',
+  company: { name: 'Sample Co' },
+  roster: [{ id: 'p1', name: 'Alex Sample', role: 'Coordinator' }],
+  work: [{ name: 'Dispatch', owner: 'Alex Sample', pct: 15 }]
+});
+assert.strictEqual(sc.activitiesForPerson(byOwner.company, 'p1')[0].name, 'Dispatch');
+
 var yes = sc.recommendPay({ kind: 'raise', performance: 'meets', current: 50000, proposed: 54000, low: 50000, high: 60000 });
 assert.strictEqual(yes.answer, 'Yes');
 var no = sc.recommendPay({ kind: 'raise', performance: 'below', current: 50000, proposed: 54000, low: 50000, high: 60000 });
