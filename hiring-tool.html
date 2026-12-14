@@ -841,10 +841,10 @@
 </div><!-- /main -->
 <div id="hirePrint"></div>
 
-<script src="structure-company.js?v=2026-12-14.8"></script>
+<script src="structure-company.js?v=2026-12-14.9"></script>
 <script>
 (function () {
-  var need = "2026-12-14.8";
+  var need = "2026-12-14.9";
   var lib = window.StructureCompany;
   function older(have, want) {
     var a = String(have || "").split(/[.-]/).map(function (n) { return parseInt(n, 10) || 0; });
@@ -2602,7 +2602,6 @@ function applyHireJob(job) {
   if (start && job.offerStart != null) start.value = job.offerStart;
   var period = document.getElementById('offerPayPeriod');
   if (period && job.offerPayPeriod != null) period.value = job.offerPayPeriod;
-  if (job.companyName) setPageCompanyName(job.companyName);
   var warn = document.getElementById('warnLeave');
   if (warn && job.warnLeave != null) warn.checked = !!job.warnLeave;
   if (job.phoneQuestions && job.phoneQuestions.length) S.phoneQuestions = job.phoneQuestions.slice();

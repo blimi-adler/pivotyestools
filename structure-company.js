@@ -1,6 +1,6 @@
 /* Shared company file for the structure tools.
    Twin file: this copy must stay identical in structure-internal-tools and pivotyestools.
-   Library version: 2026-12-14.8
+   Library version: 2026-12-14.9
    A browser opens and saves a JSON file. Nothing is uploaded.
    The owner pack and the team assessment are read here.
    Pay, private notes, and keep/coach/reassign/replace never enter the roster. */
@@ -11,7 +11,7 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   var APP = 'structure-company';
   var VERSION = 1;
-  var LIB = '2026-12-14.8';
+  var LIB = '2026-12-14.9';
   var COMPANY_KEY = 'structure.company.v1';
   var ROSTER_KEYS = ['id', 'name', 'role', 'department', 'place', 'manager', 'startDate'];
 
@@ -1146,7 +1146,7 @@
       '<a href="index.html" aria-label="All tools"><img class="sc-mark" src="structure-wordmark.png" alt="structure"></a>' +
       '<div class="sc-tool"></div>' +
       '<div class="sc-spacer"></div>' +
-      '<label class="sc-company"><span>Company name</span><input type="text" aria-label="Company name" placeholder="Company name"></label>' +
+      '<label class="sc-company"><span>Company name</span><input type="text" aria-label="Company name" placeholder="Company name" autocomplete="off" autocapitalize="off" spellcheck="false" name="sc-active-company"></label>' +
       '<button type="button" class="sc-btn" data-sc="brand">Company branding</button>' +
       '<button type="button" class="sc-btn" data-sc="open">Open</button>' +
       '<button type="button" class="sc-btn primary" data-sc="save">Save company file</button>' +
@@ -1154,6 +1154,11 @@
     bar.querySelector('.sc-tool').textContent = options.title || 'People tool';
     var nameInput = bar.querySelector('input[type="text"]');
     nameInput.value = state.company.name || '';
+    var userNamed = false;
+    var allowNameWrite = false;
+    setTimeout(function () { allowNameWrite = true; }, 0);
+    nameInput.addEventListener('keydown', function () { userNamed = true; });
+    nameInput.addEventListener('paste', function () { userNamed = true; });
     var openBtn = bar.querySelector('[data-sc="open"]');
     var saveBtn = bar.querySelector('[data-sc="save"]');
     var brandBtn = bar.querySelector('[data-sc="brand"]');
@@ -1301,7 +1306,8 @@
     }
 
     function renderPick() {
-      var kept = pick.value;
+      var cleared = pick.dataset.scCleared === '1';
+      var kept = cleared ? '' : pick.value;
       pick.innerHTML = '';
       var optionsList = [];
       if (typeof options.choices === 'function') optionsList = options.choices(state) || [];
@@ -1322,7 +1328,8 @@
       else if (msg.textContent === emptyCopy()) setMessage(optionsList.length ? 'Choose what to bring into this tool.' : '');
       else if (optionsList.length && !msg.textContent) setMessage('Choose what to bring into this tool.');
       else sub.classList.toggle('on', !!msg.textContent || optionsList.length > 0);
-      if (kept && Array.prototype.some.call(pick.options, function (opt) { return opt.value === kept; })) pick.value = kept;
+      if (!cleared && kept && Array.prototype.some.call(pick.options, function (opt) { return opt.value === kept; })) pick.value = kept;
+      else if (cleared) pick.selectedIndex = -1;
       paintEmpty();
     }
     pick.addEventListener('change', function () {
@@ -1334,6 +1341,10 @@
     var nameTimer = 0;
     function commitName() {
       nameTimer = 0;
+      if (!userNamed) {
+        nameInput.value = state.company.name || '';
+        return;
+      }
       var next = nameInput.value.trim();
       var previous = committedName;
       state.company.formerNames = state.company.formerNames || [];
@@ -1354,6 +1365,10 @@
       rememberCompany(state);
     }
     nameInput.addEventListener('input', function () {
+      if (!userNamed) {
+        nameInput.value = state.company.name || '';
+        return;
+      }
       state.company.name = nameInput.value.trim();
       activeCompany = state.company;
       paintPrintLetterhead();
@@ -1570,8 +1585,13 @@
       patch: function (partial) {
         partial = partial || {};
         if (partial.name != null) {
-          state.company.name = partial.name;
-          if (nameInput.value !== partial.name) nameInput.value = partial.name;
+          var nextName = text(partial.name);
+          var keepLoaded = !allowNameWrite && text(state.company.name) && nextName !== text(state.company.name);
+          if (!keepLoaded) {
+            state.company.name = partial.name;
+            if (nameInput.value !== partial.name) nameInput.value = partial.name;
+            committedName = text(state.company.name);
+          }
         }
         BRAND_KEYS.forEach(function (key) {
           if (partial[key] != null) state.company[key] = partial[key];
