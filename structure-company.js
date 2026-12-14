@@ -1,6 +1,6 @@
 /* Shared company file for the structure tools.
    Twin file: this copy must stay identical in structure-internal-tools and pivotyestools.
-   Library version: 2026-12-14.5
+   Library version: 2026-12-14.6
    A browser opens and saves a JSON file. Nothing is uploaded.
    The owner pack and the team assessment are read here.
    Pay, private notes, and keep/coach/reassign/replace never enter the roster. */
@@ -11,7 +11,7 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   var APP = 'structure-company';
   var VERSION = 1;
-  var LIB = '2026-12-14.5';
+  var LIB = '2026-12-14.6';
   var COMPANY_KEY = 'structure.company.v1';
   var ROSTER_KEYS = ['id', 'name', 'role', 'department', 'place', 'manager', 'startDate'];
 
@@ -592,6 +592,12 @@
     base.company.id = text(company.id || raw && raw.id) || base.company.id;
     base.company.name = text(company.name || raw && (raw.companyName || raw.name));
     applyBrand(base.company, readBrand(company));
+    var formers = [];
+    (Array.isArray(company.formerNames) ? company.formerNames : []).forEach(function (name) {
+      var value = text(name);
+      if (value && formers.indexOf(value) < 0) formers.push(value);
+    });
+    base.company.formerNames = formers;
     base.roster = (roster || []).map(person);
     base.activities = (activities || []).map(activity).filter(function (row) { return row.name; });
     base.seats = (seats || []).map(seat);
@@ -806,13 +812,30 @@
     if (!idMatch && !idConflict && !close) return 'different';
     return 'ask';
   }
+  function contentSignature(state) {
+    if (!state) return '';
+    var company = state.company || {};
+    return JSON.stringify({
+      name: company.name || '',
+      legalName: company.legalName || '',
+      address: company.address || '',
+      phone: company.phone || '',
+      email: company.email || '',
+      website: company.website || '',
+      logo: company.logo || '',
+      tools: state.tools || {}
+    });
+  }
   function fileIsOlder(current, incoming) {
-    if (!current) return false;
+    if (!current || !current.company) return false;
+    var loaded = !!(text(current.company.name) || text(current.company.id) || (current.roster && current.roster.length));
+    if (!loaded) return false;
     var browserTime = Date.parse(current.updatedAt || '') || 0;
-    if (!browserTime) return false;
     var fileTime = Date.parse((incoming && (incoming.updatedAt || incoming.exportedAt)) || '') || 0;
-    if (!fileTime) return true;
-    return fileTime < browserTime;
+    if (!browserTime || !fileTime) return true;
+    if (fileTime < browserTime) return true;
+    if (fileTime === browserTime && contentSignature(current) !== contentSignature(incoming)) return true;
+    return false;
   }
 
   function mergeToolWork(fileTools, browserTools) {
@@ -1239,15 +1262,19 @@
       var key = event.target.getAttribute('data-sc');
       if (BRAND_KEYS.indexOf(key) < 0) return;
       state.company[key] = event.target.value.trim();
+      touchCompany(state);
       activeCompany = state.company;
       paintPrintLetterhead();
       emitBrand();
+      rememberCompany(state);
     });
     brand.querySelector('[data-sc="logo"]').addEventListener('click', function () {
       brand.querySelector('[data-sc="logo-file"]').click();
     });
     brand.querySelector('[data-sc="clear-logo"]').addEventListener('click', function () {
       state.company.logo = '';
+      touchCompany(state);
+      rememberCompany(state);
       paintBrand();
       emitBrand();
     });
@@ -1257,6 +1284,8 @@
       if (!file) return;
       downscaleLogo(file).then(function (url) {
         state.company.logo = url;
+        touchCompany(state);
+        rememberCompany(state);
         paintBrand();
         emitBrand();
         setMessage('Logo added. Save the company file to keep it.');
@@ -1301,19 +1330,44 @@
       options.onUse(state, pick.value);
     });
 
-    nameInput.addEventListener('input', function () {
-      var previous = text(state.company.name);
+    var committedName = text(state.company.name);
+    var nameTimer = 0;
+    function commitName() {
+      nameTimer = 0;
       var next = nameInput.value.trim();
-      if (previous && next && norm(previous) !== norm(next)) {
-        state.company.formerNames = state.company.formerNames || [];
-        if (state.company.formerNames.indexOf(previous) < 0) state.company.formerNames.push(previous);
+      var previous = committedName;
+      state.company.formerNames = state.company.formerNames || [];
+      if (previous && next && norm(previous) !== norm(next) && state.company.formerNames.indexOf(previous) < 0) {
+        state.company.formerNames.push(previous);
       }
+      var seen = {};
+      state.company.formerNames = state.company.formerNames.filter(function (name) {
+        var key = norm(name);
+        if (!key || key === norm(next) || seen[key]) return false;
+        seen[key] = true;
+        return true;
+      });
       state.company.name = next;
-      touchCompany(state);
+      if (norm(previous) !== norm(next)) touchCompany(state);
+      committedName = next;
+      activeCompany = state.company;
+      rememberCompany(state);
+    }
+    nameInput.addEventListener('input', function () {
+      state.company.name = nameInput.value.trim();
       activeCompany = state.company;
       paintPrintLetterhead();
       paintLoaded();
-      rememberCompany(state);
+      clearTimeout(nameTimer);
+      nameTimer = setTimeout(commitName, 600);
+    });
+    nameInput.addEventListener('change', commitName);
+    nameInput.addEventListener('blur', commitName);
+    nameInput.addEventListener('keydown', function (event) {
+      if (event.key === 'Enter') commitName();
+    });
+    window.addEventListener('pagehide', function () {
+      if (nameTimer) commitName();
     });
     switchBtn.addEventListener('click', function () {
       confirmingNew = false;
@@ -1377,14 +1431,18 @@
       options.onUse(state, pick.value);
     });
 
-    function askChoice(message, yesLabel, noLabel) {
+    function askChoice(message, yesLabel, noLabel, cancelLabel) {
       return new Promise(function (resolve) {
         var box = document.createElement('div');
         box.className = 'sc-ask';
-        box.innerHTML = '<div class="sc-ask-card" role="dialog" aria-modal="true"><p></p><div class="sc-ask-actions"><button type="button" class="sc-btn primary" data-sc="yes"></button><button type="button" class="sc-btn" data-sc="no"></button></div></div>';
+        box.innerHTML = '<div class="sc-ask-card" role="dialog" aria-modal="true"><p></p><div class="sc-ask-actions"><button type="button" class="sc-btn primary" data-sc="yes"></button><button type="button" class="sc-btn" data-sc="no"></button><button type="button" class="sc-btn" data-sc="cancel" hidden>Cancel</button></div></div>';
         box.querySelector('p').textContent = message;
         box.querySelector('[data-sc="yes"]').textContent = yesLabel;
         box.querySelector('[data-sc="no"]').textContent = noLabel;
+        if (cancelLabel) {
+          box.querySelector('[data-sc="cancel"]').hidden = false;
+          box.querySelector('[data-sc="cancel"]').textContent = cancelLabel;
+        }
         function finish(value) {
           document.removeEventListener('keydown', onKey);
           if (box.parentNode) box.parentNode.removeChild(box);
@@ -1395,6 +1453,7 @@
         }
         box.querySelector('[data-sc="yes"]').onclick = function () { finish('yes'); };
         box.querySelector('[data-sc="no"]').onclick = function () { finish('no'); };
+        box.querySelector('[data-sc="cancel"]').onclick = function () { finish('cancel'); };
         box.addEventListener('click', function (event) { if (event.target === box) finish('cancel'); });
         document.addEventListener('keydown', onKey);
         document.body.appendChild(box);
@@ -1449,7 +1508,7 @@
         return;
       }
       if (relation === 'ask') {
-        askChoice('Is this the same company, renamed? Same company keeps your work and takes the file\'s details. Different company starts fresh.', 'Same company', 'Different company').then(function (pick) {
+        askChoice('Is this the same company, renamed? Same company keeps your work and takes the file\'s details. Different company starts fresh.', 'Same company', 'Different company', 'Cancel').then(function (pick) {
           if (pick === 'cancel') return;
           afterRename(pick === 'yes' ? 'same' : 'different');
         });

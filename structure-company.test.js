@@ -212,6 +212,21 @@ olderFile.updatedAt = '2026-12-01T00:00:00.000Z';
 assert.strictEqual(sc.fileIsOlder(alias, olderFile), true);
 olderFile.updatedAt = '2026-12-14T19:00:00.000Z';
 assert.strictEqual(sc.fileIsOlder(alias, olderFile), false);
+var unstamped = JSON.parse(JSON.stringify(alias));
+delete unstamped.updatedAt;
+assert.strictEqual(sc.fileIsOlder(unstamped, olderFile), true);
+var sameStamp = JSON.parse(JSON.stringify(alias));
+sameStamp.updatedAt = olderFile.updatedAt;
+sameStamp.company.legalName = 'Different legal';
+assert.strictEqual(sc.fileIsOlder(sameStamp, olderFile), true);
+var roundTrip = sc.parse({
+  app: 'structure-company',
+  company: { id: 'c_names', name: 'New Name', formerNames: ['Old Name', 'Old Name', ''] },
+  roster: [],
+  activities: [],
+  seats: []
+});
+assert.deepStrictEqual(roundTrip.company.company.formerNames, ['Old Name']);
 assert.strictEqual(sc.canonicalFunction('Operations/Field'), 'Operations');
 assert.strictEqual(sc.canonicalFunction('PM'), 'Operations');
 assert.strictEqual(sc.canonicalFunction('Admin'), 'HR');
