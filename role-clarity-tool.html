@@ -263,7 +263,7 @@
     @page { margin: 18mm 16mm; size: A4; }
     * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
     body { background: #fff !important; color: #292D30 !important; font-size: 11pt !important; font-family: 'DM Sans', sans-serif !important; }
-    .site-header, .progress-wrap, .btn-row, .btn-restart, .add-link, .remove-btn, .analysis-loading, input, select, textarea, button { display: none !important; }
+    .site-header, .progress-wrap, .btn-row, .btn-restart, .add-link, .remove-btn, .analysis-loading, .bring-note, input, select, textarea, button { display: none !important; }
     .main { max-width: 100% !important; padding: 0 !important; }
     .screen { display: block !important; page-break-inside: avoid; }
     #s-preintro, #s-review { display: none !important; }
@@ -450,6 +450,7 @@
   <div class="card">
     <div class="card-title">What this role should own (intended scope)</div>
     <p style="font-size:14px;color:var(--text2);margin-bottom:16px;line-height:1.5">List the responsibilities as they were designed, or as you'd want them to be.</p>
+    <p id="bringNote" class="bring-note" style="font-size:14px;color:var(--text);margin:-8px 0 16px;line-height:1.5"></p>
     <div id="intendedList"></div>
     <button class="add-link" onclick="addSimpleRow('intendedList','intended')">+ Add responsibility</button>
   </div>
@@ -649,10 +650,10 @@
 <div id="reviewPrint"></div>
 <div id="rolePrint"></div>
 
-<script src="structure-company.js?v=2026-12-04.4"></script>
+<script src="structure-company.js?v=2026-12-14.1"></script>
 <script>
 (function () {
-  var need = "2026-12-04.4";
+  var need = "2026-12-14.1";
   var lib = window.StructureCompany;
   function older(have, want) {
     var a = String(have || "").split(/[.-]/).map(function (n) { return parseInt(n, 10) || 0; });
@@ -1186,18 +1187,27 @@ function setField(id, value) {
   if (el && value != null) el.value = value;
 }
 
-function fillRolePerson(company, personId) {
-  var row = null;
-  (company.roster || []).forEach(function (person) { if (person.id === personId) row = person; });
-  if (!row) return;
-  document.getElementById('s-preintro').classList.remove('active');
-  document.getElementById('progressWrap').style.display = 'block';
-  setField('empName', row.name);
-  setField('jobTitle', row.role);
-  setField('dept', row.department);
-  setField('reportsTo', row.manager);
-  var acts = StructureCompany.activitiesForPerson(company, row.id);
-  S.tasks = acts.map(function (act, i) {
+function setIntended(lines) {
+  var list = document.getElementById('intendedList');
+  if (!list) return;
+  list.innerHTML = '';
+  (lines || []).forEach(function (line) {
+    if (!line) return;
+    addSimpleRow('intendedList');
+    var inputs = list.querySelectorAll('input');
+    inputs[inputs.length - 1].value = line;
+  });
+}
+function bringNote(name, count) {
+  var el = document.getElementById('bringNote');
+  if (!el) return;
+  var who = name || 'this person';
+  el.textContent = count
+    ? 'Brought in ' + count + (count === 1 ? ' responsibility' : ' responsibilities') + ' for ' + who + '.'
+    : 'No responsibilities are on file for ' + who + '.';
+}
+function tasksFromActs(acts) {
+  return (acts || []).map(function (act, i) {
     return {
       id: 'task_file_' + i,
       desc: act.name,
@@ -1205,12 +1215,47 @@ function fillRolePerson(company, personId) {
       belongs: act.role === 'helper' ? 'Unclear' : 'Yes, core role'
     };
   });
-  S.members = (company.roster || []).filter(function (person) { return person.id !== row.id && person.name; }).map(function (person) {
-    return { id: person.id, name: person.name + (person.role ? ', ' + person.role : '') };
-  });
+}
+function openBroughtRole() {
+  document.getElementById('s-preintro').classList.remove('active');
+  document.getElementById('progressWrap').style.display = 'block';
   renderTasks();
   renderMembers();
   goTo(0);
+}
+function fillRolePerson(company, personId) {
+  var row = null;
+  (company.roster || []).forEach(function (person) { if (person.id === personId) row = person; });
+  if (!row) return;
+  setField('empName', row.name);
+  setField('jobTitle', row.role);
+  setField('dept', row.department);
+  setField('reportsTo', row.manager);
+  var acts = StructureCompany.activitiesForPerson(company, row.id);
+  S.tasks = tasksFromActs(acts);
+  setIntended(acts.map(function (act) { return act.name; }));
+  bringNote(row.name || row.role || 'this person', acts.length);
+  S.members = (company.roster || []).filter(function (person) { return person.id !== row.id && person.name; }).map(function (person) {
+    return { id: person.id, name: person.name + (person.role ? ', ' + person.role : '') };
+  });
+  openBroughtRole();
+}
+function fillRoleSeat(company, seat) {
+  if (!seat) return;
+  setField('empName', '');
+  setField('jobTitle', seat.title || '');
+  setField('dept', '');
+  setField('reportsTo', '');
+  var acts = (seat.activities || []).filter(function (row) { return row && row.name; }).map(function (row) {
+    return { name: row.name, role: 'owner', pct: row.pct || 0 };
+  });
+  S.tasks = tasksFromActs(acts);
+  setIntended(acts.map(function (act) { return act.name; }));
+  bringNote(seat.title || 'this open seat', acts.length);
+  S.members = (company.roster || []).filter(function (person) { return person.name; }).map(function (person) {
+    return { id: person.id, name: person.name + (person.role ? ', ' + person.role : '') };
+  });
+  openBroughtRole();
 }
 
 function restoreRole(saved) {
@@ -1278,20 +1323,24 @@ function activeCompany() {
   return companyApi && companyApi.get ? companyApi.get() : null;
 }
 function currentActs(company, personId) {
-  var rows = [];
-  (company.activities || []).forEach(function (act) {
-    (act.assignments || []).forEach(function (row) {
-      if (row.personId === personId) rows.push({ name: act.name, pct: row.pct || 0 });
-    });
-  });
-  return rows;
+  if (window.StructureCompany && StructureCompany.activitiesForPerson) return StructureCompany.activitiesForPerson(company, personId);
+  return [];
 }
 function futureSeat(company, personId) {
+  var who = null;
+  (company.roster || []).forEach(function (row) { if (row.id === personId) who = row; });
   var found = null;
   (company.seats || []).forEach(function (seat) {
-    if (seat.personId === personId) found = seat;
+    if (!seat) return;
+    if (seat.personId === personId || (who && (seat.personId === who.id || String(seat.personId || '').trim().toLowerCase() === String(who.name || '').trim().toLowerCase()))) found = seat;
   });
-  return found;
+  if (found) return found;
+  if (!who || !who.role) return null;
+  var byRole = [];
+  (company.seats || []).forEach(function (seat) {
+    if (seat && !seat.personId && String(seat.title || '').trim().toLowerCase() === String(who.role || '').trim().toLowerCase()) byRole.push(seat);
+  });
+  return byRole.length === 1 ? byRole[0] : null;
 }
 function diffChanges(oldActs, nowActs, oldRole, newRole) {
   var rows = [];
@@ -1346,13 +1395,17 @@ function openReviewPerson(company, personId) {
   if (savedReviews[personId]) review = JSON.parse(JSON.stringify(savedReviews[personId]));
   else {
     var seat = futureSeat(company, personId);
-    var nowActs = seat && seat.activities && seat.activities.length ? seat.activities : currentActs(company, personId);
+    var fromFile = currentActs(company, personId);
+    var nowActs = seat && seat.activities && seat.activities.length ? seat.activities : fromFile;
+    if ((!nowActs || !nowActs.length) && fromFile.length) nowActs = fromFile;
     review = blankReview();
     review.personId = person.id;
     review.name = person.name || '';
     review.oldRole = person.role || '';
     review.role = (seat && seat.title) || person.role || '';
     review.manager = person.manager || '';
+    review.broughtCount = nowActs.length;
+    review.broughtName = person.name || person.role || 'this person';
     review.responsibilities = nowActs.length ? nowActs.map(function (act) { return { text: act.name }; }) : [{ text: '' }];
     review.changes = diffChanges(currentActs(company, personId), nowActs, review.oldRole, review.role);
   }
@@ -1428,7 +1481,19 @@ function renderReview() {
   var roleField = textInput(review.role, function () { review.role = roleField.value; }, 'Role title');
   roleField.style.marginTop = '8px';
   purpose.appendChild(roleField);
-  listEditor(card('2. Responsibilities', 'The work this role owns now.'), review.responsibilities, 'A responsibility', function () { return { text: '' }; });
+  var brought = review.broughtCount
+    ? 'Brought in ' + review.broughtCount + (review.broughtCount === 1 ? ' responsibility' : ' responsibilities') + ' for ' + (review.broughtName || 'this person') + '.'
+    : (review.broughtName ? 'No responsibilities are on file for ' + review.broughtName + '.' : 'The work this role owns now.');
+  var respCard = card('2. Responsibilities', 'The work this role owns now.');
+  if (review.broughtName) {
+    var note = document.createElement('p');
+    note.className = 'bring-note';
+    note.style.fontSize = '14px';
+    note.style.margin = '0 0 12px';
+    note.textContent = brought;
+    respCard.appendChild(note);
+  }
+  listEditor(respCard, review.responsibilities, 'A responsibility', function () { return { text: '' }; });
   listEditor(card('3. Daily processes', 'What a normal day looks like.'), review.daily, 'A daily process', function () { return { text: '' }; });
   listEditor(card('4. Weekly processes', 'What repeats through the week.'), review.weekly, 'A weekly process', function () { return { text: '' }; });
   listEditor(card('5. Expectations', 'How success is measured.'), review.expectations, 'A measure of success', function () { return { text: '' }; });
@@ -1578,12 +1643,25 @@ if (window.StructureCompany) {
     tool: 'roleClarity',
     title: 'Role Clarity',
     useLabel: 'Bring in their work',
+    fillOnChoose: true,
     choices: function (company) {
-      return (company.roster || []).filter(function (row) { return row.name || row.role; }).map(function (row) {
+      var people = (company.roster || []).filter(function (row) { return row.name || row.role; }).map(function (row) {
         return { id: row.id, label: (row.name || 'Unnamed') + (row.role ? ', ' + row.role : '') };
       });
+      var seats = (window.StructureCompany && StructureCompany.openSeats ? StructureCompany.openSeats(company) : []).map(function (seat) {
+        var count = (seat.activities || []).filter(function (row) { return row && row.name; }).length;
+        return { id: 'seat:' + seat.id, label: 'Open seat: ' + (seat.title || 'Open seat') + (count ? ', ' + count + (count === 1 ? ' activity' : ' activities') : '') };
+      });
+      return people.concat(seats);
     },
     onUse: function (company, personId) {
+      if (String(personId).indexOf('seat:') === 0) {
+        var seatId = String(personId).slice(5);
+        var seat = null;
+        (company.seats || []).forEach(function (row) { if (row.id === seatId) seat = row; });
+        if (seat) fillRoleSeat(company, seat);
+        return;
+      }
       if (reviewMode) openReviewPerson(company, personId);
       else fillRolePerson(company, personId);
     },
@@ -1624,6 +1702,14 @@ if (window.StructureCompany) {
       };
     }
   });
+  var seatQuery = '';
+  try { seatQuery = new URLSearchParams(location.search).get('seat') || ''; } catch (e) { seatQuery = ''; }
+  if (seatQuery && companyApi && companyApi.get) {
+    var opened = companyApi.get();
+    var chosenSeat = null;
+    (opened.seats || []).forEach(function (row) { if (row.id === seatQuery) chosenSeat = row; });
+    if (chosenSeat) fillRoleSeat(opened, chosenSeat);
+  }
 }
 </script>
 </body>
