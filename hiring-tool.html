@@ -837,10 +837,10 @@
 </div><!-- /main -->
 <div id="hirePrint"></div>
 
-<script src="structure-company.js?v=2026-12-14.2"></script>
+<script src="structure-company.js?v=2026-12-14.3"></script>
 <script>
 (function () {
-  var need = "2026-12-14.2";
+  var need = "2026-12-14.3";
   var lib = window.StructureCompany;
   function older(have, want) {
     var a = String(have || "").split(/[.-]/).map(function (n) { return parseInt(n, 10) || 0; });
@@ -2608,6 +2608,7 @@ function applyHireJob(job) {
   if (nice) nice.placeholder = S.workSetting === 'field' ? 'e.g. Experience with scissor lifts' : 'e.g. Speaks a second language';
 }
 
+var hirePurposeAuto = '';
 function fillOpenSeat(company, seatId) {
   var seat = null;
   (company.seats || []).forEach(function (row) { if (row.id === seatId) seat = row; });
@@ -2620,7 +2621,15 @@ function fillOpenSeat(company, seatId) {
   setRows('respList', lines);
   var purpose = document.getElementById('rolePurpose');
   if (purpose) {
-    purpose.value = lines.length ? 'Own ' + (seat.activities || []).map(function (act) { return act.name; }).join(', ') + '.' : '';
+    var nextPurpose = lines.length ? 'Own ' + (seat.activities || []).map(function (act) { return act.name; }).join(', ') + '.' : '';
+    var typed = purpose.value;
+    if (!typed.trim() || typed === hirePurposeAuto) {
+      purpose.value = nextPurpose;
+      hirePurposeAuto = nextPurpose;
+    } else if (window.confirm('Replace what you typed with the work from the company file?')) {
+      purpose.value = nextPurpose;
+      hirePurposeAuto = nextPurpose;
+    }
   }
   goTo(0);
 }
