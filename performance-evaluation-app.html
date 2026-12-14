@@ -1685,7 +1685,11 @@
       <button type="button" class="btn-secondary" onclick="printReport('employee')">Print employee copy</button>
       <button type="button" class="btn-secondary" id="pdfBtn" onclick="printReport('manager')">Print manager copy</button>
       <button type="button" class="btn-secondary" onclick="printReport('team')">Print team summary</button>
-      <button class="btn-primary" onclick="runAnalysis()">Get AI analysis &rarr;</button>
+    </div>
+    <div class="card" id="aiCard">
+      <div class="card-title">AI analysis</div>
+      <p class="hint">Optional. Changing steps does not run this.</p>
+      <button type="button" class="btn-secondary" id="aiAnalysisBtn" onclick="runAnalysis()">Get an AI read of this review</button>
     </div>
     <p class="print-hint">In the print dialog, untick Headers and footers.</p>
     <div class="card" id="copyPreviewCard">
@@ -1793,10 +1797,10 @@
 </div><!-- /main -->
 <div id="evalPrint"></div>
 
-<script src="structure-company.js?v=2026-12-14.9"></script>
+<script src="structure-company.js?v=2026-12-14.10"></script>
 <script>
 (function () {
-  var need = "2026-12-14.9";
+  var need = "2026-12-14.10";
   var lib = window.StructureCompany;
   function older(have, want) {
     var a = String(have || "").split(/[.-]/).map(function (n) { return parseInt(n, 10) || 0; });
@@ -2430,7 +2434,7 @@ function reportFor(emp, mode) {
   if (!manager && proseBlock(f.empSuccess)) html += reportSection('What success looks like', proseBlock(f.empSuccess));
   if (shared) html += reportSection(manager ? 'Shared with the employee' : 'Manager comments', shared);
   if (manager && privateNotes) html += reportSection('Private manager notes', privateNotes);
-  [['fbGeneral','General feedback'],['fbPositive','What is going well'],['fbImprove','What to work on'],['fbComms','Communication and structure'],['vision','Company direction'],['empSuccess','What success looks like']].forEach(function(pair){
+  [['fbGeneral','General feedback'],['fbPositive','What is going well'],['fbImprove','What to work on'],['fbComms','Communication and structure changes'],['vision','Company direction'],['empSuccess','What success looks like']].forEach(function(pair){
     if (!manager) return;
     var body = proseBlock(f[pair[0]]);
     if (body) html += reportSection(pair[1], body);
