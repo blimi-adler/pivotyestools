@@ -1,6 +1,6 @@
 /* Shared company file for the structure tools.
    Twin file: this copy must stay identical in structure-internal-tools and pivotyestools.
-   Library version: 2026-12-04.4
+   Library version: 2026-12-14.1
    A browser opens and saves a JSON file. Nothing is uploaded.
    The owner pack and the team assessment are read here.
    Pay, private notes, and keep/coach/reassign/replace never enter the roster. */
@@ -11,7 +11,7 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   var APP = 'structure-company';
   var VERSION = 1;
-  var LIB = '2026-12-04.4';
+  var LIB = '2026-12-14.1';
   var COMPANY_KEY = 'structure.company.v1';
   var ROSTER_KEYS = ['id', 'name', 'role', 'department', 'place', 'manager', 'startDate'];
 
@@ -484,20 +484,37 @@
     return datedFileName(name, 'company');
   }
 
+  function assignmentFrom(row) {
+    row = row || {};
+    var personName = text(row.personName || row.ownerName || row.owner || (typeof row.person === 'string' ? row.person : '') || row.name);
+    var personId = text(row.personId || row.ownerId || (row.person && row.person.id));
+    if (!personId && personName) personId = personName;
+    if (!personId) return null;
+    var roleRaw = text(row.role);
+    return {
+      personId: personId,
+      role: roleRaw === 'helper' ? 'helper' : 'owner',
+      pct: num(row.pct)
+    };
+  }
   function activity(raw) {
     raw = raw || {};
     var assignments = Array.isArray(raw.assignments) ? raw.assignments : [];
+    var rows = assignments.map(assignmentFrom).filter(Boolean);
+    if (!rows.length) {
+      var owners = [];
+      if (Array.isArray(raw.owners)) owners = raw.owners.slice();
+      else if (Array.isArray(raw.ownerIds)) owners = raw.ownerIds.slice();
+      if (raw.ownerId || raw.personId || raw.owner || raw.personName) owners.unshift({ personId: raw.ownerId || raw.personId, personName: raw.owner || raw.personName, role: 'owner', pct: raw.pct });
+      rows = owners.map(function (item) {
+        return assignmentFrom(typeof item === 'string' ? { personName: item, role: 'owner' } : item);
+      }).filter(Boolean);
+    }
     return {
       id: text(raw.id) || uid('act'),
-      name: text(raw.name),
+      name: text(raw.name || raw.title),
       department: text(raw.department),
-      assignments: assignments.map(function (row) {
-        return {
-          personId: text(row && row.personId),
-          role: text(row && row.role) === 'helper' ? 'helper' : 'owner',
-          pct: num(row && row.pct)
-        };
-      }).filter(function (row) { return row.personId; })
+      assignments: rows
     };
   }
 
@@ -570,7 +587,7 @@
     var future = assessment.future || {};
     var seats = Array.isArray(future.seats) ? future.seats : [];
     var moves = Array.isArray(future.moves) ? future.moves : [];
-    var activities = Array.isArray(assessment.activities) ? assessment.activities : [];
+    var activities = listedActivities(assessment);
     return seats.map(function (row) {
       var items = [];
       moves.forEach(function (move) {
@@ -590,13 +607,23 @@
     });
   }
 
+  function listedActivities(source) {
+    source = source || {};
+    if (Array.isArray(source.activities) && source.activities.length) return source.activities;
+    if (Array.isArray(source.work) && source.work.length) return source.work;
+    if (Array.isArray(source.tasks) && source.tasks.length) return source.tasks;
+    if (source.map && Array.isArray(source.map.items)) {
+      return source.map.items.filter(function (item) { return item && item.name && item.level !== 1; });
+    }
+    return source.activities || [];
+  }
   function fromAssessment(data) {
     var assessment = assessmentOf(data);
     if (!assessment) return null;
     return companyFrom(
-      { id: assessment.id, companyName: assessment.companyName, exportedAt: data.exportedAt },
-      assessment.people || [],
-      assessment.activities || [],
+      { id: assessment.id, companyName: assessment.companyName, exportedAt: data.exportedAt, map: assessment.map },
+      assessment.people || assessment.roster || [],
+      listedActivities(assessment),
       seatsFromAssessment(assessment),
       {}
     );
@@ -636,7 +663,7 @@
     if (data.app === 'structure-owner-pack') {
       return {
         source: 'owner-pack',
-        company: companyFrom(data, data.roster, data.activities, data.seats, {})
+        company: companyFrom(data, data.roster, listedActivities(data), data.seats, {})
       };
     }
     if (data.app === 'structure-team-assessment' || (!data.app && assessmentOf(data))) {
@@ -727,26 +754,69 @@
     return normalizeMap(next, { importActivities: true });
   }
 
+  function personById(company, personId) {
+    var found = null;
+    (company.roster || []).forEach(function (row) { if (row && row.id === personId) found = row; });
+    return found;
+  }
+  function sameLabel(a, b) {
+    var left = norm(a);
+    return !!left && left === norm(b);
+  }
+  function assignmentHits(row, personId, who) {
+    if (!row) return false;
+    if (row.personId && (row.personId === personId || (who && row.personId === who.id))) return true;
+    if (who && who.name && (sameLabel(row.personId, who.name))) return true;
+    return false;
+  }
+  function seatForPerson(company, personId, who) {
+    var seats = company.seats || [];
+    var matched = null;
+    seats.forEach(function (seat) {
+      if (!seat) return;
+      if (seat.personId && (seat.personId === personId || (who && seat.personId === who.id) || (who && sameLabel(seat.personId, who.name)))) matched = seat;
+    });
+    if (matched) return matched;
+    if (!who || !who.role) return null;
+    var byRole = [];
+    seats.forEach(function (seat) {
+      if (!seat || seat.personId) return;
+      if (sameLabel(seat.title, who.role)) byRole.push(seat);
+    });
+    return byRole.length === 1 ? byRole[0] : null;
+  }
   function activitiesForPerson(company, personId) {
+    company = company || {};
+    var who = personById(company, personId);
     var rows = [];
+    var seen = {};
+    function add(name, department, role, pct) {
+      var key = norm(name);
+      if (!key || seen[key]) return;
+      seen[key] = true;
+      rows.push({ name: text(name), department: text(department), role: role === 'helper' ? 'helper' : 'owner', pct: pct || 0 });
+    }
     (company.activities || []).forEach(function (act) {
-      (act.assignments || []).forEach(function (row) {
-        if (row.personId !== personId) return;
-        rows.push({
-          name: act.name,
-          department: act.department,
-          role: row.role,
-          pct: row.pct
-        });
+      if (!act || !act.name) return;
+      var hit = null;
+      (act.assignments || []).forEach(function (row) { if (assignmentHits(row, personId, who)) hit = row; });
+      if (hit) add(act.name, act.department, hit.role, hit.pct);
+    });
+    var seat = seatForPerson(company, personId, who);
+    if (seat) {
+      (seat.activities || []).forEach(function (row) {
+        if (row && row.name) add(row.name, '', 'owner', row.pct);
+      });
+    }
+    (company.seats || []).forEach(function (seatRow) {
+      if (!seatRow || seatRow === seat) return;
+      var owns = seatRow.personId && (seatRow.personId === personId || (who && (seatRow.personId === who.id || sameLabel(seatRow.personId, who.name))));
+      if (!owns) return;
+      (seatRow.activities || []).forEach(function (row) {
+        if (row && row.name) add(row.name, '', 'owner', row.pct);
       });
     });
-    if (rows.length) return rows;
-    var seat = null;
-    (company.seats || []).forEach(function (row) { if (row.personId === personId) seat = row; });
-    if (!seat) return [];
-    return (seat.activities || []).map(function (row) {
-      return { name: row.name, department: '', role: 'owner', pct: row.pct };
-    });
+    return rows;
   }
 
   function openSeats(company) {
@@ -913,6 +983,8 @@
       '.sc-btn.primary:hover{background:#8E322B}',
       '.sc-sub{display:none;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 22px 12px;background:#F6F1E8;border-bottom:1px solid #E3D9CA;font-family:"DM Sans",Arial,sans-serif}',
       '.sc-sub.on{display:flex}',
+      '.sc-empty{display:none;max-width:760px;margin:16px auto 0;padding:0 22px;font-family:"DM Sans",Arial,sans-serif;font-size:15px;line-height:1.5;color:#292D30}',
+      '.sc-empty.on{display:block}',
       '.sc-msg{flex:1;min-width:220px;margin:0;font-size:13px;line-height:1.45;color:#6B6560}',
       '.sc-pick{display:flex;align-items:center;gap:8px}',
       '.sc-pick select{border:1px solid #E3D9CA;background:#fff;border-radius:10px;padding:8px 10px;font:inherit;font-size:14px;color:#292D30;max-width:320px}',
@@ -926,7 +998,7 @@
       '.sc-loaded-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:0 22px 10px;background:#F6F1E8;font-family:"DM Sans",Arial,sans-serif;font-size:13px;color:#6B6560}',
       'body.sc-ready .site-header{display:none}',
       '@media(max-width:900px){.sc-sticky{position:static}.sc-bar{flex-wrap:wrap;min-height:0;padding:8px 12px;gap:8px}.sc-tool{font-size:13px}.sc-btn{padding:6px 10px;font-size:12px}.sc-company input{width:120px;padding:6px 8px}}',
-      '@media print{html,body{background:#fff !important}h1 em,.screen-title em{color:#292D30 !important}.sc-sticky,.sc-bar,.sc-sub,.sc-brand,.sc-loaded-row,body.sc-ready .site-header,.ph-logo,.ph-title,.print-header > img{display:none !important}.print-header{display:block !important;background:transparent !important;border:0 !important;padding:0 !important;margin:0 0 12px !important}.sc-letterhead{display:block !important}}'
+      '@media print{html,body{background:#fff !important}h1 em,.screen-title em{color:#292D30 !important}.sc-sticky,.sc-bar,.sc-sub,.sc-brand,.sc-loaded-row,.sc-empty,body.sc-ready .site-header,.ph-logo,.ph-title,.print-header > img{display:none !important}.print-header{display:block !important;background:transparent !important;border:0 !important;padding:0 !important;margin:0 0 12px !important}.sc-letterhead{display:block !important}}'
     ].join('');
   }
 
@@ -996,6 +1068,21 @@
     sticky.appendChild(brand);
     sticky.appendChild(sub);
     document.body.insertBefore(sticky, document.body.firstChild);
+    var emptyBanner = document.createElement('p');
+    emptyBanner.className = 'sc-empty';
+    document.body.insertBefore(emptyBanner, sticky.nextSibling);
+    function emptyCopy() {
+      var label = options.useLabel || '';
+      var line = 'No company file yet. Click Open and choose the company file or team assessment.';
+      if (label) line += ' Then choose a person or open seat and click ' + label + '.';
+      return line;
+    }
+    function hasCompany() { return !!(state.company && text(state.company.name)); }
+    function paintEmpty() {
+      var show = !hasCompany();
+      emptyBanner.textContent = show ? emptyCopy() : '';
+      emptyBanner.classList.toggle('on', show);
+    }
     var switchBtn = loadedRow.querySelector('[data-sc="switch"]');
     var newBtn = loadedRow.querySelector('[data-sc="new"]');
     var confirmingNew = false;
@@ -1022,6 +1109,7 @@
       var el = loadedRow.querySelector('[data-sc="loaded"]');
       if (!el) return;
       el.textContent = state.company.name ? ('Loaded ' + state.company.name + '.') : 'No company loaded.';
+      paintEmpty();
     }
 
     function paintPrintLetterhead() {
@@ -1088,10 +1176,22 @@
         opt.textContent = row.label;
         pick.appendChild(opt);
       });
-      sub.querySelector('.sc-pick').style.display = optionsList.length ? 'flex' : 'none';
-      if (optionsList.length && !msg.textContent) setMessage('Choose what to bring into this tool.');
+      sub.querySelector('.sc-pick').style.display = 'flex';
+      if (!optionsList.length) {
+        var emptyOpt = document.createElement('option');
+        emptyOpt.value = '';
+        emptyOpt.textContent = 'No people or open seats yet';
+        pick.appendChild(emptyOpt);
+      }
+      if (!hasCompany()) setMessage(emptyCopy());
+      else if (optionsList.length && !msg.textContent) setMessage('Choose what to bring into this tool.');
       else sub.classList.toggle('on', !!msg.textContent || optionsList.length > 0);
+      paintEmpty();
     }
+    pick.addEventListener('change', function () {
+      if (!options.fillOnChoose || !pick.value || typeof options.onUse !== 'function') return;
+      options.onUse(state, pick.value);
+    });
 
     nameInput.addEventListener('input', function () {
       state.company.name = nameInput.value.trim();
