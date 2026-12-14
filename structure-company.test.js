@@ -152,6 +152,70 @@ var titled = sc.parse({
 var samOnly = sc.activitiesForPerson(titled.company, 'p_sam').map(function (row) { return row.name; });
 assert.deepStrictEqual(samOnly, ['Calls']);
 
+var keptBase = sc.applyIncoming(sc.blank(), parsed);
+keptBase.company.legalName = 'Harbor Legal LLC';
+keptBase.company.address = '1 Dock Street';
+keptBase.company.logo = 'data:image/png;base64,aaaa';
+keptBase.tools.roleClarity = { personName: 'Casey Nguyen', purpose: 'Own the schedule.' };
+keptBase.tools.roleReview = { people: { p_casey: { name: 'Casey Nguyen' } } };
+var reopened = sc.applyIncoming(keptBase, parsed);
+assert.strictEqual(reopened.company.legalName, 'Harbor Legal LLC');
+assert.strictEqual(reopened.company.address, '1 Dock Street');
+assert.strictEqual(reopened.company.logo, 'data:image/png;base64,aaaa');
+assert.strictEqual(reopened.tools.roleClarity.purpose, 'Own the schedule.');
+assert.strictEqual(reopened.tools.roleReview.people.p_casey.name, 'Casey Nguyen');
+assert.ok(reopened.activities.some(function (row) { return row.name === 'Scheduling'; }));
+var sameName = sc.parse({
+  app: 'structure-team-assessment',
+  assessment: {
+    companyName: 'Harbor & Pine Remodeling',
+    people: [{ id: 'p_casey', name: 'Casey Nguyen', role: 'Scheduler', department: 'Operations', purpose: 'Run the week.' }],
+    activities: [{ id: 'act_new', name: 'Dispatch', department: 'Operations', assignments: [{ personId: 'p_casey', role: 'owner', pct: 10 }] }]
+  }
+});
+var byName = sc.applyIncoming(keptBase, sameName);
+assert.strictEqual(byName.company.legalName, 'Harbor Legal LLC');
+assert.strictEqual(byName.tools.roleReview.people.p_casey.name, 'Casey Nguyen');
+assert.strictEqual(byName.roster[0].purpose, 'Run the week.');
+assert.ok(byName.activities.some(function (row) { return row.name === 'Dispatch'; }));
+assert.ok(!byName.activities.some(function (row) { return row.name === 'Scheduling'; }));
+var otherCo = sc.parse({
+  app: 'structure-company',
+  company: { id: 'c_north', name: 'Northwind Sample' },
+  roster: [{ id: 'p_alex', name: 'Alex Sample', role: 'Coordinator', department: 'IT', purpose: 'Keep the books honest.' }],
+  activities: [
+    { id: 'act_ap', name: 'Accounts payable', department: 'Finance', assignments: [{ personId: 'p_alex', role: 'owner', pct: 20 }] },
+    { id: 'act_hr', name: 'Benefits', department: 'HR', assignments: [{ personId: 'p_alex', role: 'owner', pct: 10 }] }
+  ],
+  seats: [{
+    id: 'seat_est',
+    title: 'Estimator',
+    open: true,
+    department: 'Operations',
+    purpose: 'Price the work.',
+    activities: [
+      { name: 'Site visits', department: 'Operations', pct: 40 },
+      { name: 'Vendor calls', department: 'Sales', pct: 20 }
+    ]
+  }]
+});
+keptBase.activities.push({ id: 'act_ap', name: 'Scheduling', department: 'Operations', assignments: [] });
+var swapped = sc.applyIncoming(keptBase, otherCo);
+assert.ok(!swapped.roster.some(function (row) { return row.name === 'Casey Nguyen'; }));
+assert.strictEqual(swapped.company.legalName, '');
+assert.strictEqual(swapped.company.address, '');
+assert.ok(!swapped.tools.roleReview);
+assert.ok(!swapped.tools.roleClarity);
+assert.strictEqual(swapped.activities.filter(function (row) { return row.id === 'act_ap'; }).length, 1);
+assert.strictEqual(swapped.activities.filter(function (row) { return row.id === 'act_ap'; })[0].name, 'Accounts payable');
+assert.ok(!swapped.activities.some(function (row) { return row.name === 'Scheduling'; }));
+assert.strictEqual(swapped.roster[0].department, 'IT');
+assert.strictEqual(swapped.roster[0].purpose, 'Keep the books honest.');
+var est = swapped.seats.filter(function (seat) { return seat.title === 'Estimator'; })[0];
+assert.strictEqual(est.purpose, 'Price the work.');
+assert.ok(est.activities.some(function (row) { return row.name === 'Site visits' && row.department === 'Operations'; }));
+assert.ok(est.activities.some(function (row) { return row.name === 'Vendor calls' && row.department === 'Sales'; }));
+
 var withSystems = sc.parse({
   app: 'structure-company',
   version: 1,
