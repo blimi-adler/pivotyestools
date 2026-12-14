@@ -108,10 +108,10 @@
     <div id="ownerCopy"></div>
   </div>
 </main>
-<script src="structure-company.js?v=2026-12-14.9"></script>
+<script src="structure-company.js?v=2026-12-14.10"></script>
 <script>
 (function () {
-  var need = "2026-12-14.9";
+  var need = "2026-12-14.10";
   var lib = window.StructureCompany;
   function older(have, want) {
     var a = String(have || "").split(/[.-]/).map(function (n) { return parseInt(n, 10) || 0; });
@@ -174,7 +174,7 @@ function showAnswer() {
   var role = form.role || 'your role';
   var amount = form.proposed ? money(form.proposed) + ' a year' : '';
   var employee = 'Your pay is staying the same for now.';
-  if (result.answer === 'Yes' && amount) employee = 'Your new pay will be ' + amount + '.';
+  if (result.answer === 'Yes' && amount) employee = 'We propose pay of ' + amount + ', starting on the date in your offer letter.';
   else if (result.answer === 'Not at this number') employee = 'We can talk about your pay. The number we can use is inside the range for this role.';
   document.getElementById('employeeCopy').innerHTML = '<h2>For ' + (form.name || 'you') + '</h2><p>' + employee + '</p>';
   document.getElementById('ownerCopy').innerHTML = '<h2>Owner summary</h2><p><strong>' + result.answer + '</strong></p><p>' + result.detail + '</p><p>' + bits.join(' · ') + '</p>';
@@ -187,6 +187,18 @@ function printCopy(which) {
   setTimeout(function () { document.body.classList.remove('print-employee', 'print-owner'); }, 800);
 }
 
+function clearPayForm() {
+  personId = '';
+  ['personName', 'role', 'ask', 'current', 'proposed', 'low', 'high'].forEach(function (id) {
+    var el = document.getElementById(id);
+    if (el) el.value = '';
+  });
+  var kind = document.getElementById('kind');
+  var performance = document.getElementById('performance');
+  if (kind) kind.value = 'new-hire';
+  if (performance) performance.value = 'meets';
+  showAnswer();
+}
 function fillPerson(company, id) {
   var row = null;
   (company.roster || []).forEach(function (person) { if (person.id === id) row = person; });
@@ -219,9 +231,11 @@ StructureCompany.mount({
     });
   },
   onUse: fillPerson,
+  onNew: function () { clearPayForm(); },
   onFile: function (company) {
+    clearPayForm();
     var saved = company.tools && company.tools.pay;
-    if (!saved || !saved.name) return;
+    if (!saved || !saved.name) { showAnswer(); return; }
     personId = saved.personId || '';
     document.getElementById('personName').value = saved.name || '';
     document.getElementById('role').value = saved.role || '';

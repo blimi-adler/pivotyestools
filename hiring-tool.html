@@ -841,10 +841,10 @@
 </div><!-- /main -->
 <div id="hirePrint"></div>
 
-<script src="structure-company.js?v=2026-12-14.9"></script>
+<script src="structure-company.js?v=2026-12-14.10"></script>
 <script>
 (function () {
-  var need = "2026-12-14.9";
+  var need = "2026-12-14.10";
   var lib = window.StructureCompany;
   function older(have, want) {
     var a = String(have || "").split(/[.-]/).map(function (n) { return parseInt(n, 10) || 0; });
@@ -1783,7 +1783,6 @@ function jobAdText(type) {
     post += 'HOW TO APPLY\n' + apply;
   }
 
-  if (!company) post = 'Add your company name.\n\n' + post;
   return post;
 }
 function generatePost(type) {

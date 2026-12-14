@@ -1,6 +1,6 @@
 /* Shared company file for the structure tools.
    Twin file: this copy must stay identical in structure-internal-tools and pivotyestools.
-   Library version: 2026-12-14.9
+   Library version: 2026-12-14.10
    A browser opens and saves a JSON file. Nothing is uploaded.
    The owner pack and the team assessment are read here.
    Pay, private notes, and keep/coach/reassign/replace never enter the roster. */
@@ -11,7 +11,7 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   var APP = 'structure-company';
   var VERSION = 1;
-  var LIB = '2026-12-14.9';
+  var LIB = '2026-12-14.10';
   var COMPANY_KEY = 'structure.company.v1';
   var ROSTER_KEYS = ['id', 'name', 'role', 'department', 'place', 'manager', 'startDate'];
 
@@ -1154,11 +1154,8 @@
     bar.querySelector('.sc-tool').textContent = options.title || 'People tool';
     var nameInput = bar.querySelector('input[type="text"]');
     nameInput.value = state.company.name || '';
-    var userNamed = false;
     var allowNameWrite = false;
     setTimeout(function () { allowNameWrite = true; }, 0);
-    nameInput.addEventListener('keydown', function () { userNamed = true; });
-    nameInput.addEventListener('paste', function () { userNamed = true; });
     var openBtn = bar.querySelector('[data-sc="open"]');
     var saveBtn = bar.querySelector('[data-sc="save"]');
     var brandBtn = bar.querySelector('[data-sc="brand"]');
@@ -1188,7 +1185,13 @@
     saveNow.className = 'sc-btn primary';
     saveNow.textContent = 'Save company file';
     saveNow.hidden = true;
+    var cancelUnload = document.createElement('button');
+    cancelUnload.type = 'button';
+    cancelUnload.className = 'sc-btn';
+    cancelUnload.textContent = 'Cancel';
+    cancelUnload.hidden = true;
     sub.insertBefore(saveNow, sub.querySelector('.sc-pick'));
+    sub.insertBefore(cancelUnload, sub.querySelector('.sc-pick'));
 
     var loadedRow = document.createElement('div');
     loadedRow.className = 'sc-loaded-row';
@@ -1218,6 +1221,7 @@
     }
     var switchBtn = loadedRow.querySelector('[data-sc="switch"]');
     var newBtn = loadedRow.querySelector('[data-sc="new"]');
+    if (options.hideNew) newBtn.hidden = true;
     var confirmingNew = false;
 
     function paintBrand() {
@@ -1341,10 +1345,6 @@
     var nameTimer = 0;
     function commitName() {
       nameTimer = 0;
-      if (!userNamed) {
-        nameInput.value = state.company.name || '';
-        return;
-      }
       var next = nameInput.value.trim();
       var previous = committedName;
       state.company.formerNames = state.company.formerNames || [];
@@ -1365,10 +1365,6 @@
       rememberCompany(state);
     }
     nameInput.addEventListener('input', function () {
-      if (!userNamed) {
-        nameInput.value = state.company.name || '';
-        return;
-      }
       state.company.name = nameInput.value.trim();
       activeCompany = state.company;
       paintPrintLetterhead();
@@ -1390,16 +1386,26 @@
       newBtn.textContent = 'Start a new company';
       fileInput.click();
     });
+    function resetUnloadPrompt() {
+      confirmingNew = false;
+      newBtn.textContent = 'Start a new company';
+      saveNow.hidden = true;
+      cancelUnload.hidden = true;
+    }
+    cancelUnload.addEventListener('click', function () {
+      resetUnloadPrompt();
+      setMessage('');
+    });
     newBtn.addEventListener('click', function () {
       if (!confirmingNew) {
         confirmingNew = true;
         newBtn.textContent = 'Unload this company';
         saveNow.hidden = false;
+        cancelUnload.hidden = false;
         setMessage('This unloads the company on this screen and clears the form you are in. Saved reviews, assessments, candidates, and maps stay in this browser.');
         return;
       }
-      saveNow.hidden = true;
-      confirmingNew = false;
+      resetUnloadPrompt();
       newBtn.textContent = 'Start a new company';
       if (nameTimer) { clearTimeout(nameTimer); nameTimer = 0; }
       committedName = '';
