@@ -695,10 +695,10 @@
 <div id="reviewPrint"></div>
 <div id="rolePrint"></div>
 
-<script src="structure-company.js?v=2026-12-14.9"></script>
+<script src="structure-company.js?v=2026-12-14.10"></script>
 <script>
 (function () {
-  var need = "2026-12-14.9";
+  var need = "2026-12-14.10";
   var lib = window.StructureCompany;
   function older(have, want) {
     var a = String(have || "").split(/[.-]/).map(function (n) { return parseInt(n, 10) || 0; });
@@ -880,6 +880,7 @@ function selectDiag(key, colorKey) {
   var v = verdicts[key];
   var cls2 = v[0]==='risk'?'risk':'improve';
   document.getElementById('diagVerdict').innerHTML = '<div class="verdict '+cls2+'"><h3>'+v[1]+'</h3><p>'+v[2]+'</p></div>';
+  scheduleRemember();
 }
 
 /* ── REDISTRIBUTION ── */
@@ -910,7 +911,7 @@ function buildRedistList() {
       '<div style="min-width:0;overflow-wrap:anywhere"><div style="font-size:15px;color:var(--text)">'+esc(t.desc)+'</div>'+
       '<div style="font-size:13px;color:var(--text3);margin-top:2px">'+t.freq+' · '+t.belongs+'</div></div>'+
       '<select style="font-size:14px" onchange="setRedistDecision(\''+t.id+'\',this.value)">'+decOpts+'</select>'+
-      '<select style="font-size:12px" id="assign_'+t.id+'" '+(decision!=='Moves to team'?'disabled style="opacity:0.35;font-size:14px"':'style="font-size:14px"')+' onchange="S.redistAssign[\''+t.id+'\']=this.value">'+memberOptsHtml+'</select>';
+      '<select style="font-size:12px" id="assign_'+t.id+'" '+(decision!=='Moves to team'?'disabled style="opacity:0.35;font-size:14px"':'style="font-size:14px"')+' onchange="setRedistAssign(\''+t.id+'\',this.value)">'+memberOptsHtml+'</select>';
 
     c.appendChild(row);
   });
@@ -929,6 +930,11 @@ function setRedistDecision(taskId, val) {
     }
   }
   updateRedistStats();
+  scheduleRemember();
+}
+function setRedistAssign(taskId, val) {
+  S.redistAssign[taskId] = val;
+  scheduleRemember();
 }
 
 function updateRedistStats() {
@@ -1347,10 +1353,15 @@ function rememberRole(choiceId) {
   if (sel && snap.choiceId && !reviewMode) sel.value = snap.choiceId;
 }
 function flushRemember() {
-  if (!rememberTimer) return;
-  clearTimeout(rememberTimer);
-  rememberTimer = 0;
-  if (companyApi && companyApi.get && window.StructureCompany) StructureCompany.touchCompany(companyApi.get());
+  if (rememberTimer) {
+    clearTimeout(rememberTimer);
+    rememberTimer = 0;
+  }
+  if (!companyApi || !companyApi.get) return;
+  var company = companyApi.get();
+  var loaded = company && company.company && (String(company.company.id || '').trim() || String(company.company.name || '').trim());
+  if (!loaded) return;
+  if (window.StructureCompany) StructureCompany.touchCompany(company);
   rememberRole(lastChoice);
 }
 var reviewTimer = 0;

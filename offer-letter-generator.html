@@ -23794,10 +23794,10 @@ var __async = (__this, __arguments, generator) => {
 <style id="planPageCss"></style>
 <div id="printMount"></div>
 
-<script src="structure-company.js?v=2026-12-14.9"></script>
+<script src="structure-company.js?v=2026-12-14.10"></script>
 <script>
 (function () {
-  var need = "2026-12-14.9";
+  var need = "2026-12-14.10";
   var lib = window.StructureCompany;
   function older(have, want) {
     var a = String(have || "").split(/[.-]/).map(function (n) { return parseInt(n, 10) || 0; });
@@ -24852,6 +24852,14 @@ function writeOffer(id, value) {
   var el = document.getElementById(id);
   if (el) el.value = value == null ? '' : String(value);
 }
+function clearOfferPerson() {
+  ['empFirst', 'empLast', 'empAddress', 'empEmail', 'jobTitle', 'dept', 'reportsTo', 'roleDesc', 'startDate', 'workLocation', 'workHours', 'payAmount'].forEach(function (id) {
+    writeOffer(id, '');
+  });
+  var list = document.getElementById('respList');
+  if (list) list.innerHTML = '';
+  if (typeof starterPlan90 === 'function') plan90 = starterPlan90();
+}
 function applyOfferBrand(company) {
   var brand = (company && company.company) || {};
   writeOffer('companyName', brand.name || '');
@@ -25021,17 +25029,18 @@ if (window.StructureCompany) {
     onUse: fillOfferFrom,
     onNew: function () {
       applyOfferBrand({ company: {} });
-      ['empFirst', 'empLast', 'jobTitle', 'dept', 'reportsTo', 'roleDesc'].forEach(function (id) { writeOffer(id, ''); });
+      clearOfferPerson();
     },
     onFile: function (company) {
       applyOfferBrand(company);
+      clearOfferPerson();
       var saved = company.tools && company.tools.offer;
-      if (pendingHireHandoff() && !offerFormTouched) {
+      if (pendingHireHandoff()) {
         if (saved) restoreOffer(saved);
         applyHireHandoff();
         return;
       }
-      if (saved && (saved.empFirst || saved.jobTitle || saved.companyName) && !v('empFirst') && !v('jobTitle')) restoreOffer(saved);
+      if (saved && (saved.empFirst || saved.empLast || saved.jobTitle || saved.reportsTo || saved.dept)) restoreOffer(saved);
     },
     rosterFromTool: function () {
       var name = [v('empFirst'), v('empLast')].filter(Boolean).join(' ');
