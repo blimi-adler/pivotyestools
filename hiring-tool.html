@@ -837,10 +837,10 @@
 </div><!-- /main -->
 <div id="hirePrint"></div>
 
-<script src="structure-company.js?v=2026-12-14.1"></script>
+<script src="structure-company.js?v=2026-12-14.2"></script>
 <script>
 (function () {
-  var need = "2026-12-14.1";
+  var need = "2026-12-14.2";
   var lib = window.StructureCompany;
   function older(have, want) {
     var a = String(have || "").split(/[.-]/).map(function (n) { return parseInt(n, 10) || 0; });
@@ -2619,8 +2619,8 @@ function fillOpenSeat(company, seatId) {
   });
   setRows('respList', lines);
   var purpose = document.getElementById('rolePurpose');
-  if (purpose && !purpose.value.trim() && lines.length) {
-    purpose.value = 'Own ' + (seat.activities || []).map(function (act) { return act.name; }).join(', ') + '.';
+  if (purpose) {
+    purpose.value = lines.length ? 'Own ' + (seat.activities || []).map(function (act) { return act.name; }).join(', ') + '.' : '';
   }
   goTo(0);
 }
@@ -2655,6 +2655,7 @@ if (window.StructureCompany) {
     tool: 'rightHire',
     title: 'Right Hire',
     useLabel: 'Start from this seat',
+    pickKind: 'seat',
     choices: function (company) {
       return StructureCompany.openSeats(company).map(function (seat) {
         var count = (seat.activities || []).length;

@@ -487,10 +487,10 @@
 
 <style id="hbPageCss"></style>
 <div id="printMount"></div>
-<script src="structure-company.js?v=2026-12-14.1"></script>
+<script src="structure-company.js?v=2026-12-14.2"></script>
 <script>
 (function () {
-  var need = "2026-12-14.1";
+  var need = "2026-12-14.2";
   var lib = window.StructureCompany;
   function older(have, want) {
     var a = String(have || "").split(/[.-]/).map(function (n) { return parseInt(n, 10) || 0; });
@@ -2289,6 +2289,7 @@ function init() {
     tool: 'handbook',
     title: 'Handbook & Policies',
     brandNote: 'Company name, in the bar above, is the everyday name. Legal name is the name on the handbook cover. Save downloads an employee handbook file. The structure mark stays on this screen and is not printed.',
+    hideUse: true,
     onBrand: function () { if (applying) return; renderClauses(); renderTodo(); markDirty(); },
     onNew: function () {
       try { localStorage.removeItem(DRAFT_KEY); } catch (e) {}
