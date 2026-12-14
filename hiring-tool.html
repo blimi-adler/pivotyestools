@@ -423,7 +423,7 @@
 <div id="candModal" style="display:none" class="modal-overlay" onclick="if(event.target===this)closeCandModal()">
   <div class="modal-box">
     <h3 id="candModalTitle">Add candidate</h3>
-    <div class="field"><label>Candidate name</label><input type="text" id="candModalInput" placeholder="Full name" onkeydown="if(event.key==='Enter')confirmCandModal()"></div>
+    <div class="field"><label>Candidate name</label><input type="text" id="candModalInput" placeholder="Name of the person you are adding" onkeydown="if(event.key==='Enter')confirmCandModal()"></div>
     <div class="modal-actions">
       <button class="btn-secondary" style="font-size:12px;padding:8px 16px" onclick="closeCandModal()">Cancel</button>
       <button class="btn-primary" style="font-size:12px;padding:8px 18px" onclick="confirmCandModal()">Confirm</button>
@@ -622,7 +622,7 @@
     <div class="fg2">
       <div class="field">
         <label>Candidate name</label>
-        <input type="text" id="candName" placeholder="Full name" oninput="syncCandidateName()">
+        <input type="text" id="candName" placeholder="Name on this phone screen" oninput="syncCandidateName()">
       </div>
       <div class="field"><label>Phone / date of call</label><input type="text" id="candPhone" placeholder="Phone or date"></div>
     </div>
@@ -793,7 +793,11 @@
       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
       Print summary
     </button>
-    <button class="btn-primary" onclick="runAnalysis()">Get AI analysis &rarr;</button>
+  </div>
+  <div class="card" id="aiCard">
+    <div class="card-title">AI analysis</div>
+    <p class="hint">Optional. Changing steps does not run this.</p>
+    <button type="button" class="btn-secondary" id="aiAnalysisBtn" onclick="runAnalysis()">Get an AI read of this candidate</button>
   </div>
 
   <div class="analysis-loading" id="analysisLoading"><div style="font-size:20px;margin-bottom:8px">&#9675;</div>Analyzing...</div>
@@ -837,10 +841,10 @@
 </div><!-- /main -->
 <div id="hirePrint"></div>
 
-<script src="structure-company.js?v=2026-12-14.7"></script>
+<script src="structure-company.js?v=2026-12-14.8"></script>
 <script>
 (function () {
-  var need = "2026-12-14.7";
+  var need = "2026-12-14.8";
   var lib = window.StructureCompany;
   function older(have, want) {
     var a = String(have || "").split(/[.-]/).map(function (n) { return parseInt(n, 10) || 0; });
@@ -1417,8 +1421,7 @@ function updateProgress(n) {
   document.getElementById('progressFill').style.width = (n/4*100)+'%';
 }
 
-function restart(skipSave) {
-  if (skipSave !== true && skipSave !== 'screen') saveCandidateData();
+function clearHireScreen() {
   S = {candidates:[],activeCandidateIdx:0,niceSkills:[],customFilterQs:[],current:-1,_forward:null,_decision:null,_intScores:{},workSetting:'office',quickScore:false,phoneEdited:false,interviewEdited:false,onboardEdited:false,phoneQuestions:null,interviewSections:null,onboardItems:null,onboardChecked:{}};
   document.querySelectorAll('input[type=text],input[type=number],textarea').forEach(function(i){
     if (i.closest && i.closest('.sc-sticky')) return;
@@ -1457,6 +1460,11 @@ function restart(skipSave) {
   if (offerBtn) offerBtn.style.display = 'none';
   formLoadedFor = null;
   S._decision = null;
+  dirtySinceFile = false;
+}
+function restart(skipSave) {
+  if (skipSave !== true && skipSave !== 'screen') saveCandidateData();
+  clearHireScreen();
   if (skipSave !== 'screen' && companyApi && companyApi.clearNotice) companyApi.clearNotice();
   if (skipSave === 'screen') hireUnloaded = true;
   if (skipSave !== 'screen') {
@@ -2104,7 +2112,7 @@ function buildRefBlocks() {
     }).join('');
     block.innerHTML =
       '<div class="ref-header"><div class="ref-num">'+n+'</div>'+
-      '<div style="flex:1"><div class="fg2"><div class="field"><label>Reference name</label><input type="text" id="ref'+n+'name" placeholder="Full name"></div><div class="field"><label>Relationship / role</label><input type="text" id="ref'+n+'role" placeholder="e.g. Former manager at X"></div></div></div></div>'+
+      '<div style="flex:1"><div class="fg2"><div class="field"><label>Reference name</label><input type="text" id="ref'+n+'name" placeholder="Reference name"></div><div class="field"><label>Relationship / role</label><input type="text" id="ref'+n+'role" placeholder="e.g. Former manager at X"></div></div></div></div>'+
       qs;
     c.appendChild(block);
   });
@@ -2312,7 +2320,10 @@ function buildCompareView() {
 }
 
 /* ===== AI ANALYSIS ===== */
+var aiBusy = false;
 async function runAnalysis() {
+  if (aiBusy) return;
+  aiBusy = true;
   saveCandidateData();
   var cand = S.candidates[S.activeCandidateIdx];
   var jobTitle = document.getElementById('jobTitle').value||'unknown role';
@@ -2371,6 +2382,8 @@ async function runAnalysis() {
     document.getElementById('analysisLoading').style.display='none';
     document.getElementById('analysisResult').style.display='block';
     document.getElementById('analysisBody').textContent='Analysis unavailable. Check your connection and try again.';
+  } finally {
+    aiBusy = false;
   }
 }
 
@@ -2589,7 +2602,7 @@ function applyHireJob(job) {
   if (start && job.offerStart != null) start.value = job.offerStart;
   var period = document.getElementById('offerPayPeriod');
   if (period && job.offerPayPeriod != null) period.value = job.offerPayPeriod;
-  if (job.companyName != null) setPageCompanyName(job.companyName);
+  if (job.companyName) setPageCompanyName(job.companyName);
   var warn = document.getElementById('warnLeave');
   if (warn && job.warnLeave != null) warn.checked = !!job.warnLeave;
   if (job.phoneQuestions && job.phoneQuestions.length) S.phoneQuestions = job.phoneQuestions.slice();
@@ -2673,11 +2686,23 @@ if (window.StructureCompany) {
     },
     onNew: function (next, previous) {
       var id = previous && previous.company && previous.company.id;
-      writeHireFor(id);
+      var snap = hireSnapshot();
+      var kept = previous && previous.company && previous.company.name;
+      if (kept) snap.jobFields.companyName = kept;
+      if (id && !hireLoading) {
+        try {
+          var bag = readHireStore();
+          delete bag.companies.__legacy;
+          bag.companies[id] = snap;
+          localStorage.setItem('structure.rightHire.v1', JSON.stringify(bag));
+        } catch (e) {}
+      }
       restart('screen');
     },
     onUse: fillOpenSeat,
     onFile: function (company) {
+      hireUnloaded = false;
+      clearHireScreen();
       var id = company && company.company && company.company.id;
       if (applyHireForCompany(id)) return;
       var saved = company.tools && company.tools.rightHire;
