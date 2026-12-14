@@ -274,6 +274,7 @@
   .role-sheet h2 { font-family: Georgia, 'Times New Roman', serif; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; margin: 18px 0 8px; color: #6B6560; }
   .role-sheet ul { margin: 0; padding-left: 18px; }
   .role-sheet li { font-size: 14px; line-height: 1.45; margin: 0 0 6px; }
+  .role-sheet, .role-sheet h1, .role-sheet h2, .role-sheet p, .role-sheet li { overflow-wrap: anywhere; word-break: break-word; }
   .role-freq { color: #6B6560; }
   .role-date { margin-top: 28px; font-size: 11px; color: #6B6560; }
   .role-empty { font-size: 14px; margin: 8px 0 0; }
@@ -694,10 +695,10 @@
 <div id="reviewPrint"></div>
 <div id="rolePrint"></div>
 
-<script src="structure-company.js?v=2026-12-14.6"></script>
+<script src="structure-company.js?v=2026-12-14.7"></script>
 <script>
 (function () {
-  var need = "2026-12-14.6";
+  var need = "2026-12-14.7";
   var lib = window.StructureCompany;
   function older(have, want) {
     var a = String(have || "").split(/[.-]/).map(function (n) { return parseInt(n, 10) || 0; });
@@ -1248,12 +1249,15 @@ var roleTouched = false;
 var roleFilling = false;
 var rolesPrintAll = true;
 var rememberTimer = 0;
+var companyEpoch = 0;
 function scheduleRemember() {
   if (roleFilling) return;
   roleTouched = true;
+  var epoch = companyEpoch;
   clearTimeout(rememberTimer);
   rememberTimer = setTimeout(function () {
     rememberTimer = 0;
+    if (epoch !== companyEpoch) return;
     if (companyApi && companyApi.get && window.StructureCompany) StructureCompany.touchCompany(companyApi.get());
     rememberRole(lastChoice);
   }, 400);
@@ -1347,15 +1351,37 @@ function flushRemember() {
 var reviewTimer = 0;
 function flushReview() {
   if (reviewTimer) { clearTimeout(reviewTimer); reviewTimer = 0; }
+  if (companyEpoch !== flushReview.epoch) return;
   if (review && review.personId) stashReview();
   if (reviewMode || (review && review.personId)) {
     if (companyApi && companyApi.get && window.StructureCompany) StructureCompany.touchCompany(companyApi.get());
     rememberRole(lastChoice);
   }
 }
+flushReview.epoch = 0;
 function scheduleReviewSave() {
+  var epoch = companyEpoch;
   clearTimeout(reviewTimer);
-  reviewTimer = setTimeout(flushReview, 400);
+  reviewTimer = setTimeout(function () {
+    reviewTimer = 0;
+    if (epoch !== companyEpoch) return;
+    flushReview.epoch = epoch;
+    flushReview();
+  }, 400);
+}
+function retireCompany() {
+  companyEpoch += 1;
+  clearTimeout(rememberTimer);
+  clearTimeout(reviewTimer);
+  rememberTimer = 0;
+  reviewTimer = 0;
+  savedReviews = {};
+  review = blankReview();
+  lastChoice = '';
+  roleTouched = false;
+  reviewMode = false;
+  var reviewSelect = document.getElementById('reviewPerson');
+  if (reviewSelect) reviewSelect.value = '';
 }
 document.addEventListener('input', function (event) {
   var node = event.target;
@@ -1513,6 +1539,16 @@ function activeStep() {
   }
   return 'intro';
 }
+function syncPickers(choice) {
+  var top = document.querySelector('.sc-pick select');
+  if (top) {
+    if (choice && Array.prototype.some.call(top.options, function (opt) { return opt.value === choice; })) top.value = choice;
+  }
+  var reviewSelect = document.getElementById('reviewPerson');
+  if (!reviewSelect) return;
+  if (choice && String(choice).indexOf('seat:') !== 0 && Array.prototype.some.call(reviewSelect.options, function (opt) { return opt.value === choice; })) reviewSelect.value = choice;
+  else reviewSelect.value = '';
+}
 function startReview() {
   reviewReturnScreen = activeStep();
   if (typeof closeRolePreview === 'function') closeRolePreview();
@@ -1522,9 +1558,14 @@ function startReview() {
   document.getElementById('progressWrap').style.display = 'none';
   document.querySelectorAll('.screen').forEach(function (screen) { screen.classList.remove('active'); });
   document.getElementById('s-review').classList.add('active');
-  fillReviewPeople();
-  renderReview();
-  rememberRole(lastChoice);
+  var company = activeCompany();
+  var personId = lastChoice && String(lastChoice).indexOf('seat:') !== 0 ? lastChoice : '';
+  if (personId && company) openReviewPerson(company, personId);
+  else {
+    fillReviewPeople();
+    renderReview();
+    syncPickers('');
+  }
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 function backToIntro() {
@@ -1532,6 +1573,10 @@ function backToIntro() {
   reviewMode = false;
   var step = reviewReturnScreen;
   rememberRole(lastChoice);
+  var reviewSelect = document.getElementById('reviewPerson');
+  if (reviewSelect) reviewSelect.value = '';
+  var topAfter = document.querySelector('.sc-pick select');
+  if (topAfter && lastChoice && Array.prototype.some.call(topAfter.options, function (opt) { return opt.value === lastChoice; })) topAfter.value = lastChoice;
   if (step === 'intro') {
     document.getElementById('progressWrap').style.display = 'none';
     document.querySelectorAll('.screen').forEach(function (screen) { screen.classList.remove('active'); });
@@ -1596,7 +1641,12 @@ function fillReviewPeople() {
   if (current && Array.prototype.some.call(select.options, function (opt) { return opt.value === current; })) select.value = current;
   select.onchange = function () {
     stashReview();
-    if (!select.value || !company) { review = blankReview(); renderReview(); return; }
+    if (!select.value || !company) {
+      review = blankReview();
+      renderReview();
+      syncPickers('');
+      return;
+    }
     openReviewPerson(company, select.value);
   };
 }
@@ -1630,10 +1680,7 @@ function openReviewPerson(company, personId) {
   }
   fillReviewPeople();
   renderReview();
-  var topPick = document.querySelector('.sc-pick select');
-  if (topPick && person && Array.prototype.some.call(topPick.options, function (opt) { return opt.value === person.id; })) topPick.value = person.id;
-  var reviewSelect = document.getElementById('reviewPerson');
-  if (reviewSelect && person) reviewSelect.value = person.id;
+  syncPickers(person.id);
   rememberRole(lastChoice);
 }
 function textInput(value, oninput, placeholder) {
@@ -1870,7 +1917,7 @@ if (window.StructureCompany) {
     pickKind: 'both',
     fillOnChoose: true,
     onNew: function () {
-      reviewMode = false;
+      retireCompany();
       clearRoleForm();
       var seatNote = document.getElementById('reviewSeatNote');
       if (seatNote) seatNote.textContent = '';
@@ -1906,8 +1953,7 @@ if (window.StructureCompany) {
         if (reviewMode) {
           var seatNote = document.getElementById('reviewSeatNote');
           if (seatNote) seatNote.textContent = 'Open seats are for the role snapshot. Role review stays on a person.';
-          var back = document.querySelector('.sc-pick select');
-          if (back && lastChoice) back.value = lastChoice;
+          syncPickers(personId);
           roleFilling = false;
           return;
         }
@@ -2176,9 +2222,12 @@ function paginateRole(page, head, date) {
     if (!current.length) return;
     pages.push({ continued: continued, html: current.join('') });
   }
-  blocks.forEach(function (block) {
+  blocks.forEach(function (block, index) {
+    var next = blocks[index + 1];
     var trial = current.concat([block.html]);
-    if (current.length && tooTall(trial, continued)) {
+    if (block.heading && next && !next.heading) trial.push(next.html);
+    var onlyHeading = current.length === 1 && current[0].indexOf('<h2') === 0 && !block.heading;
+    if (current.length && !onlyHeading && tooTall(trial, continued)) {
       pushPage();
       continued = true;
       current = [];
