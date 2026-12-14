@@ -108,10 +108,10 @@
     <div id="ownerCopy"></div>
   </div>
 </main>
-<script src="structure-company.js?v=2026-12-14.7"></script>
+<script src="structure-company.js?v=2026-12-14.8"></script>
 <script>
 (function () {
-  var need = "2026-12-14.7";
+  var need = "2026-12-14.8";
   var lib = window.StructureCompany;
   function older(have, want) {
     var a = String(have || "").split(/[.-]/).map(function (n) { return parseInt(n, 10) || 0; });
@@ -173,9 +173,9 @@ function showAnswer() {
   Array.prototype.forEach.call(document.querySelectorAll('#math .pill'), function (el, i) { el.textContent = bits[i]; });
   var role = form.role || 'your role';
   var amount = form.proposed ? money(form.proposed) + ' a year' : '';
-  var employee = 'We are not changing pay for ' + role + ' right now.';
-  if (result.answer === 'Yes' && amount) employee = 'Your pay for ' + role + ' will be ' + amount + '.';
-  else if (result.answer === 'Not at this number') employee = 'We can talk about pay for ' + role + '. The number we can use is inside the range set for the role.';
+  var employee = 'Your pay is staying the same for now.';
+  if (result.answer === 'Yes' && amount) employee = 'Your new pay will be ' + amount + '.';
+  else if (result.answer === 'Not at this number') employee = 'We can talk about your pay. The number we can use is inside the range for this role.';
   document.getElementById('employeeCopy').innerHTML = '<h2>For ' + (form.name || 'you') + '</h2><p>' + employee + '</p>';
   document.getElementById('ownerCopy').innerHTML = '<h2>Owner summary</h2><p><strong>' + result.answer + '</strong></p><p>' + result.detail + '</p><p>' + bits.join(' · ') + '</p>';
 }

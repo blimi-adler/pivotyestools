@@ -23262,21 +23262,16 @@ var __async = (__this, __arguments, generator) => {
   #printMount { display: none; }
   @media print {
     html, body { background: #fff !important; }
-    body.printing-plan .site-header,
-    body.printing-plan .progress-wrap,
-    body.printing-plan .main,
-    body.printing-plan .sc-bar,
-    body.printing-plan .sc-sub,
-    body.printing-plan .sc-brand { display: none !important; }
-    body.printing-plan #printMount { display: block !important; max-width: none; margin: 0; padding: 0; font-family: 'DM Sans', Arial, sans-serif; color: #292D30; font-size: 11pt; line-height: 1.5; }
-    body.printing-plan #printMount h1 { font-size: 28pt; font-weight: 500; letter-spacing: -0.03em; margin: 8px 0 6px; }
-    body.printing-plan #printMount h2 { font-size: 14pt; font-weight: 600; margin: 18px 0 6px; break-after: avoid; }
-    body.printing-plan #printMount p { margin: 0 0 8px; orphans: 3; widows: 3; }
-    body.printing-plan #printMount ul { margin: 4px 0 10px 1.15em; }
-    body.printing-plan #printMount table { width: 100%; border-collapse: collapse; margin: 6px 0 12px; font-size: 10.5pt; }
-    body.printing-plan #printMount th, body.printing-plan #printMount td { text-align: left; padding: 5px 8px; border-bottom: 1px solid #E4E4E4; }
-    body.printing-plan #printMount th { font-size: 8.5pt; letter-spacing: 0.06em; text-transform: uppercase; color: #6B6560; font-weight: 600; }
-    body.printing-plan #printMount .doc-logo { display: block; max-height: 52px; max-width: 180px; margin: 0 0 16px; }
+    .site-header, .progress-wrap, .main, .sc-sticky, .sc-bar, .sc-sub, .sc-brand, .sc-empty, .btn-restart { display: none !important; }
+    #printMount { display: block !important; max-width: none; margin: 0; padding: 0; font-family: 'DM Sans', Arial, sans-serif; color: #292D30; font-size: 11pt; line-height: 1.5; background: #fff; }
+    #printMount h1 { font-size: 28pt; font-weight: 500; letter-spacing: -0.03em; margin: 8px 0 6px; }
+    #printMount h2, #printMount h3 { font-size: 14pt; font-weight: 600; margin: 18px 0 6px; break-after: avoid; page-break-after: avoid; }
+    #printMount p { margin: 0 0 8px; orphans: 3; widows: 3; }
+    #printMount ul { margin: 4px 0 10px 1.15em; }
+    #printMount table { width: 100%; border-collapse: collapse; margin: 6px 0 12px; font-size: 10.5pt; }
+    #printMount th, #printMount td { text-align: left; padding: 5px 8px; border-bottom: 1px solid #E4E4E4; }
+    #printMount th { font-size: 8.5pt; letter-spacing: 0.06em; text-transform: uppercase; color: #6B6560; font-weight: 600; }
+    #printMount .doc-logo { display: block; max-height: 52px; max-width: 180px; margin: 0 0 16px; }
   }
 </style>
 </head>
@@ -23750,6 +23745,7 @@ var __async = (__this, __arguments, generator) => {
     <button class="btn-secondary" onclick="goTo(3)">&larr; Back</button>
     <div class="sp"></div>
     <button class="btn-secondary" onclick="goTo(5)">First 90 days &rarr;</button>
+    <button class="btn-secondary" type="button" onclick="printLetter()">Print letter</button>
     <button class="btn-primary" id="generateBtn" onclick="generateLetter()">
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
       Generate Word document
@@ -23798,10 +23794,10 @@ var __async = (__this, __arguments, generator) => {
 <style id="planPageCss"></style>
 <div id="printMount"></div>
 
-<script src="structure-company.js?v=2026-12-14.7"></script>
+<script src="structure-company.js?v=2026-12-14.8"></script>
 <script>
 (function () {
-  var need = "2026-12-14.7";
+  var need = "2026-12-14.8";
   var lib = window.StructureCompany;
   function older(have, want) {
     var a = String(have || "").split(/[.-]/).map(function (n) { return parseInt(n, 10) || 0; });
@@ -23867,6 +23863,10 @@ function restart() {
     if(el) el.innerHTML='';
   });
   removeLogo();
+  var probLen = document.getElementById('probLengthSelect');
+  if (probLen) probLen.value = '90';
+  probEdited = false;
+  updateProbClause();
   hideAllStatus();
   document.getElementById('progressWrap').style.display='none';
   document.querySelectorAll('.screen').forEach(function(s){s.classList.remove('active');});
@@ -24319,7 +24319,39 @@ function letterBlocks(data) {
   add('sign', 'Date', '', true);
   return blocks;
 }
+var probEdited = false;
+function ensureProbationClause() {
+  var box = document.getElementById('probDetails');
+  var sel = document.getElementById('probLengthSelect');
+  if (!box || !sel || !chk('inc-prob') || probEdited) return;
+  updateProbClause();
+}
+function letterPrintHtml() {
+  ensureProbationClause();
+  var data = withLetterhead(collectData());
+  var html = '<article>';
+  if (data.logoDataUrl && String(data.logoDataUrl).indexOf('data:image/') === 0) html += '<img class="doc-logo" alt="" src="' + data.logoDataUrl + '">';
+  letterBlocks(data).forEach(function (b) {
+    if (b.kind === 'name') html += '<h1>' + esc(b.text) + '</h1>';
+    else if (b.kind === 'head') html += '<h2>' + esc(b.text) + '</h2>';
+    else if (b.kind === 'subhead') html += '<h3>' + esc(b.text) + '</h3>';
+    else if (b.kind === 'subject') html += '<p><strong>RE: ' + esc(b.text) + '</strong></p>';
+    else if (b.kind === 'label') html += '<p><strong>' + esc(b.label) + ':</strong> ' + esc(b.text) + '</p>';
+    else if (b.kind === 'bullet') html += '<ul><li>' + esc(b.text) + '</li></ul>';
+    else if (b.kind === 'sign') html += '<p>_________________  ' + esc(b.text) + '</p>';
+    else html += '<p>' + esc(b.text) + '</p>';
+  });
+  return html + '</article>';
+}
+function printLetter() {
+  var mount = document.getElementById('printMount');
+  if (!mount) return;
+  document.body.classList.remove('printing-plan');
+  mount.innerHTML = letterPrintHtml();
+  window.print();
+}
 function letterPreviewText() {
+  ensureProbationClause();
   return letterBlocks(withLetterhead(collectData())).map(function (b) {
     if (b.kind === 'label') return b.label + ': ' + b.text;
     if (b.kind === 'subject') return 'RE: ' + b.text;
@@ -24495,6 +24527,7 @@ function updateProbClause() {
   }[revSel ? revSel.value : 'none'] || '';
 
   var clause = 'The first '+len+' are an introductory review period. It does not change at-will employment, and it does not require notice to end employment. '+reviewText;
+  probEdited = false;
   document.getElementById('probDetails').value = clause.trim();
 }
 
@@ -24630,6 +24663,8 @@ async function buildDocx(data) {
   function sectionHead(text) {
     return new Paragraph({
       spacing: { before: 280, after: 80 },
+      keepNext: true,
+      keepLines: true,
       border: { bottom: { style: BorderStyle.SINGLE, size: 6, color: DARK, space: 4 } },
       children: [new TextRun({ text: text.toUpperCase(), bold: true, size: 20, color: DARK, font: 'Arial', characterSpacing: 40 })]
     });
@@ -24741,7 +24776,7 @@ async function buildDocx(data) {
     } else if (b.kind === 'head') {
       children.push(sectionHead(b.text));
     } else if (b.kind === 'subhead') {
-      children.push(new Paragraph({ spacing: { before: 120, after: 60 }, children: [new TextRun({ text: b.text, bold: true, size: 22, color: DARK, font: 'Arial' })] }));
+      children.push(new Paragraph({ spacing: { before: 120, after: 60 }, keepNext: true, keepLines: true, children: [new TextRun({ text: b.text, bold: true, size: 22, color: DARK, font: 'Arial' })] }));
     } else if (b.kind === 'label') {
       var labeled = labelValue(b.label, b.text);
       if (labeled) children.push(labeled);
@@ -24812,6 +24847,30 @@ async function buildDocx(data) {
 function setOffer(id, value) {
   var el = document.getElementById(id);
   if (el && value != null && value !== '') el.value = value;
+}
+function writeOffer(id, value) {
+  var el = document.getElementById(id);
+  if (el) el.value = value == null ? '' : String(value);
+}
+function applyOfferBrand(company) {
+  var brand = (company && company.company) || {};
+  writeOffer('companyName', brand.name || '');
+  writeOffer('companyAddress', brand.address || '');
+  writeOffer('companyPhone', brand.phone || '');
+  writeOffer('companyEmail', brand.email || '');
+  writeOffer('companyWebsite', brand.website || '');
+  logoDataUrl = (brand.logo && String(brand.logo).indexOf('data:image/') === 0) ? brand.logo : '';
+  logoType = logoDataUrl.indexOf('image/png') === 5 ? 'image/png' : 'image/jpeg';
+  var preview = document.getElementById('logoPreview');
+  if (preview) {
+    preview.innerHTML = '';
+    if (logoDataUrl) {
+      var img = document.createElement('img');
+      img.src = logoDataUrl;
+      img.alt = '';
+      preview.appendChild(img);
+    }
+  }
 }
 
 function splitPersonName(name) {
@@ -24884,6 +24943,12 @@ function restoreOffer(saved) {
     });
   }
   if (saved.plan90) plan90 = saved.plan90;
+  if (saved.probDetails) {
+    probEdited = true;
+    var match = String(saved.probDetails).match(/first\s+(\d+)\s+days/i);
+    var sel = document.getElementById('probLengthSelect');
+    if (match && sel) sel.value = match[1];
+  }
   if (currentStep < 0) startTool();
 }
 
@@ -24954,17 +25019,12 @@ if (window.StructureCompany) {
       return list;
     },
     onUse: fillOfferFrom,
+    onNew: function () {
+      applyOfferBrand({ company: {} });
+      ['empFirst', 'empLast', 'jobTitle', 'dept', 'reportsTo', 'roleDesc'].forEach(function (id) { writeOffer(id, ''); });
+    },
     onFile: function (company) {
-      var brand = company.company || {};
-      if (!v('companyName')) setOffer('companyName', brand.legalName || brand.name || '');
-      if (!v('companyAddress')) setOffer('companyAddress', brand.address || '');
-      if (!v('companyPhone')) setOffer('companyPhone', brand.phone || '');
-      if (!v('companyEmail')) setOffer('companyEmail', brand.email || '');
-      if (!v('companyWebsite')) setOffer('companyWebsite', brand.website || '');
-      if (!logoDataUrl && brand.logo) {
-        logoDataUrl = brand.logo;
-        logoType = brand.logo.indexOf('image/png') === 5 ? 'image/png' : 'image/jpeg';
-      }
+      applyOfferBrand(company);
       var saved = company.tools && company.tools.offer;
       if (pendingHireHandoff() && !offerFormTouched) {
         if (saved) restoreOffer(saved);
@@ -25072,6 +25132,14 @@ function downloadDocx(blob, data) {
   URL.revokeObjectURL(url);
 }
 bootOfferPage();
+if (document.getElementById('probDetails') && !document.getElementById('probDetails').value) updateProbClause();
+var probBox = document.getElementById('probDetails');
+if (probBox) probBox.addEventListener('input', function () { probEdited = true; });
+window.addEventListener('beforeprint', function () {
+  if (document.body.classList.contains('printing-plan')) return;
+  var mount = document.getElementById('printMount');
+  if (mount) mount.innerHTML = letterPrintHtml();
+});
 window.addEventListener('load', function () {
   function again() {
     if (hireHandoffPayload && !offerFormTouched) applyHireHandoff();
