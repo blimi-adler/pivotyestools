@@ -279,7 +279,7 @@
   .role-empty { font-size: 14px; margin: 8px 0 0; }
   /* PRINT */
   @media print {
-    @page { size: letter; margin: 0.65in; }
+    @page { size: letter; margin: 0.5in; }
     * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
     body { background: #fff !important; color: #292D30 !important; font-size: 11pt !important; font-family: 'DM Sans', sans-serif !important; }
     .site-header, .progress-wrap, .btn-row, .btn-restart, .add-link, .remove-btn, .analysis-loading, .bring-note, .sc-empty, input, select, textarea, button { display: none !important; }
@@ -288,8 +288,8 @@
     body.printing-roles #rolesPrintMount { display: block !important; margin: 0 !important; }
     body.printing-roles .roles-preview-bar { display: none !important; }
     body.printing-roles { background: #fff !important; }
-    body.printing-roles .role-sheet { box-sizing: border-box !important; box-shadow: none !important; margin: 0 !important; width: auto !important; height: auto !important; min-height: 0 !important; max-height: none !important; overflow: visible !important; padding: 0 !important; page-break-after: always; break-after: page; break-inside: auto; }
-    body.printing-roles .role-sheet:last-child { page-break-after: auto; break-after: auto; }
+    body.printing-roles .role-sheet { box-sizing: border-box !important; box-shadow: none !important; margin: 0 !important; width: 7.5in !important; max-width: 100% !important; height: auto !important; min-height: 0 !important; max-height: none !important; overflow: visible !important; padding: 0 !important; page-break-after: always; break-after: page; break-inside: auto; }
+    body.printing-roles .role-sheet.role-end { page-break-after: auto !important; break-after: auto !important; }
     body.printing-roles .role-sheet thead { display: table-header-group; }
     body.printing-roles .role-sheet tfoot { display: table-footer-group; }
     body.printing-roles .role-sheet tr { break-inside: avoid; page-break-inside: avoid; }
@@ -694,10 +694,10 @@
 <div id="reviewPrint"></div>
 <div id="rolePrint"></div>
 
-<script src="structure-company.js?v=2026-12-14.5"></script>
+<script src="structure-company.js?v=2026-12-14.6"></script>
 <script>
 (function () {
-  var need = "2026-12-14.5";
+  var need = "2026-12-14.6";
   var lib = window.StructureCompany;
   function older(have, want) {
     var a = String(have || "").split(/[.-]/).map(function (n) { return parseInt(n, 10) || 0; });
@@ -1505,11 +1505,13 @@ function blankReview() {
 }
 var reviewReturnScreen = 0;
 function activeStep() {
+  var intro = document.getElementById('s-preintro');
+  if (intro && intro.classList.contains('active')) return 'intro';
   for (var i = 0; i <= 3; i++) {
     var el = document.getElementById('s' + i);
     if (el && el.classList.contains('active')) return i;
   }
-  return 0;
+  return 'intro';
 }
 function startReview() {
   reviewReturnScreen = activeStep();
@@ -1530,6 +1532,12 @@ function backToIntro() {
   reviewMode = false;
   var step = reviewReturnScreen;
   rememberRole(lastChoice);
+  if (step === 'intro') {
+    document.getElementById('progressWrap').style.display = 'none';
+    document.querySelectorAll('.screen').forEach(function (screen) { screen.classList.remove('active'); });
+    document.getElementById('s-preintro').classList.add('active');
+    return;
+  }
   if (typeof step === 'number' && step >= 0 && step <= 3 && document.getElementById('s' + step)) goTo(step);
   else goTo(0);
 }
@@ -1585,7 +1593,7 @@ function fillReviewPeople() {
     option.textContent = (person.name || 'Unnamed') + (person.role ? ', ' + person.role : '');
     select.appendChild(option);
   });
-  select.value = current;
+  if (current && Array.prototype.some.call(select.options, function (opt) { return opt.value === current; })) select.value = current;
   select.onchange = function () {
     stashReview();
     if (!select.value || !company) { review = blankReview(); renderReview(); return; }
@@ -1622,6 +1630,10 @@ function openReviewPerson(company, personId) {
   }
   fillReviewPeople();
   renderReview();
+  var topPick = document.querySelector('.sc-pick select');
+  if (topPick && person && Array.prototype.some.call(topPick.options, function (opt) { return opt.value === person.id; })) topPick.value = person.id;
+  var reviewSelect = document.getElementById('reviewPerson');
+  if (reviewSelect && person) reviewSelect.value = person.id;
   rememberRole(lastChoice);
 }
 function textInput(value, oninput, placeholder) {
@@ -1857,6 +1869,15 @@ if (window.StructureCompany) {
     useLabel: 'Bring in their work',
     pickKind: 'both',
     fillOnChoose: true,
+    onNew: function () {
+      reviewMode = false;
+      clearRoleForm();
+      var seatNote = document.getElementById('reviewSeatNote');
+      if (seatNote) seatNote.textContent = '';
+      document.getElementById('progressWrap').style.display = 'none';
+      document.querySelectorAll('.screen').forEach(function (screen) { screen.classList.remove('active'); });
+      document.getElementById('s-preintro').classList.add('active');
+    },
     confirmEdits: function (incoming) {
       if (!roleTouched) return false;
       var typedName = ((document.getElementById('empName') || {}).value || '').trim().toLowerCase();
@@ -1896,8 +1917,6 @@ if (window.StructureCompany) {
         if (seat) fillRoleSeat(company, seat);
       } else if (reviewMode) {
         openReviewPerson(company, personId);
-        var reviewPick = document.querySelector('.sc-pick select');
-        if (reviewPick && lastChoice) reviewPick.value = lastChoice;
         roleFilling = false;
         return;
       } else fillRolePerson(company, personId);
@@ -2110,10 +2129,11 @@ function renderRoleSheets(allPeople) {
   var sheets = [];
   pack.pages.forEach(function (page) { sheets = sheets.concat(paginateRole(page, head, date)); });
   mount.innerHTML = '<div class="roles-preview-bar"><button type="button" class="btn-secondary" onclick="closeRolePreview()">Close preview</button></div>' + sheets.join('');
+  var printed = mount.querySelectorAll('.role-sheet');
+  if (printed.length) printed[printed.length - 1].classList.add('role-end');
   return pack;
 }
 function paginateRole(page, head, date) {
-  var budget = 26;
   var meta = [page.title, page.department, page.manager ? 'Reports to ' + page.manager : ''].filter(Boolean).map(esc).join(' · ');
   var person = esc(page.name || 'Employee');
   function header(continued) {
@@ -2121,39 +2141,53 @@ function paginateRole(page, head, date) {
   }
   var footer = '<p class="role-date">' + esc(date) + '</p>';
   var blocks = [];
-  if (!page.lines.length) blocks.push({ html: '<p class="role-empty">Responsibilities to be confirmed</p>', dept: '', heading: true, cost: 2 });
+  if (!page.lines.length) blocks.push({ html: '<p class="role-empty">Responsibilities to be confirmed</p>', dept: '', heading: true });
   else {
     roleGroups(page.lines).forEach(function (group) {
-      blocks.push({ html: '<h2>' + esc(group.name) + '</h2>', dept: group.name, heading: true, cost: 2 });
+      blocks.push({ html: '<h2>' + esc(group.name) + '</h2>', dept: group.name, heading: true });
       group.items.forEach(function (item) {
         var freq = item.freq ? item.freq.charAt(0).toUpperCase() + item.freq.slice(1) : '';
-        blocks.push({ html: '<ul><li>' + esc(item.name) + (freq ? ' <span class="role-freq">(' + esc(freq) + ')</span>' : '') + '</li></ul>', dept: group.name, heading: false, cost: 1 });
+        blocks.push({ html: '<ul><li>' + esc(item.name) + (freq ? ' <span class="role-freq">(' + esc(freq) + ')</span>' : '') + '</li></ul>', dept: group.name, heading: false });
       });
     });
   }
+  var host = document.createElement('div');
+  host.style.cssText = 'position:absolute;left:-12000px;top:0;width:7.4in;';
+  document.body.appendChild(host);
+  var sheet = document.createElement('article');
+  sheet.className = 'role-sheet';
+  sheet.style.cssText = 'width:7.4in;min-height:0;height:auto;margin:0;padding:0;box-shadow:none;';
+  host.appendChild(sheet);
+  var limitEl = document.createElement('div');
+  limitEl.style.height = '9.7in';
+  host.appendChild(limitEl);
+  var limit = limitEl.offsetHeight || 900;
+  function measure(html) {
+    sheet.innerHTML = html;
+    return sheet.offsetHeight;
+  }
   var pages = [];
   var current = [];
-  var used = 0;
   var continued = false;
+  function tooTall(parts, isContinued) {
+    return measure(header(isContinued) + parts.join('') + footer) > limit;
+  }
   function pushPage() {
     if (!current.length) return;
     pages.push({ continued: continued, html: current.join('') });
   }
   blocks.forEach(function (block) {
-    if (current.length && used + block.cost > budget) {
+    var trial = current.concat([block.html]);
+    if (current.length && tooTall(trial, continued)) {
       pushPage();
-      current = [];
-      used = 0;
       continued = true;
-      if (!block.heading && block.dept) {
-        current.push('<h2>' + esc(block.dept) + ' (continued)</h2>');
-        used += 2;
-      }
+      current = [];
+      if (!block.heading && block.dept) current.push('<h2>' + esc(block.dept) + ' (continued)</h2>');
     }
     current.push(block.html);
-    used += block.cost;
   });
   pushPage();
+  document.body.removeChild(host);
   if (!pages.length) pages.push({ continued: false, html: '<p class="role-empty">Responsibilities to be confirmed</p>' });
   return pages.map(function (part) {
     return '<article class="role-sheet">' + header(part.continued) + part.html + footer + '</article>';
