@@ -1,6 +1,6 @@
 /* Shared company file for the structure tools.
    Twin file: this copy must stay identical in structure-internal-tools and pivotyestools.
-   Library version: 2026-12-14.2
+   Library version: 2026-12-14.3
    A browser opens and saves a JSON file. Nothing is uploaded.
    The owner pack and the team assessment are read here.
    Pay, private notes, and keep/coach/reassign/replace never enter the roster. */
@@ -11,7 +11,7 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   var APP = 'structure-company';
   var VERSION = 1;
-  var LIB = '2026-12-14.2';
+  var LIB = '2026-12-14.3';
   var COMPANY_KEY = 'structure.company.v1';
   var ROSTER_KEYS = ['id', 'name', 'role', 'department', 'place', 'manager', 'startDate'];
 
@@ -456,6 +456,7 @@
     if (!out.id) out.id = uid('p');
     var place = norm(out.place);
     out.place = place === 'field' || place === 'office' ? place : '';
+    out.purpose = text(raw.purpose || raw.rolePurpose);
     return out;
   }
 
@@ -535,8 +536,15 @@
       title: text(raw.title) || 'Open seat',
       open: raw.open == null ? !personId : !!raw.open,
       personId: personId,
+      purpose: text(raw.purpose || raw.rolePurpose),
+      department: text(raw.department),
       activities: activities.map(function (row) {
-        return { name: text(row && row.name), pct: num(row && row.pct) };
+        return {
+          name: text(row && row.name),
+          pct: num(row && row.pct),
+          department: text(row && (row.department || row.function)),
+          frequency: text(row && (row.frequency || row.freq))
+        };
       }).filter(function (row) { return row.name; })
     };
   }
@@ -603,13 +611,15 @@
         var act = null;
         activities.forEach(function (item) { if (item && item.id === move.activityId) act = item; });
         if (!act) return;
-        items.push({ name: act.name || '', pct: move.pct || 0 });
+        items.push({ name: act.name || '', pct: move.pct || 0, department: text(act.department), frequency: text(act.frequency || act.freq) });
       });
       return {
         id: row.id,
         title: row.title || '',
         open: !text(row.personId),
         personId: text(row.personId),
+        purpose: text(row.purpose || row.rolePurpose),
+        department: text(row.department),
         activities: items
       };
     });
@@ -732,6 +742,16 @@
     return next;
   }
 
+  function sameCompany(current, incoming) {
+    if (!current || !current.company || !incoming || !incoming.company) return false;
+    var leftId = text(current.company.id);
+    var rightId = text(incoming.company.id);
+    if (leftId && rightId && leftId === rightId) return true;
+    var leftName = norm(current.company.name);
+    var rightName = norm(incoming.company.name);
+    return !!leftName && leftName === rightName;
+  }
+
   function applyIncoming(current, parsed) {
     var incoming = parsed.company;
     var replace = parsed.source === 'company' || parsed.source === 'owner-pack' || parsed.source === 'assessment';
@@ -739,6 +759,12 @@
       var fresh = clone(incoming);
       fresh.app = APP;
       fresh.version = VERSION;
+      if (current && sameCompany(current, incoming)) {
+        BRAND_KEYS.forEach(function (key) {
+          if (text(current.company && current.company[key])) fresh.company[key] = current.company[key];
+        });
+        fresh.tools = Object.assign({}, fresh.tools || {}, clone(current.tools || {}));
+      }
       return normalizeMap(fresh, { importActivities: true });
     }
     var next = current ? clone(current) : blank();
@@ -1022,6 +1048,7 @@
     sub.className = 'sc-sub';
     sub.innerHTML = '<p class="sc-msg"></p><div class="sc-pick"><select aria-label="Bring into this tool"></select><button type="button" class="sc-btn"></button></div>';
     sub.querySelector('.sc-pick .sc-btn').textContent = options.useLabel || 'Use this';
+    if (options.fillOnChoose) sub.querySelector('.sc-pick .sc-btn').hidden = true;
     var msg = sub.querySelector('.sc-msg');
     var pick = sub.querySelector('select');
     var useBtn = sub.querySelector('.sc-btn');
@@ -1049,6 +1076,7 @@
       var line = 'No company file yet. Click Open and choose the company file or team assessment.';
       if (options.hideUse || !options.useLabel) return line;
       var who = options.pickKind === 'seat' ? 'an open seat' : options.pickKind === 'both' ? 'a person or open seat' : 'a person';
+      if (options.fillOnChoose) return line + ' Then choose ' + who + '. Their work comes in when you choose.';
       return line + ' Then choose ' + who + ' and click ' + options.useLabel + '.';
     }
     function hasCompany() { return !!(state.company && text(state.company.name)); }
