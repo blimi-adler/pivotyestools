@@ -258,12 +258,32 @@
   .analysis-result h3 { font-size: 20px; color: var(--text); margin-bottom: 16px; font-weight: 500; letter-spacing: -0.02em; line-height: 1.15; }
   .analysis-body { font-size: 15px; color: var(--text); line-height: 1.6; white-space: pre-wrap; }
 
+  #rolesPrintMount { display: none; }
+  body.roles-preview #rolesPrintMount { display: block; margin: 8px 0 28px; }
+  .role-sheet { page: rolesheet; background: #fff; color: #292D30; width: 8.5in; min-height: 11in; margin: 18px auto; padding: 0.65in 0.75in; box-shadow: 0 10px 30px rgba(41,45,48,.12); font-family: Georgia, 'Times New Roman', serif; }
+  .role-sheet h1 { font-family: Georgia, 'Times New Roman', serif; font-size: 28px; font-weight: 600; letter-spacing: -0.02em; margin: 0 0 8px; color: #292D30; }
+  .role-meta { font-size: 14px; color: #3c3834; margin: 0 0 14px; line-height: 1.5; }
+  .role-purpose { font-size: 15px; line-height: 1.5; margin: 0 0 18px; }
+  .role-sheet h2 { font-family: Georgia, 'Times New Roman', serif; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; margin: 18px 0 8px; color: #6B6560; }
+  .role-sheet ul { margin: 0; padding-left: 18px; }
+  .role-sheet li { font-size: 14px; line-height: 1.45; margin: 0 0 6px; }
+  .role-freq { color: #6B6560; }
+  .role-date { margin-top: 28px; font-size: 11px; color: #6B6560; }
+  .role-empty { font-size: 14px; margin: 8px 0 0; }
+  @page rolesheet { size: letter; margin: 0; }
+
   /* PRINT */
   @media print {
     @page { margin: 18mm 16mm; size: A4; }
     * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
     body { background: #fff !important; color: #292D30 !important; font-size: 11pt !important; font-family: 'DM Sans', sans-serif !important; }
-    .site-header, .progress-wrap, .btn-row, .btn-restart, .add-link, .remove-btn, .analysis-loading, .bring-note, input, select, textarea, button { display: none !important; }
+    .site-header, .progress-wrap, .btn-row, .btn-restart, .add-link, .remove-btn, .analysis-loading, .bring-note, .sc-empty, input, select, textarea, button { display: none !important; }
+    body.printing-roles .screen, body.printing-roles .site-header, body.printing-roles .sc-bar, body.printing-roles .sc-sub, body.printing-roles .progress-wrap { display: none !important; }
+    body.printing-roles .main { display: block !important; max-width: none !important; padding: 0 !important; margin: 0 !important; background: #fff !important; }
+    body.printing-roles #rolesPrintMount { display: block !important; }
+    body.printing-roles { background: #fff !important; }
+    body.printing-roles .role-sheet { box-sizing: border-box !important; box-shadow: none; margin: 0 !important; width: 8.5in; height: 10.9in; min-height: 0; max-height: 10.9in; overflow: hidden; page-break-after: always; break-after: page; break-inside: avoid; }
+    body.printing-roles .role-sheet:last-child { page-break-after: auto; break-after: auto; }
     .main { max-width: 100% !important; padding: 0 !important; }
     .screen { display: block !important; page-break-inside: avoid; }
     #s-preintro, #s-review { display: none !important; }
@@ -462,11 +482,24 @@
     <button class="add-link" onclick="addMember()">+ Add team member</button>
   </div>
 
+  <div class="card">
+    <div class="card-title">Roles and responsibilities</div>
+    <p style="font-size:14px;color:var(--text2);margin-bottom:16px;line-height:1.5">A one-page sheet for the employee. Preview matches the print.</p>
+    <div class="btn-row" style="margin-bottom:0">
+      <button type="button" class="btn-secondary" onclick="previewRoles(false)">Preview this person</button>
+      <button type="button" class="btn-secondary" onclick="printRoles(false)">Print this person</button>
+      <button type="button" class="btn-secondary" onclick="previewRoles(true)">Preview all employees</button>
+      <button type="button" class="btn-primary" onclick="printRoles(true)">Print all employees</button>
+      <label class="checkline" style="margin:0"><input type="checkbox" id="includeOpenSeats"> Include open seats</label>
+    </div>
+  </div>
+
   <div class="btn-row">
     <div class="sp"></div>
     <button class="btn-primary" onclick="goTo(1)">Task audit &rarr;</button>
   </div>
 </div>
+<div id="rolesPrintMount"></div>
 
 <!-- STEP 2: TASK AUDIT -->
 <div class="screen" id="s1">
@@ -650,10 +683,10 @@
 <div id="reviewPrint"></div>
 <div id="rolePrint"></div>
 
-<script src="structure-company.js?v=2026-12-14.1"></script>
+<script src="structure-company.js?v=2026-12-14.2"></script>
 <script>
 (function () {
-  var need = "2026-12-14.1";
+  var need = "2026-12-14.2";
   var lib = window.StructureCompany;
   function older(have, want) {
     var a = String(have || "").split(/[.-]/).map(function (n) { return parseInt(n, 10) || 0; });
@@ -786,7 +819,7 @@ function renderTasks() {
 
     row.innerHTML =
       '<input type="text" placeholder="e.g. Follow up on open orders" value="'+esc(t.desc)+'" style="font-size:13px" oninput="S.tasks['+i+'].desc=this.value;renderTaskStats()">'+
-      '<select style="font-size:12px" onchange="S.tasks['+i+'].freq=this.value">'+freqOpts+'</select>'+
+      '<select style="font-size:12px" onchange="S.tasks['+i+'].freq=this.value;S.tasks['+i+'].freqKnown=true">'+freqOpts+'</select>'+
       '<select style="font-size:12px" class="hide-mobile" onchange="S.tasks['+i+'].belongs=this.value;renderTaskStats()">'+bOpts+'</select>'+
       '<button class="remove-btn" onclick="S.tasks.splice('+i+',1);renderTasks();renderTaskStats()">×</button>';
     c.appendChild(row);
@@ -1198,20 +1231,74 @@ function setIntended(lines) {
     inputs[inputs.length - 1].value = line;
   });
 }
+var lastChoice = '';
+var roleTouched = false;
+var roleFilling = false;
+var rolesPrintAll = true;
+function noteRoleEdit(event) {
+  if (roleFilling) return;
+  var node = event.target;
+  if (!node || !node.closest) return;
+  if (node.closest('.sc-bar, .sc-sub, #rolesPrintMount')) return;
+  if (node.id === 'includeOpenSeats') return;
+  if (node.closest('#s0, #s1')) roleTouched = true;
+}
+document.addEventListener('input', noteRoleEdit);
+document.addEventListener('change', noteRoleEdit);
 function bringNote(name, count) {
   var el = document.getElementById('bringNote');
   if (!el) return;
-  var who = name || 'this person';
+  if (!name) { el.textContent = ''; return; }
   el.textContent = count
-    ? 'Brought in ' + count + (count === 1 ? ' responsibility' : ' responsibilities') + ' for ' + who + '.'
-    : 'No responsibilities are on file for ' + who + '.';
+    ? 'Brought in ' + count + (count === 1 ? ' responsibility' : ' responsibilities') + ' for ' + name + '.'
+    : 'No responsibilities are on file for ' + name + '.';
+}
+function roleFields() {
+  return {
+    choiceId: lastChoice,
+    personName: (document.getElementById('empName') || {}).value || '',
+    role: (document.getElementById('jobTitle') || {}).value || '',
+    department: (document.getElementById('dept') || {}).value || '',
+    manager: (document.getElementById('reportsTo') || {}).value || '',
+    purpose: (document.getElementById('rolePurpose') || {}).value || '',
+    intended: getSimpleRows('intendedList'),
+    members: S.members || [],
+    tasks: JSON.parse(JSON.stringify(S.tasks || []))
+  };
+}
+function rememberRole(choiceId) {
+  if (!companyApi || !companyApi.get || !companyApi.set) return;
+  var company = companyApi.get();
+  company.tools = company.tools || {};
+  var snap = roleFields();
+  snap.choiceId = choiceId || lastChoice;
+  company.tools.roleClarity = snap;
+  companyApi.set(company);
+  var sel = document.querySelector('.sc-pick select');
+  if (sel && snap.choiceId) sel.value = snap.choiceId;
+}
+function clearRoleForm() {
+  roleFilling = true;
+  S.tasks = [];
+  S.members = [];
+  setIntended([]);
+  ['empName', 'jobTitle', 'dept', 'reportsTo', 'tenure', 'rolePurpose'].forEach(function (id) {
+    var el = document.getElementById(id);
+    if (el) el.value = '';
+  });
+  bringNote('', 0);
+  roleTouched = false;
+  lastChoice = '';
+  roleFilling = false;
 }
 function tasksFromActs(acts) {
   return (acts || []).map(function (act, i) {
+    var known = String((act && (act.freq || act.frequency)) || '').trim();
     return {
       id: 'task_file_' + i,
       desc: act.name,
-      freq: 'Weekly',
+      freq: known || 'Weekly',
+      freqKnown: !!known,
       belongs: act.role === 'helper' ? 'Unclear' : 'Yes, core role'
     };
   });
@@ -1242,6 +1329,7 @@ function fillRolePerson(company, personId) {
 }
 function fillRoleSeat(company, seat) {
   if (!seat) return;
+  reviewMode = false;
   setField('empName', '');
   setField('jobTitle', seat.title || '');
   setField('dept', '');
@@ -1334,13 +1422,7 @@ function futureSeat(company, personId) {
     if (!seat) return;
     if (seat.personId === personId || (who && (seat.personId === who.id || String(seat.personId || '').trim().toLowerCase() === String(who.name || '').trim().toLowerCase()))) found = seat;
   });
-  if (found) return found;
-  if (!who || !who.role) return null;
-  var byRole = [];
-  (company.seats || []).forEach(function (seat) {
-    if (seat && !seat.personId && String(seat.title || '').trim().toLowerCase() === String(who.role || '').trim().toLowerCase()) byRole.push(seat);
-  });
-  return byRole.length === 1 ? byRole[0] : null;
+  return found;
 }
 function diffChanges(oldActs, nowActs, oldRole, newRole) {
   var rows = [];
@@ -1643,6 +1725,7 @@ if (window.StructureCompany) {
     tool: 'roleClarity',
     title: 'Role Clarity',
     useLabel: 'Bring in their work',
+    pickKind: 'both',
     fillOnChoose: true,
     choices: function (company) {
       var people = (company.roster || []).filter(function (row) { return row.name || row.role; }).map(function (row) {
@@ -1655,19 +1738,36 @@ if (window.StructureCompany) {
       return people.concat(seats);
     },
     onUse: function (company, personId) {
+      if (roleTouched && !window.confirm('Replace what you typed with the work from the company file?')) {
+        var sel = document.querySelector('.sc-pick select');
+        if (sel) sel.value = lastChoice;
+        return;
+      }
+      roleFilling = true;
       if (String(personId).indexOf('seat:') === 0) {
         var seatId = String(personId).slice(5);
         var seat = null;
         (company.seats || []).forEach(function (row) { if (row.id === seatId) seat = row; });
         if (seat) fillRoleSeat(company, seat);
-        return;
-      }
-      if (reviewMode) openReviewPerson(company, personId);
+      } else if (reviewMode) openReviewPerson(company, personId);
       else fillRolePerson(company, personId);
+      lastChoice = personId;
+      roleTouched = false;
+      roleFilling = false;
+      rememberRole(personId);
     },
     onFile: function (company) {
+      clearRoleForm();
       var saved = company.tools && company.tools.roleClarity;
-      if (saved && (saved.personName || (saved.tasks && saved.tasks.length)) && !S.tasks.length) restoreRole(saved);
+      if (saved && (saved.personName || (saved.tasks && saved.tasks.length) || (saved.intended && saved.intended.length))) {
+        roleFilling = true;
+        restoreRole(saved);
+        lastChoice = saved.choiceId || '';
+        roleTouched = false;
+        roleFilling = false;
+        var sel = document.querySelector('.sc-pick select');
+        if (sel && lastChoice) sel.value = lastChoice;
+      }
       var book = company.tools && company.tools.roleReview && company.tools.roleReview.people;
       savedReviews = book ? JSON.parse(JSON.stringify(book)) : {};
       fillReviewPeople();
@@ -1693,6 +1793,7 @@ if (window.StructureCompany) {
         manager: (document.getElementById('reportsTo') || {}).value || '',
         tenure: (document.getElementById('tenure') || {}).value || '',
         purpose: (document.getElementById('rolePurpose') || {}).value || '',
+        choiceId: lastChoice,
         intended: getSimpleRows('intendedList'),
         members: S.members,
         tasks: S.tasks,
@@ -1708,8 +1809,162 @@ if (window.StructureCompany) {
     var opened = companyApi.get();
     var chosenSeat = null;
     (opened.seats || []).forEach(function (row) { if (row.id === seatQuery) chosenSeat = row; });
-    if (chosenSeat) fillRoleSeat(opened, chosenSeat);
+    if (chosenSeat) {
+      roleFilling = true;
+      fillRoleSeat(opened, chosenSeat);
+      lastChoice = 'seat:' + chosenSeat.id;
+      roleTouched = false;
+      roleFilling = false;
+      var seatPick = document.querySelector('.sc-pick select');
+      if (seatPick) seatPick.value = lastChoice;
+    }
+  } else {
+    var boot = companyApi && companyApi.get ? companyApi.get() : null;
+    var savedBoot = boot && boot.tools && boot.tools.roleClarity;
+    if (savedBoot && (savedBoot.personName || (savedBoot.tasks && savedBoot.tasks.length))) {
+      roleFilling = true;
+      restoreRole(savedBoot);
+      lastChoice = savedBoot.choiceId || '';
+      roleTouched = false;
+      roleFilling = false;
+      var bootPick = document.querySelector('.sc-pick select');
+      if (bootPick && lastChoice) bootPick.value = lastChoice;
+    }
   }
+}
+
+function roleDateLine() {
+  try {
+    return new Date().toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' });
+  } catch (e) {
+    return '';
+  }
+}
+function roleGroups(lines) {
+  var groups = [];
+  var index = {};
+  lines.forEach(function (line) {
+    var dept = line.department || 'Responsibilities';
+    if (!index[dept]) {
+      index[dept] = { name: dept, items: [] };
+      groups.push(index[dept]);
+    }
+    index[dept].items.push(line);
+  });
+  return groups;
+}
+function sheetForPerson(company, person) {
+  var live = roleFields();
+  var useLive = live.choiceId && person && live.choiceId === person.id;
+  var name = useLive && live.personName ? live.personName : (person.name || '');
+  var title = useLive && live.role ? live.role : (person.role || '');
+  var dept = useLive && live.department ? live.department : (person.department || '');
+  var manager = useLive ? live.manager : (person.manager || '');
+  var purpose = useLive ? live.purpose : (person.purpose || '');
+  var lines = [];
+  if (useLive && (live.intended.length || live.tasks.length)) {
+    var byName = {};
+    (company.activities || []).forEach(function (act) {
+      if (act && act.name) byName[act.name] = act.department || '';
+    });
+    var source = live.intended.length ? live.intended : live.tasks.map(function (task) { return task.desc; });
+    source.forEach(function (desc) {
+      var freq = '';
+      live.tasks.forEach(function (task) { if (task.desc === desc && task.freqKnown && task.freq) freq = task.freq; });
+      lines.push({ name: desc, department: byName[desc] || dept || 'Responsibilities', freq: freq });
+    });
+  } else {
+    lines = (window.StructureCompany ? StructureCompany.activitiesForPerson(company, person.id) : []).map(function (act) {
+      return { name: act.name, department: act.department || 'Responsibilities', freq: act.freq || '' };
+    });
+  }
+  return { kind: 'person', name: name, title: title, department: dept, manager: manager, purpose: purpose, lines: lines };
+}
+function sheetForSeat(seat) {
+  return {
+    kind: 'seat',
+    name: seat.title || 'Open seat',
+    title: 'Open seat',
+    department: '',
+    manager: '',
+    purpose: '',
+    lines: (seat.activities || []).filter(function (act) { return act && act.name; }).map(function (act) {
+      return { name: act.name, department: 'Responsibilities', freq: act.freq || '' };
+    })
+  };
+}
+function pagesForPrint(allPeople) {
+  var company = companyApi && companyApi.get ? companyApi.get() : { roster: [], seats: [], activities: [] };
+  var pages = [];
+  if (!allPeople) {
+    if (String(lastChoice).indexOf('seat:') === 0) {
+      var seatId = String(lastChoice).slice(5);
+      (company.seats || []).forEach(function (seat) { if (seat.id === seatId) pages.push(sheetForSeat(seat)); });
+    } else {
+      var who = null;
+      (company.roster || []).forEach(function (person) { if (person.id === lastChoice) who = person; });
+      if (!who && roleFields().personName) who = { id: lastChoice || 'screen', name: roleFields().personName, role: roleFields().role, department: roleFields().department };
+      if (who) pages.push(sheetForPerson(company, who));
+    }
+    return { company: company, pages: pages };
+  }
+  (company.roster || []).forEach(function (person) {
+    if (person && (person.name || person.role)) pages.push(sheetForPerson(company, person));
+  });
+  if (document.getElementById('includeOpenSeats') && document.getElementById('includeOpenSeats').checked) {
+    (company.seats || []).forEach(function (seat) {
+      if (seat && (seat.open || !seat.personId)) pages.push(sheetForSeat(seat));
+    });
+  }
+  return { company: company, pages: pages };
+}
+function renderRoleSheets(allPeople) {
+  var pack = pagesForPrint(allPeople);
+  var mount = document.getElementById('rolesPrintMount');
+  if (!mount) return pack;
+  if (!pack.pages.length) {
+    mount.innerHTML = '<p class="role-empty" style="padding:12px 0">Choose a person first. Open a company file, then bring in their work.</p>';
+    return pack;
+  }
+  var head = window.StructureCompany && StructureCompany.letterheadHtml ? StructureCompany.letterheadHtml(pack.company) : '';
+  var date = roleDateLine();
+  mount.innerHTML = pack.pages.map(function (page) {
+    var meta = [page.title, page.department, page.manager ? 'Reports to ' + page.manager : ''].filter(Boolean).map(esc).join(' · ');
+    var body = '';
+    if (!page.lines.length) body = '<p class="role-empty">Responsibilities to be confirmed</p>';
+    else {
+      body = roleGroups(page.lines).map(function (group) {
+        return '<h2>' + esc(group.name) + '</h2><ul>' + group.items.map(function (item) {
+          var freq = item.freq ? item.freq.charAt(0).toUpperCase() + item.freq.slice(1) : '';
+          return '<li>' + esc(item.name) + (freq ? ' <span class="role-freq">(' + esc(freq) + ')</span>' : '') + '</li>';
+        }).join('') + '</ul>';
+      }).join('');
+    }
+    return '<article class="role-sheet">' + head
+      + '<h1>' + esc(page.name || 'Employee') + '</h1>'
+      + (meta ? '<p class="role-meta">' + meta + '</p>' : '')
+      + (page.purpose ? '<p class="role-purpose">' + esc(page.purpose) + '</p>' : '')
+      + body
+      + '<p class="role-date">' + esc(date) + '</p></article>';
+  }).join('');
+  return pack;
+}
+function previewRoles(allPeople) {
+  rolesPrintAll = !!allPeople;
+  renderRoleSheets(rolesPrintAll);
+  document.body.classList.add('roles-preview');
+  var mount = document.getElementById('rolesPrintMount');
+  if (mount) mount.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+function printRoles(allPeople) {
+  if (typeof allPeople === 'boolean') rolesPrintAll = allPeople;
+  renderRoleSheets(rolesPrintAll);
+  document.body.classList.add('roles-preview');
+  document.body.classList.add('printing-roles');
+  setTimeout(function () {
+    window.print();
+    document.body.classList.remove('printing-roles');
+  }, 40);
 }
 </script>
 </body>
