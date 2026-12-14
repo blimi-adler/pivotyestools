@@ -165,6 +165,41 @@ assert.strictEqual(reopened.company.logo, 'data:image/png;base64,aaaa');
 assert.strictEqual(reopened.tools.roleClarity.purpose, 'Own the schedule.');
 assert.strictEqual(reopened.tools.roleReview.people.p_casey.name, 'Casey Nguyen');
 assert.ok(reopened.activities.some(function (row) { return row.name === 'Scheduling'; }));
+var newer = sc.parse({
+  app: 'structure-company',
+  company: { id: keptBase.company.id, name: 'Harbor & Pine Remodeling', legalName: 'Harbor Filed LLC', address: '9 New Dock' },
+  roster: [{ id: 'p_casey', name: 'Casey Nguyen', role: 'Scheduler' }],
+  activities: [{ id: 'act_sched', name: 'Scheduling', assignments: [{ personId: 'p_casey', role: 'owner', pct: 40 }] }],
+  seats: [],
+  tools: {
+    roleClarity: { personName: 'Casey Nguyen', purpose: 'From the file.', choiceId: 'p_casey' },
+    roleReview: { people: { p_casey: { name: 'Casey from file' }, p_ivy: { name: 'Ivy from file' } } }
+  }
+});
+keptBase.tools.roleReview.people.p_riley = { name: 'Riley only in browser' };
+var filed = sc.applyIncoming(keptBase, newer);
+assert.strictEqual(filed.company.legalName, 'Harbor Filed LLC');
+assert.strictEqual(filed.company.address, '9 New Dock');
+assert.strictEqual(filed.tools.roleClarity.purpose, 'From the file.');
+assert.strictEqual(filed.tools.roleReview.people.p_casey.name, 'Casey from file');
+assert.strictEqual(filed.tools.roleReview.people.p_ivy.name, 'Ivy from file');
+assert.strictEqual(filed.tools.roleReview.people.p_riley.name, 'Riley only in browser');
+var renamed = sc.parse({
+  app: 'structure-company',
+  company: { id: keptBase.company.id, name: 'Copied Template Co', legalName: 'Template Legal' },
+  roster: [{ id: 'p_new', name: 'Pat Lee', role: 'Owner' }],
+  activities: [],
+  seats: []
+});
+var asNew = sc.applyIncoming(keptBase, renamed);
+assert.strictEqual(asNew.company.name, 'Copied Template Co');
+assert.strictEqual(asNew.company.legalName, 'Template Legal');
+assert.ok(!asNew.roster.some(function (row) { return row.name === 'Casey Nguyen'; }));
+assert.ok(!asNew.tools.roleReview);
+assert.strictEqual(sc.canonicalFunction('IT'), 'IT');
+assert.strictEqual(sc.canonicalFunction('Operations/Field'), 'Operations');
+assert.strictEqual(sc.canonicalFunction('PM'), 'Operations');
+assert.strictEqual(sc.canonicalFunction('Admin'), 'HR');
 var sameName = sc.parse({
   app: 'structure-team-assessment',
   assessment: {
@@ -174,8 +209,8 @@ var sameName = sc.parse({
   }
 });
 var byName = sc.applyIncoming(keptBase, sameName);
-assert.strictEqual(byName.company.legalName, 'Harbor Legal LLC');
-assert.strictEqual(byName.tools.roleReview.people.p_casey.name, 'Casey Nguyen');
+assert.strictEqual(byName.company.legalName, '');
+assert.ok(!byName.tools.roleReview);
 assert.strictEqual(byName.roster[0].purpose, 'Run the week.');
 assert.ok(byName.activities.some(function (row) { return row.name === 'Dispatch'; }));
 assert.ok(!byName.activities.some(function (row) { return row.name === 'Scheduling'; }));
@@ -194,8 +229,10 @@ var otherCo = sc.parse({
     department: 'Operations',
     purpose: 'Price the work.',
     activities: [
-      { name: 'Site visits', department: 'Operations', pct: 40 },
-      { name: 'Vendor calls', department: 'Sales', pct: 20 }
+      { name: 'Site visits', department: 'Operations/Field', pct: 40 },
+      { name: 'Vendor calls', department: 'Sales', pct: 20 },
+      { name: 'Benefits', department: 'Admin', pct: 10 },
+      { name: 'Passwords', department: 'IT', pct: 10 }
     ]
   }]
 });
@@ -215,6 +252,8 @@ var est = swapped.seats.filter(function (seat) { return seat.title === 'Estimato
 assert.strictEqual(est.purpose, 'Price the work.');
 assert.ok(est.activities.some(function (row) { return row.name === 'Site visits' && row.department === 'Operations'; }));
 assert.ok(est.activities.some(function (row) { return row.name === 'Vendor calls' && row.department === 'Sales'; }));
+assert.ok(est.activities.some(function (row) { return row.name === 'Benefits' && row.department === 'HR'; }));
+assert.ok(est.activities.some(function (row) { return row.name === 'Passwords' && row.department === 'IT'; }));
 
 var withSystems = sc.parse({
   app: 'structure-company',
