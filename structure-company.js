@@ -1,6 +1,6 @@
 /* Shared company file for the structure tools.
    Twin file: this copy must stay identical in structure-internal-tools and pivotyestools.
-   Library version: 2026-12-14.1
+   Library version: 2026-12-14.2
    A browser opens and saves a JSON file. Nothing is uploaded.
    The owner pack and the team assessment are read here.
    Pay, private notes, and keep/coach/reassign/replace never enter the roster. */
@@ -11,7 +11,7 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   var APP = 'structure-company';
   var VERSION = 1;
-  var LIB = '2026-12-14.1';
+  var LIB = '2026-12-14.2';
   var COMPANY_KEY = 'structure.company.v1';
   var ROSTER_KEYS = ['id', 'name', 'role', 'department', 'place', 'manager', 'startDate'];
 
@@ -24,11 +24,11 @@
   }
 
   function norm(value) {
-    return text(value).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+    return text(value).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
   }
 
   function slug(value) {
-    return text(value).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'company';
+    return text(value).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'company';
   }
 
   function num(value) {
@@ -54,8 +54,9 @@
     raw = raw || {};
     var level = Number(raw.level);
     if (level !== 1 && level !== 2 && level !== 3) level = 2;
-    var frequency = text(raw.frequency);
-    if (FREQUENCIES.indexOf(frequency) < 0) frequency = '';
+    var frequency = text(raw.frequency || raw.freq);
+    var frequencyLower = frequency.toLowerCase();
+    if (FREQUENCIES.indexOf(frequencyLower) >= 0) frequency = frequencyLower;
     var type = '';
     if (level === 2) type = text(raw.type) === 'process' ? 'process' : 'standalone';
     var order = Number(raw.order);
@@ -158,6 +159,7 @@
           type: 'standalone',
           order: ai,
           status: 'active',
+          frequency: act.frequency || act.freq || '',
           assignments: act.assignments
         }));
       });
@@ -180,6 +182,7 @@
         id: item.id,
         name: item.name,
         department: parent ? canonicalFunction(parent.name) : (old && old.department) || '',
+        frequency: item.frequency || (old && old.frequency) || '',
         assignments: assigns
       }));
     });
@@ -205,7 +208,11 @@
         if (!act || !act.id || !text(act.name)) return;
         var nameHit = null;
         items.forEach(function (item) {
-          if (item.level === 2 && activityNameKey(item.name) === activityNameKey(act.name)) nameHit = item;
+          if (item.level !== 2 || activityNameKey(item.name) !== activityNameKey(act.name)) return;
+          var parent = null;
+          items.forEach(function (node) { if (node.id === item.parentId) parent = node; });
+          var dept = parent ? canonicalFunction(parent.name) : '';
+          if (dept === canonicalFunction(text(act.department) || '')) nameHit = item;
         });
         if (have[act.id] || nameHit) {
           var target = have[act.id] ? null : nameHit;
@@ -225,7 +232,7 @@
           items.push(parent);
           have[parent.id] = true;
         }
-        items.push(mapItem({ id: act.id, name: act.name, level: 2, parentId: parent.id, type: 'standalone', order: 0, status: 'active', assignments: act.assignments }));
+        items.push(mapItem({ id: act.id, name: act.name, level: 2, parentId: parent.id, type: 'standalone', order: 0, status: 'active', frequency: act.frequency || act.freq || '', assignments: act.assignments }));
         have[act.id] = true;
       });
     }
@@ -514,6 +521,7 @@
       id: text(raw.id) || uid('act'),
       name: text(raw.name || raw.title),
       department: text(raw.department),
+      frequency: text(raw.frequency || raw.freq),
       assignments: rows
     };
   }
@@ -725,30 +733,20 @@
   }
 
   function applyIncoming(current, parsed) {
-    var next = current ? clone(current) : blank();
     var incoming = parsed.company;
+    var replace = parsed.source === 'company' || parsed.source === 'owner-pack' || parsed.source === 'assessment';
+    if (replace) {
+      var fresh = clone(incoming);
+      fresh.app = APP;
+      fresh.version = VERSION;
+      return normalizeMap(fresh, { importActivities: true });
+    }
+    var next = current ? clone(current) : blank();
     if (!next.company) next.company = { id: uid('c'), name: '' };
     if (incoming.company.name) next.company.name = incoming.company.name;
     if (incoming.company.id && parsed.source !== 'roles' && parsed.source !== 'performance') next.company.id = incoming.company.id;
-    if (incoming.roster.length) next.roster = mergeRoster(parsed.source === 'company' ? [] : next.roster, incoming.roster);
-    if (parsed.source === 'company') {
-      next.roster = incoming.roster.map(person);
-      next.activities = incoming.activities;
-      next.seats = incoming.seats;
-      next.map = incoming.map || next.map;
-      next.tools = incoming.tools || {};
-      applyBrand(next.company, readBrand(incoming.company));
-      keepExtra(next, incoming);
-    } else if (parsed.source === 'owner-pack' || parsed.source === 'assessment') {
-      next.activities = incoming.activities;
-      next.seats = incoming.seats;
-      if (current && current.company && current.company.id && incoming.company.id && current.company.id !== incoming.company.id) {
-        next.tools = {};
-        applyBrand(next.company, readBrand({}));
-      }
-    } else if (parsed.source === 'roles') {
-      next.seats = incoming.seats;
-    }
+    if (incoming.roster.length) next.roster = mergeRoster(next.roster, incoming.roster);
+    if (parsed.source === 'roles') next.seats = incoming.seats;
     next.app = APP;
     next.version = VERSION;
     return normalizeMap(next, { importActivities: true });
@@ -769,52 +767,28 @@
     if (who && who.name && (sameLabel(row.personId, who.name))) return true;
     return false;
   }
-  function seatForPerson(company, personId, who) {
-    var seats = company.seats || [];
-    var matched = null;
-    seats.forEach(function (seat) {
-      if (!seat) return;
-      if (seat.personId && (seat.personId === personId || (who && seat.personId === who.id) || (who && sameLabel(seat.personId, who.name)))) matched = seat;
-    });
-    if (matched) return matched;
-    if (!who || !who.role) return null;
-    var byRole = [];
-    seats.forEach(function (seat) {
-      if (!seat || seat.personId) return;
-      if (sameLabel(seat.title, who.role)) byRole.push(seat);
-    });
-    return byRole.length === 1 ? byRole[0] : null;
-  }
   function activitiesForPerson(company, personId) {
     company = company || {};
     var who = personById(company, personId);
     var rows = [];
     var seen = {};
-    function add(name, department, role, pct) {
-      var key = norm(name);
-      if (!key || seen[key]) return;
+    function add(name, department, role, pct, freq) {
+      var key = norm(name) + '\n' + norm(department);
+      if (!norm(name) || seen[key]) return;
       seen[key] = true;
-      rows.push({ name: text(name), department: text(department), role: role === 'helper' ? 'helper' : 'owner', pct: pct || 0 });
+      rows.push({
+        name: text(name),
+        department: text(department),
+        role: role === 'helper' ? 'helper' : 'owner',
+        pct: pct || 0,
+        freq: text(freq)
+      });
     }
     (company.activities || []).forEach(function (act) {
       if (!act || !act.name) return;
       var hit = null;
       (act.assignments || []).forEach(function (row) { if (assignmentHits(row, personId, who)) hit = row; });
-      if (hit) add(act.name, act.department, hit.role, hit.pct);
-    });
-    var seat = seatForPerson(company, personId, who);
-    if (seat) {
-      (seat.activities || []).forEach(function (row) {
-        if (row && row.name) add(row.name, '', 'owner', row.pct);
-      });
-    }
-    (company.seats || []).forEach(function (seatRow) {
-      if (!seatRow || seatRow === seat) return;
-      var owns = seatRow.personId && (seatRow.personId === personId || (who && (seatRow.personId === who.id || sameLabel(seatRow.personId, who.name))));
-      if (!owns) return;
-      (seatRow.activities || []).forEach(function (row) {
-        if (row && row.name) add(row.name, '', 'owner', row.pct);
-      });
+      if (hit) add(act.name, act.department, hit.role, hit.pct, act.frequency || act.freq);
     });
     return rows;
   }
@@ -1072,10 +1046,10 @@
     emptyBanner.className = 'sc-empty';
     document.body.insertBefore(emptyBanner, sticky.nextSibling);
     function emptyCopy() {
-      var label = options.useLabel || '';
       var line = 'No company file yet. Click Open and choose the company file or team assessment.';
-      if (label) line += ' Then choose a person or open seat and click ' + label + '.';
-      return line;
+      if (options.hideUse || !options.useLabel) return line;
+      var who = options.pickKind === 'seat' ? 'an open seat' : options.pickKind === 'both' ? 'a person or open seat' : 'a person';
+      return line + ' Then choose ' + who + ' and click ' + options.useLabel + '.';
     }
     function hasCompany() { return !!(state.company && text(state.company.name)); }
     function paintEmpty() {
@@ -1167,6 +1141,7 @@
     }
 
     function renderPick() {
+      var kept = pick.value;
       pick.innerHTML = '';
       var optionsList = [];
       if (typeof options.choices === 'function') optionsList = options.choices(state) || [];
@@ -1176,7 +1151,7 @@
         opt.textContent = row.label;
         pick.appendChild(opt);
       });
-      sub.querySelector('.sc-pick').style.display = 'flex';
+      sub.querySelector('.sc-pick').style.display = options.hideUse ? 'none' : 'flex';
       if (!optionsList.length) {
         var emptyOpt = document.createElement('option');
         emptyOpt.value = '';
@@ -1184,8 +1159,10 @@
         pick.appendChild(emptyOpt);
       }
       if (!hasCompany()) setMessage(emptyCopy());
+      else if (msg.textContent === emptyCopy()) setMessage(optionsList.length ? 'Choose what to bring into this tool.' : '');
       else if (optionsList.length && !msg.textContent) setMessage('Choose what to bring into this tool.');
       else sub.classList.toggle('on', !!msg.textContent || optionsList.length > 0);
+      if (kept && Array.prototype.some.call(pick.options, function (opt) { return opt.value === kept; })) pick.value = kept;
       paintEmpty();
     }
     pick.addEventListener('change', function () {
@@ -1234,6 +1211,18 @@
       var reader = new FileReader();
       reader.onload = function () {
         try {
+          if (typeof options.onRawFile === 'function') {
+            options.onRawFile(String(reader.result || ''));
+            var recalled = recallCompany();
+            if (recalled) {
+              state = recalled;
+              nameInput.value = state.company.name || '';
+              paintBrand();
+              renderPick();
+              paintLoaded();
+            }
+            return;
+          }
           var parsed = parse(String(reader.result || ''));
           state = applyIncoming(state, parsed);
           rememberCompany(state);

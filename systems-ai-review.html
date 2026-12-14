@@ -297,10 +297,10 @@
 <div id="printMount"></div>
 <input class="file-input" type="file" id="openFile" accept="application/json,.json" aria-label="Open a saved review file">
 <script src="systems-ai-review-logic.js?v=2026-12-14.1"></script>
-<script src="structure-company.js?v=2026-12-14.1"></script>
+<script src="structure-company.js?v=2026-12-14.2"></script>
 <script>
 (function () {
-  var need = "2026-12-14.1";
+  var need = "2026-12-14.2";
   var lib = window.StructureCompany;
   function older(have, want) {
     var a = String(have || "").split(/[.-]/).map(function (n) { return parseInt(n, 10) || 0; });
@@ -1924,6 +1924,7 @@ companyApi = StructureCompany.mount({
   title: "Systems & AI Review",
   brandNote: "This letterhead is printed on the review for this client. The structure mark stays on this working screen.",
   saveNote: " The systems summary is in this file. Download the full review from Outputs when you need every step.",
+  hideUse: true,
   choices: function(){ return []; },
   onBrand: function(company){ rememberBrand(company); },
   onFile: function(company, source){ adoptCompany(company, source); },

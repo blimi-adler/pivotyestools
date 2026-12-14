@@ -1793,10 +1793,10 @@
 </div><!-- /main -->
 <div id="evalPrint"></div>
 
-<script src="structure-company.js?v=2026-12-14.1"></script>
+<script src="structure-company.js?v=2026-12-14.2"></script>
 <script>
 (function () {
-  var need = "2026-12-14.1";
+  var need = "2026-12-14.2";
   var lib = window.StructureCompany;
   function older(have, want) {
     var a = String(have || "").split(/[.-]/).map(function (n) { return parseInt(n, 10) || 0; });
@@ -3649,6 +3649,7 @@ if (window.StructureCompany) {
     title: 'Performance Evaluation',
     onBrand: rememberCompany,
     useLabel: 'Add to this review',
+    pickKind: 'person',
     choices: function (company) {
       var count = (company.roster || []).filter(function (row) { return row.name; }).length;
       if (!count) return [];
