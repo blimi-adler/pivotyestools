@@ -695,10 +695,10 @@
 <div id="reviewPrint"></div>
 <div id="rolePrint"></div>
 
-<script src="structure-company.js?v=2026-12-14.8"></script>
+<script src="structure-company.js?v=2026-12-14.9"></script>
 <script>
 (function () {
-  var need = "2026-12-14.8";
+  var need = "2026-12-14.9";
   var lib = window.StructureCompany;
   function older(have, want) {
     var a = String(have || "").split(/[.-]/).map(function (n) { return parseInt(n, 10) || 0; });
@@ -1308,7 +1308,11 @@ function roleFields() {
     screen: reviewMode ? 'review' : (S.current > 0 ? S.current : 0),
     intended: getSimpleRows('intendedList'),
     members: S.members || [],
-    tasks: JSON.parse(JSON.stringify(S.tasks || []))
+    tasks: JSON.parse(JSON.stringify(S.tasks || [])),
+    diagnosis: S.diagnosis || null,
+    redistDecisions: JSON.parse(JSON.stringify(S.redistDecisions || {})),
+    redistAssign: JSON.parse(JSON.stringify(S.redistAssign || {})),
+    redistByPerson: (function () { stashRedist(); return JSON.parse(JSON.stringify(redistByPerson || {})); })()
   };
 }
 function choiceMatchingForm(company, preferred) {
@@ -1426,6 +1430,9 @@ function clearRoleForm() {
   bringNote('', 0);
   roleTouched = false;
   lastChoice = '';
+  renderTasks();
+  renderMembers();
+  if (document.getElementById('redistList')) buildRedistList();
   roleFilling = false;
 }
 function tasksFromActs(acts) {
@@ -1598,8 +1605,13 @@ function loadRedist(key) {
 function syncPickers(choice) {
   var top = document.querySelector('.sc-pick select');
   if (top) {
-    if (choice && Array.prototype.some.call(top.options, function (opt) { return opt.value === choice; })) top.value = choice;
-    else top.value = '';
+    if (choice && Array.prototype.some.call(top.options, function (opt) { return opt.value === choice; })) {
+      top.value = choice;
+      delete top.dataset.scCleared;
+    } else {
+      top.selectedIndex = -1;
+      top.dataset.scCleared = '1';
+    }
   }
   var reviewSelect = document.getElementById('reviewPerson');
   if (!reviewSelect) return;
@@ -1619,13 +1631,14 @@ function startReview() {
   document.getElementById('s-review').classList.add('active');
   var company = activeCompany();
   var personId = lastChoice && String(lastChoice).indexOf('seat:') !== 0 ? lastChoice : '';
+  var keptSeat = lastChoice && String(lastChoice).indexOf('seat:') === 0 ? lastChoice : '';
   if (personId && company) openReviewPerson(company, personId);
   else {
-    lastChoice = '';
+    if (!keptSeat) lastChoice = '';
     review = blankReview();
     fillReviewPeople();
     renderReview();
-    syncPickers('');
+    syncPickers(keptSeat);
   }
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
@@ -1633,14 +1646,22 @@ function backToIntro() {
   flushReview();
   reviewMode = false;
   var step = reviewReturnScreen;
-  rememberRole(lastChoice);
   var reviewSelect = document.getElementById('reviewPerson');
   if (reviewSelect) reviewSelect.value = '';
   if (review) review.personId = '';
   var topAfter = document.querySelector('.sc-pick select');
   var topKnown = topAfter && lastChoice && Array.prototype.some.call(topAfter.options, function (opt) { return opt.value === lastChoice; });
-  if (topAfter) topAfter.value = topKnown ? lastChoice : '';
+  if (topAfter) {
+    if (topKnown) {
+      topAfter.value = lastChoice;
+      delete topAfter.dataset.scCleared;
+    } else {
+      topAfter.selectedIndex = -1;
+      topAfter.dataset.scCleared = '1';
+    }
+  }
   if (!topKnown) lastChoice = '';
+  rememberRole(lastChoice);
   if (step === 'intro') {
     document.getElementById('progressWrap').style.display = 'none';
     document.querySelectorAll('.screen').forEach(function (screen) { screen.classList.remove('active'); });
@@ -1706,6 +1727,7 @@ function fillReviewPeople() {
   select.onchange = function () {
     stashReview();
     if (!select.value || !company) {
+      flushReview();
       review = blankReview();
       lastChoice = '';
       renderReview();
@@ -2018,6 +2040,7 @@ if (window.StructureCompany) {
       roleFilling = true;
       if (String(personId).indexOf('seat:') === 0) {
         if (reviewMode) {
+          flushReview();
           reviewMode = false;
           review = blankReview();
           var seatNote = document.getElementById('reviewSeatNote');
