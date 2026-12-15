@@ -601,6 +601,7 @@ function lineDefaults(type, cust){
     else if(r.method==="addHr" && (type==="pw"||type==="pwm")){ d.method="markup"; d.markup=v; }
     if(r.minMargin!==""&&r.minMargin!=null) d.minMargin=n(r.minMargin);
   }
+  const R0=rules[type]; d.overheadBy=R0?n(R0.overheadBy):0; d.overheadAmt=R0?n(R0.overheadAmt):0;
   return normalizePricing(type,d);
 }
 function quoteCust(){ return customerById(quote.customerId); }
@@ -685,9 +686,9 @@ function calc(line){
   }
   out.gp=out.sales-out.cost; out.gpPct=marginOf(out.sales,out.cost);
   out.markupPct = out.cost>0 ? (out.sales-out.cost)/out.cost*100 : 0;
-  out.overhead=out.sales*n(v.overheadPct)/100; out.net=out.gp-out.overhead;
+  out.overhead=n(v.overheadBy)===1 ? n(v.overheadAmt) : out.sales*n(v.overheadPct)/100; out.net=out.gp-out.overhead;
   out.netPct=out.sales>0?out.net/out.sales*100:0;
-  if(t!=="custom" && t!=="rm" && out.hours>0){ out.breakEven=out.costHr; out.minRate=priceForMinAfterOverhead(out.costHr,minM,n(v.overheadPct)); }
+  if(t!=="custom" && t!=="rm" && out.hours>0){ out.breakEven=out.costHr; out.minRate= n(v.overheadBy)===1 ? priceForMinAfterOverhead(out.costHr+n(v.overheadAmt)/out.hours,minM,0) : priceForMinAfterOverhead(out.costHr,minM,n(v.overheadPct)); }
   out.belowMin=false;
   if(t!=="custom"){
     if(out.sales<=0) out.flags.unshift(["bad","No sales amount yet. Enter hours and a rate."]);
@@ -703,9 +704,13 @@ function num(key,label,unit){return {k:"num",key,label,unit};}
 function sel(key,label,opts){return {k:"sel",key,label,opts};}
 function seg(key,label,opts,wide){return {k:"seg",key,label,opts,wide};}
 function head(label){return {k:"head",label};}
+function ohFields(v){
+  return [sel("overheadBy","Overhead as",[[0,"% of price"],[1,"$ amount"]]),
+    n(v.overheadBy)===1 ? num("overheadAmt","Overhead amount","$") : num("overheadPct","Overhead share","%")];
+}
 function priceFields(v,opts){
   const f=[ opts[0]==="rate" ? num("rate","Charge / hr","$") : num("targetMargin","Margin before overhead","%") ];
-  f.push(num("minMargin","Minimum margin","%"),num("overheadPct","Overhead share","%"));
+  f.push(num("minMargin","Minimum margin","%"),...ohFields(v));
   return f;
 }
 /* one way to price: margin (repairs: charge per hour). Older methods convert here. */
@@ -766,7 +771,7 @@ const FIELDS = {
   custom: v => [
     seg("recurring","Charged",[["month","Monthly"],["job","One time"]],true),
     num("qty","Quantity"), num("unitCost","Our cost each","$"), num("unitPrice","Charge each","$"),
-    num("overheadPct","Overhead share","%")
+    ...ohFields(v)
   ]
 };
 function fmtVal(f,x){ return f.unit==="$"?rate$(n(x)):f.unit==="%"?pct(n(x)):String(n(x)); }
@@ -841,7 +846,7 @@ function resBody(line,r){
   r.rows.forEach(x=>{h+=`<tr><td>${x[0]}</td><td>${x[1]}</td></tr>`;});
   h+=`<tr><td>Sales amount ${per}</td><td><b>${money(r.sales)}</b></td></tr><tr><td>Job costs</td><td>${money(r.cost)}</td></tr>`;
   h+=`<tr><td>Gross profit</td><td>${money(r.gp)}</td></tr><tr><td>Margin</td><td>${pct(r.gpPct)}</td></tr>`;
-  h+=`<tr><td>Overhead share (${pct(n(line.v.overheadPct))})</td><td>${money(-r.overhead)}</td></tr>`;
+  h+=`<tr><td>${n(line.v.overheadBy)===1?"Overhead (set amount "+(r.period==="month"?"a month":"for the job")+")":"Overhead share ("+pct(n(line.v.overheadPct))+")"}</td><td>${money(-r.overhead)}</td></tr>`;
   h+=`<tr class="tot"><td>Profit after overhead</td><td>${money(r.net)} (${pct(r.netPct)})</td></tr></table>`;
   if(r.byTier){
     h+=futureTable(r.byTier);
@@ -1238,9 +1243,9 @@ document.addEventListener("input",e=>{
 document.addEventListener("change",e=>{
   const t=e.target;
   if(t.dataset.cr!==undefined && t.tagName==="SELECT" && custDraft){ custDraft.rules[+t.dataset.cr][t.dataset.f]=t.value; renderCustRules(); return; }
-  if(t.tagName==="SELECT" && t.dataset.line && t.dataset.key){ const l=quote.lines.find(x=>x.id===t.dataset.line); l.v[t.dataset.key]=Number(t.value); refreshLine(l.id); }
+  if(t.tagName==="SELECT" && t.dataset.line && t.dataset.key){ const l=quote.lines.find(x=>x.id===t.dataset.line); l.v[t.dataset.key]=Number(t.value); if(t.dataset.key==="overheadBy") renderLines(); else refreshLine(l.id); }
   if(t.id==="qFilter") renderSaved();
-  if(t.tagName==="SELECT" && t.dataset.rpath!==undefined){ setPath(rulesDraft,t.dataset.rpath,t.value); rulesDirty(); }
+  if(t.tagName==="SELECT" && t.dataset.rpath!==undefined){ const ob=/\.overheadBy$/.test(t.dataset.rpath); setPath(rulesDraft,t.dataset.rpath,ob?n(t.value):t.value); rulesDirty(); if(ob) renderRules(); }
   if(t.dataset.role){ const m=clone(team.members); m[t.dataset.role]=Object.assign({},m[t.dataset.role],{role:t.value}); store.saveTeam(Object.assign({},team,{members:m})); }
   if(t.id==="apMode") store.saveTeam(Object.assign({},team,{approvalMode:t.value}));
   if(t.id==="apRev") store.saveTeam(Object.assign({},team,{defaultReviewer:t.value||null}));
@@ -1398,6 +1403,11 @@ function renderRateCard(key){
   box.innerHTML=sheetTable(head,rows)+`<p class="hint" style="margin:6px 0 0">Cost includes ${pct(n(R.empCostPct))} employee costs on the wage${sup?" and supplies":""}. Updates as you edit above.</p>`;
 }
 const RO = () => isAdmin()?"":"disabled";
+function rOh(key){
+  const by=n((rulesDraft[key]||{}).overheadBy);
+  return `<label class="f"><span>Overhead as</span><select data-rpath="${key}.overheadBy" ${RO()}><option value="0" ${by!==1?"selected":""}>% of price</option><option value="1" ${by===1?"selected":""}>$ amount</option></select></label>`+
+    (by===1 ? rNum(key+".overheadAmt","Overhead amount (a month, or per job)","$") : rNum(key+".overheadPct","Overhead share","%"));
+}
 function rNum(path,label,unit){ return `<label class="f"><span>${esc(label)}${unit?` <small>${unit}</small>`:""}</span><input type="number" step="any" data-rpath="${path}" value="${esc(getPath(rulesDraft,path))}" ${RO()}></label>`; }
 function rArea(path,label,rows){ return `<label class="f wide" style="grid-column:1/-1"><span>${esc(label)}</span><textarea rows="${rows||6}" data-rpath="${path}" ${RO()}>${esc(getPath(rulesDraft,path))}</textarea></label>`; }
 function rText(path,label){ return `<label class="f"><span>${esc(label)}</span><input type="text" data-rpath="${path}" value="${esc(getPath(rulesDraft,path))}" ${RO()}></label>`; }
@@ -1430,31 +1440,31 @@ function renderRules(){
   $("#rulesBar").hidden=!isAdmin();
   let h=`<div class="sec-all"><button class="btn small" data-secall="open">Expand all</button><button class="btn small" data-secall="close">Collapse all</button></div>`;
   h+=svcBox("steady",R.steady.name,"Regular buildings we clean every week.",
-    rNum("steady.payRate","Pay rate / hr","$")+rNum("steady.empCostPct","Employee costs","%")+rNum("steady.suppliesPerHour","Supplies / hr","$")+rNum("steady.targetMargin","Margin before overhead","%")+rNum("steady.minMargin","Minimum margin","%")+rNum("steady.overheadPct","Overhead share","%"),
+    rNum("steady.payRate","Pay rate / hr","$")+rNum("steady.empCostPct","Employee costs","%")+rNum("steady.suppliesPerHour","Supplies / hr","$")+rNum("steady.targetMargin","Margin before overhead","%")+rNum("steady.minMargin","Minimum margin","%")+rOh("steady"),
     `<div class="rsub">Market rates, we supply</div>${rTable("steady.tiersWithSupplies",[["label","Name","text"],["rate","Rate / hr $","num"]],{label:"",rate:0},"Add rate")}
      <div class="rsub">Market rates, customer supplies</div>${rTable("steady.tiersNoSupplies",[["label","Name","text"],["rate","Rate / hr $","num"]],{label:"",rate:0},"Add rate")}`);
   h+=svcBox("pw",R.pw.name,"Benefits are added on top of the wage. Employee costs apply to the wage only. Confirm with Ari: PW buildings carry lower overhead. Overhead for this line defaults to 10%.",
-    rNum("pw.empCostPct","Employee costs","%")+rNum("pw.suppliesPerHour","Supplies / hr","$")+rNum("pw.targetMargin","Margin before overhead","%")+rNum("pw.minMargin","Minimum margin","%")+rNum("pw.overheadPct","Overhead share","%"),
+    rNum("pw.empCostPct","Employee costs","%")+rNum("pw.suppliesPerHour","Supplies / hr","$")+rNum("pw.targetMargin","Margin before overhead","%")+rNum("pw.minMargin","Minimum margin","%")+rOh("pw"),
     `<div class="rsub">Wage schedule</div><div class="fields" style="margin-bottom:6px">${rText("pw.scheduleLabel","Dates this schedule covers")}</div>
      ${rTable("pw.schedule",[["label","Time worked","text"],["wage","Wage / hr $","num"],["benefits","Benefits / hr $","num"]],{label:"",wage:0,benefits:0},"Add tier")}
      ${(rulesDraft.pw.scheduleNote)?`<p class="flag warn">${esc(rulesDraft.pw.scheduleNote)}</p>`:""}
      <div class="rsub">Market add-on over cost</div>${rTable("pw.markupTiers",[["label","Name","text"],["add","Add / hr $","num"]],{label:"",add:0},"Add rate")}
      <div class="rsub">Rate card (rate / hr by time worked)</div><div id="pwCard"></div>`);
   h+=svcBox("pwm",R.pwm.name,"Maintenance workers on prevailing wage buildings. Benefits are added on top of the wage. Employee costs apply to the wage only.",
-    rNum("pwm.empCostPct","Employee costs","%")+rNum("pwm.suppliesPerHour","Supplies / materials / hr","$")+rNum("pwm.targetMargin","Margin before overhead","%")+rNum("pwm.minMargin","Minimum margin","%")+rNum("pwm.overheadPct","Overhead share","%"),
+    rNum("pwm.empCostPct","Employee costs","%")+rNum("pwm.suppliesPerHour","Supplies / materials / hr","$")+rNum("pwm.targetMargin","Margin before overhead","%")+rNum("pwm.minMargin","Minimum margin","%")+rOh("pwm"),
     `<div class="rsub">Maintenance wage schedule</div><div class="fields" style="margin-bottom:6px">${rText("pwm.scheduleLabel","Dates this schedule covers")}</div>
      ${rTable("pwm.schedule",[["label","Time worked","text"],["wage","Wage / hr $","num"],["benefits","Benefits / hr $","num"]],{label:"",wage:0,benefits:0},"Add tier")}
      ${(rulesDraft.pwm.scheduleNote)?`<p class="flag warn">${esc(rulesDraft.pwm.scheduleNote)}</p>`:""}
      <div class="rsub">Market add-on over cost</div>${rTable("pwm.markupTiers",[["label","Name","text"],["add","Add / hr $","num"]],{label:"",add:0},"Add rate")}
      <div class="rsub">Rate card (rate / hr by time worked)</div><div id="pwmCard"></div>`);
   h+=svcBox("post",R.post.name,"Priced per person per hour. Crew type sets the employee costs.",
-    rNum("post.payRate","Pay rate / hr","$")+rNum("post.suppliesPerHour","Supplies / hr","$")+rNum("post.targetMargin","Margin before overhead","%")+rNum("post.minMargin","Minimum margin","%")+rNum("post.overheadPct","Overhead share","%"),
+    rNum("post.payRate","Pay rate / hr","$")+rNum("post.suppliesPerHour","Supplies / hr","$")+rNum("post.targetMargin","Margin before overhead","%")+rNum("post.minMargin","Minimum margin","%")+rOh("post"),
     `<div class="rsub">Crew types</div>${rTable("post.laborTypes",[["label","Crew type","text"],["empCostPct","Employee costs %","num"]],{label:"",empCostPct:0},"Add crew type")}
      <div class="rsub">Market rates</div>${rTable("post.tiers",[["label","Name","text"],["rate","Rate / hr $","num"]],{label:"",rate:0},"Add rate")}`);
   h+=svcBox("rm",R.rm.name,"Techs are salaried. Use their cost per hour so the profit is real.",
-    rNum("rm.billRate","Charge / hr","$")+rNum("rm.techCostPerHour","Tech cost / hr","$")+rNum("rm.materialsMarkupPct","Materials markup","%")+rNum("rm.targetMargin","Margin before overhead","%")+rNum("rm.minMargin","Minimum margin","%")+rNum("rm.overheadPct","Overhead share","%"));
+    rNum("rm.billRate","Charge / hr","$")+rNum("rm.techCostPerHour","Tech cost / hr","$")+rNum("rm.materialsMarkupPct","Materials markup","%")+rNum("rm.targetMargin","Margin before overhead","%")+rNum("rm.minMargin","Minimum margin","%")+rOh("rm"));
   h+=svcBox("labor",R.labor.name,"Hourly laborers we supply to another company.",
-    rNum("labor.payRate","Pay rate / hr","$")+rNum("labor.empCostPct","Employee costs","%")+rNum("labor.targetMargin","Margin before overhead","%")+rNum("labor.minMargin","Minimum margin","%")+rNum("labor.overheadPct","Overhead share","%"));
+    rNum("labor.payRate","Pay rate / hr","$")+rNum("labor.empCostPct","Employee costs","%")+rNum("labor.targetMargin","Margin before overhead","%")+rNum("labor.minMargin","Minimum margin","%")+rOh("labor"));
   h+=secOpen("proposal","Proposal text",`<p class="hint">Used in every proposal. In Our services and Terms, start each section with ## and its title. Leave a blank line between paragraphs.</p>
     <div class="fields">${rText("proposal.phone","Phone")}${rText("proposal.email","Email")}${rText("proposal.web","Website")}</div>
     <div class="fields" style="grid-template-columns:1fr">${rArea("proposal.about","About Fleck Free",7)}${rArea("proposal.services","Our services",9)}${rArea("proposal.terms","Terms and conditions",16)}${rArea("proposal.agreement","Agreement statement (above signatures)",3)}${rArea("proposal.closing","Thank you message",3)}</div>`);
