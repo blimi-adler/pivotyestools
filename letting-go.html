@@ -31,6 +31,13 @@
   .warn { color: var(--red); font-size: 14px; margin-top: 8px; }
   .btn { border: 0; background: var(--red); color: #fff; border-radius: 999px; padding: 10px 16px; font-weight: 600; cursor: pointer; }
   .link { color: var(--ink); font-weight: 600; }
+  .picks { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 2px 16px; }
+  .picks .check { margin: 4px 0; }
+  .picks .rm { border: 0; background: none; color: var(--stone); cursor: pointer; font-size: 16px; line-height: 1; padding: 2px 4px; margin-left: auto; }
+  .picks .rm:hover { color: var(--ink); }
+  .addrow { display: flex; gap: 8px; margin: 6px 0 4px; }
+  .addrow input { flex: 1; }
+  .btn.sm { padding: 8px 14px; font-size: 14px; background: #fff; color: var(--ink); border: 1px solid var(--cardb); font-weight: 500; }
   #printMount { display: none; }
   @media print {
     html, body { background: #fff !important; }
@@ -84,10 +91,14 @@
     <label class="check"><input id="cBenefits" type="checkbox"> Benefits, insurance, and any accrued time are explained</label>
     <label class="check"><input id="cTalk" type="checkbox"> The exit conversation is planned</label>
     <label class="check"><input id="cLetter" type="checkbox"> The separation letter is ready to sign</label>
-    <label for="equipment">Equipment and property to return</label>
-    <textarea id="equipment" placeholder="Laptop, phone, tools, vehicle, keys, files."></textarea>
-    <label for="access">Access to remove</label>
-    <textarea id="access" placeholder="Email, payroll, job system, building code, shared drives."></textarea>
+    <label class="check"><input id="cTasks" type="checkbox"> Hand off tasks: reassign their tasks</label>
+    <label class="check"><input id="cForward" type="checkbox"> Forward their email to whoever is taking over</label>
+    <label>Equipment and property to return</label>
+    <div class="picks" id="equipList"></div>
+    <div class="addrow"><input id="equipAdd" type="text" placeholder="Add another item" aria-label="Add equipment item"><button class="btn sm" type="button" id="equipAddBtn">Add</button></div>
+    <label>Access to remove</label>
+    <div class="picks" id="accessList"></div>
+    <div class="addrow"><input id="accessAdd" type="text" placeholder="Add another item" aria-label="Add access item"><button class="btn sm" type="button" id="accessAddBtn">Add</button></div>
   </div>
   <div class="card">
     <h2>Final pay</h2>
@@ -150,7 +161,67 @@ var FINAL_PAY = {
   FL: 'Florida: a shorter final-pay deadline was not settled in the sources checked. Pay all earned wages by the next regular payday at the latest, and confirm the rule with counsel.',
   OTHER: 'No state is saved in Handbook & Policies yet. Pay all earned wages by the next regular payday, and confirm the deadline with employment counsel.'
 };
-var CHECKS = ['cPay','cEquip','cAccess','cBenefits','cTalk','cLetter'];
+var CHECKS = ['cPay','cEquip','cAccess','cBenefits','cTalk','cLetter','cTasks','cForward'];
+var LISTS = {
+  equipment: { host: 'equipList', add: 'equipAdd', btn: 'equipAddBtn', items: ['Laptop','Phone','Tools','Vehicle','Keys','Files'] },
+  access: { host: 'accessList', add: 'accessAdd', btn: 'accessAddBtn', items: ['Email','Payroll','Job system','Building code','Shared drives','Move 2FA codes off their phone numbers','Cancel company credit cards','Remove them from WhatsApp chats'] }
+};
+function pickRow(host, name, checked, custom) {
+  var lab = document.createElement('label');
+  lab.className = 'check';
+  var box = document.createElement('input');
+  box.type = 'checkbox'; box.checked = !!checked; box.value = name;
+  if (custom) lab.dataset.custom = '1';
+  lab.appendChild(box);
+  lab.appendChild(document.createTextNode(' ' + name));
+  if (custom) {
+    var rm = document.createElement('button');
+    rm.type = 'button'; rm.className = 'rm'; rm.title = 'Remove item'; rm.setAttribute('aria-label', 'Remove ' + name); rm.textContent = '\u00d7';
+    rm.onclick = function (e) { e.preventDefault(); lab.remove(); keep(); };
+    lab.appendChild(rm);
+  }
+  box.addEventListener('change', keep);
+  host.appendChild(lab);
+}
+function paintList(key, doc) {
+  var cfg = LISTS[key], host = document.getElementById(cfg.host);
+  var picked = doc[key + 'Picked'], extra = doc[key + 'Extra'] || [];
+  if (!picked) {
+    // older saves kept a typed list: tick the matching items and keep the rest as added items
+    picked = [];
+    String(doc[key] || '').split(/[,\n;]+/).map(function (t) { return t.trim().replace(/\.$/, ''); }).filter(Boolean).forEach(function (t) {
+      var hit = cfg.items.filter(function (i) { return i.toLowerCase() === t.toLowerCase(); })[0];
+      if (hit) picked.push(hit); else { extra.push(t); picked.push(t); }
+    });
+  }
+  host.innerHTML = '';
+  cfg.items.concat(extra.filter(function (t) { return cfg.items.indexOf(t) < 0; })).forEach(function (name) {
+    pickRow(host, name, picked.indexOf(name) >= 0, cfg.items.indexOf(name) < 0);
+  });
+}
+function readList(key) {
+  var host = document.getElementById(LISTS[key].host), picked = [], extra = [];
+  host.querySelectorAll('label.check').forEach(function (lab) {
+    var box = lab.querySelector('input');
+    if (lab.dataset.custom) extra.push(box.value);
+    if (box.checked) picked.push(box.value);
+  });
+  return { picked: picked, extra: extra };
+}
+function keep() { if (currentId) saved[currentId] = readForm(); }
+Object.keys(LISTS).forEach(function (key) {
+  var cfg = LISTS[key], input = document.getElementById(cfg.add);
+  function add() {
+    var name = input.value.trim().replace(/\s+/g, ' ');
+    if (!name) return;
+    var host = document.getElementById(cfg.host), dup = null;
+    host.querySelectorAll('input').forEach(function (b) { if (b.value.toLowerCase() === name.toLowerCase()) dup = b; });
+    if (dup) dup.checked = true; else pickRow(host, name, true, true);
+    input.value = ''; input.focus(); keep();
+  }
+  document.getElementById(cfg.btn).onclick = add;
+  input.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); add(); } });
+});
 var saved = {};
 var currentId = '';
 function val(id) { var el = document.getElementById(id); return el ? String(el.value || '').trim() : ''; }
@@ -165,7 +236,7 @@ function blank(person) {
     role: person ? person.role : '',
     manager: person ? person.manager : '',
     historyNote: '', issue: '', change: '', support: '', by: '', planDone: false, skipReason: '',
-    checks: {}, equipment: '', access: '', finalDate: '', lastDay: '', talk: ''
+    checks: {}, equipment: '', access: '', equipmentPicked: [], equipmentExtra: [], accessPicked: [], accessExtra: [], finalDate: '', lastDay: '', talk: ''
   };
 }
 function readForm() {
@@ -173,17 +244,19 @@ function readForm() {
   doc.personId = currentId;
   var person = findPerson(currentId);
   if (person) { doc.name = person.name; doc.role = person.role; doc.manager = person.manager; }
-  ['historyNote','issue','change','support','by','skipReason','equipment','access','finalDate','lastDay','talk'].forEach(function (id) { doc[id] = val(id); });
+  ['historyNote','issue','change','support','by','skipReason','finalDate','lastDay','talk'].forEach(function (id) { doc[id] = val(id); });
+  Object.keys(LISTS).forEach(function (key) { var l = readList(key); doc[key + 'Picked'] = l.picked; doc[key + 'Extra'] = l.extra; doc[key] = l.picked.join(', '); });
   doc.planDone = on('planDone');
   CHECKS.forEach(function (id) { doc.checks[id] = on(id); });
   return doc;
 }
 function writeForm(doc) {
   doc = doc || blank();
-  ['historyNote','issue','change','support','by','skipReason','equipment','access','finalDate','lastDay','talk'].forEach(function (id) {
+  ['historyNote','issue','change','support','by','skipReason','finalDate','lastDay','talk'].forEach(function (id) {
     var el = document.getElementById(id);
     if (el) el.value = doc[id] || '';
   });
+  Object.keys(LISTS).forEach(function (key) { paintList(key, doc); });
   document.getElementById('planDone').checked = !!doc.planDone;
   CHECKS.forEach(function (id) { document.getElementById(id).checked = !!(doc.checks && doc.checks[id]); });
   document.getElementById('planWarn').hidden = !!(doc.planDone || (doc.skipReason && doc.skipReason.trim()));
@@ -302,13 +375,14 @@ function printLetter() {
 }
 document.getElementById('legalNote').textContent = LEGAL;
 document.getElementById('person').onchange = function () { openPerson(document.getElementById('person').value); };
-['historyNote','issue','change','support','by','skipReason','equipment','access','finalDate','lastDay','talk','planDone'].concat(CHECKS).forEach(function (id) {
+['historyNote','issue','change','support','by','skipReason','finalDate','lastDay','talk','planDone'].concat(CHECKS).forEach(function (id) {
   var el = document.getElementById(id);
   if (!el) return;
   el.addEventListener('input', function () { if (currentId) saved[currentId] = readForm(); document.getElementById('planWarn').hidden = !!(on('planDone') || val('skipReason')); });
   el.addEventListener('change', function () { if (currentId) saved[currentId] = readForm(); document.getElementById('planWarn').hidden = !!(on('planDone') || val('skipReason')); });
 });
 document.getElementById('printBtn').onclick = printLetter;
+Object.keys(LISTS).forEach(function (key) { paintList(key, blank()); });
 paintHistory();
 var companyApi = null;
 if (window.StructureCompany) {
