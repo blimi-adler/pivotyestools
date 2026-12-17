@@ -848,10 +848,10 @@ function futureTable(rows){
 function splitTable(line,r){
   const S=r.split; if(!S||!(S.base>0)||!(r.hours>0)) return "";
   const b=S.base, P=x=>pct(x/b*100), add=r.rate-b;
-  const parts=[["Wage",S.wage],["Employee costs ("+pct(n(line.v.empCostPct))+")",S.emp],["Benefits",S.ben],["Supplies and extras / hr",S.sup]].filter(x=>Math.abs(x[1])>0.004||x[0]==="Wage");
+  const parts=[["Wage",S.wage],["Employee costs ("+pct(n(line.v.empCostPct))+")",S.emp],["Benefits",S.ben],["Supplies and extras / hr",S.sup]].filter(x=>Math.abs(x[1])>0.004||x[0]==="Wage"||x[0]==="Benefits");
   let h=`<table class="mini"><tr><th>Labor cost + ${pct(n(line.v.laborPct))}</th><th>$ / hr</th><th>% of labor cost</th></tr>`;
   parts.forEach(x=>{ h+=`<tr><td>${esc(x[0])}</td><td>${rate$(x[1])}</td><td></td></tr>`; });
-  h+=`<tr style="font-weight:700"><td>Labor cost</td><td>${rate$(b)}</td><td></td></tr>`;
+  h+=`<tr style="font-weight:700"><td>Labor cost (wage + employee costs + benefits)</td><td>${rate$(b)}</td><td></td></tr>`;
   h+=`<tr style="font-weight:700"><td>+ ${pct(n(line.v.laborPct))}</td><td>${rate$(add)}</td><td>${P(add)}</td></tr>`;
   const ohHr=r.overhead/r.hours, profHr=r.net/r.hours, other=S.other;
   const rows=[["Overhead",ohHr]].concat(other>0.004?[["Other monthly costs",other]]:[]).concat([["Profit left",profHr]]);
