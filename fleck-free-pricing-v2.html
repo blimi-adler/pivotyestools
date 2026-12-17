@@ -602,6 +602,7 @@ function lineDefaults(type, cust){
     if(r.minMargin!==""&&r.minMargin!=null) d.minMargin=n(r.minMargin);
   }
   const R0=rules[type]; d.overheadBy=R0?n(R0.overheadBy):0; d.overheadAmt=R0?n(R0.overheadAmt):0;
+  if(type==="pw"){ d.priceBy=n(rules.pw.priceBy); d.laborPct=n(rules.pw.laborPct); }
   return normalizePricing(type,d);
 }
 function quoteCust(){ return customerById(quote.customerId); }
@@ -645,8 +646,10 @@ function calc(line){
     const wageOf = row => n(v.wageOverride)>0 ? n(v.wageOverride) : n(row.wage);
     const costAt = row => wageOf(row)*(1+n(v.empCostPct)/100)+n(row.benefits)+n(v.suppliesPerHour)+ex.perHour;
     const hrs=n(v.hours)*WEEKS, costHr=costAt(s);
-    const rate = v.method==="markup" ? costHr+n(v.markup) : v.method==="rate" ? n(v.rate) : methodPrice(v,costHr);
+    const W0=wageOf(s), labMode=t==="pw"&&n(v.priceBy)===1;
+    const rate = labMode ? W0*(1+n(v.laborPct)/100) : v.method==="markup" ? costHr+n(v.markup) : v.method==="rate" ? n(v.rate) : methodPrice(v,costHr);
     const fixed=ex.perMonth+ex.perJob, cost=costHr*hrs+fixed, sales=rate*hrs;
+    if(labMode) out.split={wage:W0, emp:W0*n(v.empCostPct)/100, ben:n(s.benefits), sup:n(v.suppliesPerHour)+ex.perHour, other:hrs>0?fixed/hrs:0};
     Object.assign(out,{hours:hrs, costHr:costHr+(hrs>0?fixed/hrs:0), rate, sales, cost, unit:"per hour", period:"month"});
     out.tiers=(R.markupTiers||[]).map(m=>({label:m.label, rate:costHr+n(m.add)}));
     out.rows=[[(t==="pwm"?"Maintenance":"Cleaning")+" hours a month",hrs.toFixed(1)],["Priced at",esc(s.label)],["Wage + employee costs / hr",rate$(wageOf(s)*(1+n(v.empCostPct)/100))],["Benefits / hr",rate$(n(s.benefits))]];
@@ -716,7 +719,7 @@ function priceFields(v,opts){
 /* one way to price: margin (repairs: charge per hour). Older methods convert here. */
 const RATE_TYPES=["rm"];
 function solveMargin(line,rate){
-  const t={type:line.type,v:Object.assign({},line.v,{method:"margin"})};
+  const t={type:line.type,v:Object.assign({},line.v,{method:"margin",priceBy:0})};
   let lo=-300, hi=95;
   for(let i=0;i<60;i++){ const mid=(lo+hi)/2; t.v.targetMargin=mid; if(calc(t).rate<rate) lo=mid; else hi=mid; }
   return Math.round(((lo+hi)/2)*100)/100;
@@ -727,7 +730,9 @@ function normalizePricing(type,v){
   if(v.method!=="margin"){ const r=calc({type,v}).rate; v.targetMargin=solveMargin({type,v},r); v.method="margin"; }
   return v;
 }
+function pwWage(v){ const s=(rules.pw.schedule||[])[0]||{wage:0}; return n(v.wageOverride)>0?n(v.wageOverride):n(s.wage); }
 function setRateTo(line,rate){
+  if(line.type==="pw"&&n(line.v.priceBy)===1){ const w=pwWage(line.v); if(w>0){ line.v.laborPct=Math.round((rate/w-1)*10000)/100; return; } }
   if(RATE_TYPES.includes(line.type)){ line.v.method="rate"; line.v.rate=Math.round(rate*100)/100; }
   else { line.v.method="margin"; line.v.targetMargin=solveMargin(line,rate); }
 }
@@ -750,7 +755,8 @@ const FIELDS = {
     num("hours","Cleaning hours per week"),
     num("wageOverride","Wage per hour (override)","$"),
     num("empCostPct","Employee costs","%"), num("suppliesPerHour","Supplies / hr","$"),
-    ...priceFields(v,["margin","markupPct","markup","rate"])
+    sel("priceBy","Price from",[[0,"Costs + margin"],[1,"Wage + %"]]),
+    ...(n(v.priceBy)===1 ? [num("laborPct","% on top of wage","%"), num("minMargin","Minimum margin","%"), ...ohFields(v)] : priceFields(v,["margin","markupPct","markup","rate"]))
   ],
   post: v => [
     num("crew","People in crew"), num("hoursEach","Hours each per day"), num("days","Days"),
@@ -836,8 +842,18 @@ function resPick(line,r){
 }
 function futureTable(rows){
   if(!rows||!rows.length) return "";
-  let h=`<table class="mini"><tr><th>Future price as wages go up</th><th>Cost / hr</th><th>Rate / hr</th><th>Monthly price</th></tr>`;
-  rows.forEach((b,i)=>{h+=`<tr${i===0?' style="font-weight:700"':""}><td>${esc(b.label)}${i===0?" (now)":""}</td><td>${rate$(b.cost)}</td><td>${rate$(b.rate)}</td><td>${money(b.monthly)}</td></tr>`;});
+  let h=`<table class="mini"><tr><th>Future price as wages go up</th><th>Cost / hr</th><th>Rate / hr</th><th>Margin</th><th>Monthly price</th></tr>`;
+  rows.forEach((b,i)=>{h+=`<tr${i===0?' style="font-weight:700"':""}><td>${esc(b.label)}${i===0?" (now)":""}</td><td>${rate$(b.cost)}</td><td>${rate$(b.rate)}</td><td${b.margin<0?' class="bad"':""}>${pct(b.margin)}</td><td>${money(b.monthly)}</td></tr>`;});
+  return h+`</table>`;
+}
+function splitTable(line,r){
+  const S=r.split; if(!S||!(S.wage>0)||!(r.hours>0)) return "";
+  const ohHr=r.overhead/r.hours, profHr=r.net/r.hours, w=S.wage, P=x=>pct(x/w*100);
+  const rows=[["Employee costs ("+pct(n(line.v.empCostPct))+" of wage)",S.emp],["Benefits",S.ben],["Supplies and extras",S.sup+S.other],["Overhead",ohHr],["Profit left",profHr]].filter(x=>Math.abs(x[1])>0.004||x[0]==="Profit left");
+  let h=`<table class="mini"><tr><th>Where the ${pct(n(line.v.laborPct))} on top of wage goes</th><th>$ / hr</th><th>% of wage</th></tr>`;
+  h+=`<tr><td>Wage</td><td>${rate$(w)}</td><td></td></tr>`;
+  rows.forEach(x=>{ const c=x[0]==="Profit left"&&x[1]<0?' class="bad"':""; h+=`<tr><td>${esc(x[0])}</td><td${c}>${rate$(x[1])}</td><td${c}>${P(x[1])}</td></tr>`; });
+  h+=`<tr style="font-weight:700"><td>Rate</td><td>${rate$(r.rate)}</td><td>${P(r.rate-w)}</td></tr>`;
   return h+`</table>`;
 }
 function resBody(line,r){
@@ -849,7 +865,7 @@ function resBody(line,r){
   h+=`<tr><td>${n(line.v.overheadBy)===1?"Overhead (set amount "+(r.period==="month"?"a month":"for the job")+")":"Overhead share ("+pct(n(line.v.overheadPct))+")"}</td><td>${money(-r.overhead)}</td></tr>`;
   h+=`<tr class="tot"><td>Profit after overhead</td><td>${money(r.net)} (${pct(r.netPct)})</td></tr></table>`;
   if(r.byTier){
-    h+=futureTable(r.byTier);
+    h+=splitTable(line,r)+futureTable(r.byTier);
   }
   r.flags.forEach(f=>{h+=`<div class="flag ${f[0]}">${esc(f[1])}</div>`;});
   return h;
@@ -938,7 +954,7 @@ function pwTierRows(line){
   const emp=n(v.empCostPct)/100, sup=n(v.suppliesPerHour)+ex.perHour, wk=n(v.hours);
   return sched.map(row=>{
     const w=n(v.wageOverride)>0?n(v.wageOverride):n(row.wage), ec=w*emp, b=n(row.benefits), cost=w+ec+b+sup;
-    const rate = v.method==="markup" ? cost+n(v.markup) : v.method==="rate" ? n(v.rate) : methodPrice(v,cost);
+    const rate = (line.type==="pw"&&n(v.priceBy)===1) ? w*(1+n(v.laborPct)/100) : v.method==="markup" ? cost+n(v.markup) : v.method==="rate" ? n(v.rate) : methodPrice(v,cost);
     const weekly=rate*wk, monthly=weekly*WEEKS;
     return {label:row.label, wage:w, ec, ben:b, sup, cost, rate, margin:marginOf(rate,cost), weekly, monthly, mcost:cost*wk*WEEKS};
   });
@@ -959,7 +975,7 @@ function pwSheet(line){
     data.push(cells.map(c=>typeof c==="object"?c.v:c));
     return {cls:i===ti?"cur":"",cells};
   });
-  const how = v.method==="markup" ? rate$(n(v.markup))+"/hr over cost" : fixedRate ? "set rate of "+rate$(n(v.rate))+"/hr for every tier" : v.method==="markupPct" ? n(v.markupPct)+"% markup" : pct(n(v.targetMargin))+" margin before overhead";
+  const how = (line.type==="pw"&&n(v.priceBy)===1) ? "wage + "+pct(n(v.laborPct)) : v.method==="markup" ? rate$(n(v.markup))+"/hr over cost" : fixedRate ? "set rate of "+rate$(n(v.rate))+"/hr for every tier" : v.method==="markupPct" ? n(v.markupPct)+"% markup" : pct(n(v.targetMargin))+" margin before overhead";
   const notes=[];
   if(ex.perMonth||ex.perJob) notes.push("Flat monthly or per-job extras are not in this sheet. They are in the line totals.");
   return {html:`<div class="panel tablepanel"><div class="sheethead"><h2>${line.type==="pwm"?"PW maintenance sheet":"Prevailing wage sheet"}: ${esc(line.name||TYPES[line.type].short)}</h2><span class="sp"><button class="btn small" data-copysheet="${line.id}">Copy for Google Sheets</button></span></div>
@@ -1036,7 +1052,8 @@ function renderQuick(){
   const showTier = line.type==="pw" || line.type==="pwm";
   const sched = (rules[line.type]&&rules[line.type].schedule)||[];
   h += `<label class="f"><span>Hours per week</span><input type="number" step="any" id="qqHours" value="${esc(line.v.hours)}"></label>`;
-  h += `<label class="f"><span>Margin before overhead</span><input type="number" step="any" id="qqMargin" value="${esc(line.v.targetMargin)}"></label></div>`;
+  const labQ = line.type==="pw"&&n(line.v.priceBy)===1;
+  h += `<label class="f"><span>${labQ?"% on top of wage":"Margin before overhead"}</span><input type="number" step="any" id="qqMargin" value="${esc(labQ?line.v.laborPct:line.v.targetMargin)}"></label></div>`;
   if(showTier && rules[line.type].scheduleNote) h += `<p class="flag warn">${esc(rules[line.type].scheduleNote)}</p>`;
   if(showTier && rules[line.type].overheadNote) h += `<p class="hint">${esc(rules[line.type].overheadNote)}</p>`;
   h += `<div id="qqOut">${quickResults(line)}</div></div>`;
@@ -1046,7 +1063,7 @@ function quickResults(line){
   const r = calc(line);
   let h = `<div class="qq-profit"><span class="hint">Profit after overhead</span><b>${money(r.net)}</b><span>${pct(r.netPct)}</span></div>`;
   h += `<div class="qq-metrics"><div><span class="hint">Rate per hour</span><b>${rate$(r.rate)}</b></div><div><span class="hint">Monthly price</span><b>${money(r.sales)}</b></div></div>`;
-  if(r.byTier) h += futureTable(r.byTier);
+  if(r.byTier) h += splitTable(line,r)+futureTable(r.byTier);
   r.flags.forEach(f=>{ h += `<div class="flag ${f[0]}">${esc(f[1])}</div>`; });
   return h;
 }
@@ -1056,7 +1073,7 @@ function applyQuick(){
   const hours = $("#qqHours"), tier = $("#qqTier"), margin = $("#qqMargin");
   if(hours){ line.v.hours = n(hours.value); if("hoursUnit" in line.v) line.v.hoursUnit = "week"; }
   if(tier) line.v.tier = n(tier.value);
-  if(margin){ line.v.method = "margin"; line.v.targetMargin = n(margin.value); }
+  if(margin){ if(line.type==="pw"&&n(line.v.priceBy)===1) line.v.laborPct = n(margin.value); else { line.v.method = "margin"; line.v.targetMargin = n(margin.value); } }
   const out = $("#qqOut");
   if(out) out.innerHTML = quickResults(line);
   else renderLines();
@@ -1243,9 +1260,9 @@ document.addEventListener("input",e=>{
 document.addEventListener("change",e=>{
   const t=e.target;
   if(t.dataset.cr!==undefined && t.tagName==="SELECT" && custDraft){ custDraft.rules[+t.dataset.cr][t.dataset.f]=t.value; renderCustRules(); return; }
-  if(t.tagName==="SELECT" && t.dataset.line && t.dataset.key){ const l=quote.lines.find(x=>x.id===t.dataset.line); l.v[t.dataset.key]=Number(t.value); if(t.dataset.key==="overheadBy") renderLines(); else refreshLine(l.id); }
+  if(t.tagName==="SELECT" && t.dataset.line && t.dataset.key){ const l=quote.lines.find(x=>x.id===t.dataset.line); const before=calc(l).rate; l.v[t.dataset.key]=Number(t.value); if(t.dataset.key==="priceBy"&&before>0) setRateTo(l,before); if(t.dataset.key==="overheadBy"||t.dataset.key==="priceBy") renderLines(); else refreshLine(l.id); }
   if(t.id==="qFilter") renderSaved();
-  if(t.tagName==="SELECT" && t.dataset.rpath!==undefined){ const ob=/\.overheadBy$/.test(t.dataset.rpath); setPath(rulesDraft,t.dataset.rpath,ob?n(t.value):t.value); rulesDirty(); if(ob) renderRules(); }
+  if(t.tagName==="SELECT" && t.dataset.rpath!==undefined){ const ob=/\.(overheadBy|priceBy)$/.test(t.dataset.rpath); setPath(rulesDraft,t.dataset.rpath,ob?n(t.value):t.value); rulesDirty(); if(ob) renderRules(); }
   if(t.dataset.role){ const m=clone(team.members); m[t.dataset.role]=Object.assign({},m[t.dataset.role],{role:t.value}); store.saveTeam(Object.assign({},team,{members:m})); }
   if(t.id==="apMode") store.saveTeam(Object.assign({},team,{approvalMode:t.value}));
   if(t.id==="apRev") store.saveTeam(Object.assign({},team,{defaultReviewer:t.value||null}));
@@ -1403,6 +1420,11 @@ function renderRateCard(key){
   box.innerHTML=sheetTable(head,rows)+`<p class="hint" style="margin:6px 0 0">Cost includes ${pct(n(R.empCostPct))} employee costs on the wage${sup?" and supplies":""}. Updates as you edit above.</p>`;
 }
 const RO = () => isAdmin()?"":"disabled";
+function rPriceBy(key){
+  const by=n((rulesDraft[key]||{}).priceBy);
+  return `<label class="f"><span>Price from</span><select data-rpath="${key}.priceBy" ${RO()}><option value="0" ${by!==1?"selected":""}>Costs + margin</option><option value="1" ${by===1?"selected":""}>Wage + %</option></select></label>`+
+    (by===1 ? rNum(key+".laborPct","% on top of wage","%") : "");
+}
 function rOh(key){
   const by=n((rulesDraft[key]||{}).overheadBy);
   return `<label class="f"><span>Overhead as</span><select data-rpath="${key}.overheadBy" ${RO()}><option value="0" ${by!==1?"selected":""}>% of price</option><option value="1" ${by===1?"selected":""}>$ amount</option></select></label>`+
@@ -1444,7 +1466,7 @@ function renderRules(){
     `<div class="rsub">Market rates, we supply</div>${rTable("steady.tiersWithSupplies",[["label","Name","text"],["rate","Rate / hr $","num"]],{label:"",rate:0},"Add rate")}
      <div class="rsub">Market rates, customer supplies</div>${rTable("steady.tiersNoSupplies",[["label","Name","text"],["rate","Rate / hr $","num"]],{label:"",rate:0},"Add rate")}`);
   h+=svcBox("pw",R.pw.name,"Benefits are added on top of the wage. Employee costs apply to the wage only. Confirm with Ari: PW buildings carry lower overhead. Overhead for this line defaults to 10%.",
-    rNum("pw.empCostPct","Employee costs","%")+rNum("pw.suppliesPerHour","Supplies / hr","$")+rNum("pw.targetMargin","Margin before overhead","%")+rNum("pw.minMargin","Minimum margin","%")+rOh("pw"),
+    rNum("pw.empCostPct","Employee costs","%")+rNum("pw.suppliesPerHour","Supplies / hr","$")+rNum("pw.targetMargin","Margin before overhead","%")+rNum("pw.minMargin","Minimum margin","%")+rPriceBy("pw")+rOh("pw"),
     `<div class="rsub">Wage schedule</div><div class="fields" style="margin-bottom:6px">${rText("pw.scheduleLabel","Dates this schedule covers")}</div>
      ${rTable("pw.schedule",[["label","Time worked","text"],["wage","Wage / hr $","num"],["benefits","Benefits / hr $","num"]],{label:"",wage:0,benefits:0},"Add tier")}
      ${(rulesDraft.pw.scheduleNote)?`<p class="flag warn">${esc(rulesDraft.pw.scheduleNote)}</p>`:""}
