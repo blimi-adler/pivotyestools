@@ -1,0 +1,1336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Module 6: Your Money Snapshot | structure</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2714%27 fill=%27%23292D30%27/%3E%3Ctext x=%2732%27 y=%2744%27 text-anchor=%27middle%27 font-family=%27DM Sans,Arial,sans-serif%27 font-weight=%27700%27 font-size=%2740%27 fill=%27%23F6F1E8%27%3Es%3C/text%3E%3Crect x=%2720%27 y=%2750%27 width=%2724%27 height=%274%27 rx=%272%27 fill=%27%23A33A32%27/%3E%3C/svg%3E">
+<!-- TODO(Blimi): Hosting location not chosen yet (spec section 10, item 2). Recommended: https://launchmode.biz/money-snapshot.html. Leave startup-budget-calculator.html untouched. Host must serve text/html over HTTPS with NO X-Frame-Options and no frame-ancestors rule that blocks Kajabi. -->
+<!-- Presets were diffed against the live freebie in QA (Nov 15, 2026) and match. Freebie helper notes (GC fee and bid cycle, People-Based hiring, etc.) were restored in v2. -->
+<!-- TODO(Blimi): Wordmark is typeset in DM Sans. Swap in the official structure SVG when it's ready. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js" defer></script>
+<style>
+:root{
+  --ivory:#F6F1E8; --char:#292D30; --sand:#ECE3D4; --brick:#A33A32;
+  --stone:#6B6560; --white:#FFFFFF; --rule:#D8CCB7; --sand-deep:#E2D6C2;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--ivory);color:var(--char);
+  font:400 16px/1.55 "DM Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;}
+h1,h2,h3{font-weight:500;line-height:1.08;margin:0;color:var(--char)}
+h1{font-size:clamp(2.1rem,6.5vw,3.4rem);letter-spacing:-0.055em}
+h2{font-size:clamp(1.7rem,4.8vw,2.45rem);letter-spacing:-0.05em}
+h3{font-size:1.15rem;letter-spacing:-0.03em}
+p{margin:0}
+a{color:var(--char)}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--brick);outline-offset:2px}
+.sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* top bars */
+.framebar{background:var(--char);color:var(--ivory);font-size:.875rem;padding:8px 16px;text-align:center}
+.framebar a{color:var(--ivory);font-weight:500}
+.top{max-width:1120px;margin:0 auto;padding:22px 20px 14px;display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.brand{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+.wordmark{font-size:1.9rem;font-weight:700;letter-spacing:-0.07em;line-height:1}
+.tagline{color:var(--stone);font-size:.9rem}
+.top-right{display:flex;align-items:center;gap:14px}
+.saved{color:var(--stone);font-size:.85rem}
+.totals{position:sticky;top:0;z-index:20;background:var(--char);color:var(--ivory)}
+.totals-inner{max-width:1120px;margin:0 auto;padding:10px 20px;display:flex;gap:18px;flex-wrap:wrap;font-size:.95rem}
+.totals b{font-weight:700}
+.totals .mini{color:#CFC6B8;font-size:.85rem}
+
+/* layout */
+.layout{max-width:1120px;margin:0 auto;padding:8px 20px 40px;display:grid;grid-template-columns:1fr;gap:28px}
+@media(min-width:960px){.layout{grid-template-columns:210px 1fr;gap:44px;padding-top:24px}}
+main{min-width:0}
+
+/* stepper */
+.stepper ol{list-style:none;margin:0;padding:0;display:none}
+@media(min-width:960px){
+  .stepper ol{display:block}
+  .stepper .stick{position:sticky;top:64px}
+  .mstep{display:none!important}
+}
+.pbar{height:6px;background:var(--sand-deep);border-radius:999px;overflow:hidden;margin:0 0 6px}
+.pbar span{display:block;height:100%;background:var(--char);border-radius:999px;transition:width .3s ease}
+.plabel{color:var(--stone);font-size:.8rem;margin:0 0 10px}
+.stepper li{border-left:2px solid var(--rule)}
+.stepper li.cur{border-left-color:var(--brick)}
+.stepper .sbtn{display:flex;gap:10px;align-items:baseline;width:100%;min-height:44px;padding:10px 12px;background:none;border:0;text-align:left;cursor:pointer;color:var(--char);font-size:.95rem}
+.stepper .sbtn:hover{background:var(--sand)}
+.stepper .sbtn .n{color:var(--stone);font-size:.8rem;min-width:1.2em}
+.stepper li.cur .sbtn{font-weight:700}
+.stepper li.future .sbtn{color:var(--stone);cursor:default}
+.stepper li.future .sbtn:hover{background:none}
+.mstep{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border-bottom:1px solid var(--rule);padding-bottom:12px}
+.mstep p{font-size:.95rem}
+.mstep select{min-height:44px;border:1px solid var(--rule);border-radius:10px;background:var(--white);padding:6px 10px;max-width:100%}
+
+/* step content */
+.step{display:flex;flex-direction:column;gap:22px}
+.shead{display:flex;flex-direction:column;gap:10px;max-width:68ch}
+.stepno{color:var(--stone);font-size:.9rem}
+.help{color:var(--stone);font-size:1.02rem;max-width:62ch}
+.lede{font-size:1.15rem;max-width:58ch}
+.well{background:var(--sand);border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:16px}
+.well.white{background:var(--white);border:1px solid var(--rule)}
+fieldset.well{border:0;margin:0;min-width:0}
+legend{float:left;width:100%;padding:0;font-weight:700;font-size:1.05rem;letter-spacing:-0.02em;margin-bottom:4px}
+legend + *{clear:both}
+.banner{background:var(--white);border:1px solid var(--rule);border-left:4px solid var(--brick);border-radius:10px;padding:12px 14px;font-size:.95rem}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+@media(max-width:719px){.grid2,.grid3{grid-template-columns:1fr}}
+.field{display:flex;flex-direction:column;gap:6px;min-width:0}
+.fhead{display:flex;align-items:center;gap:2px;min-height:28px}
+label{font-weight:500}
+.hint{color:var(--stone);font-size:.875rem;line-height:1.45}
+input[type=text],input[type=date],select,textarea{width:100%;min-height:46px;border:1px solid #CDBFA8;border-radius:10px;background:var(--white);padding:10px 12px;font-size:16px}
+textarea{min-height:120px;line-height:1.5;resize:vertical}
+input[type=text]:disabled{background:#F3EEE5;color:var(--stone)}
+.affix{position:relative}
+.affix span{position:absolute;top:50%;transform:translateY(-50%);color:var(--stone);pointer-events:none}
+.affix.pre span{left:12px}.affix.pre input{padding-left:26px}
+.affix.suf span{right:12px}.affix.suf input{padding-right:30px}
+.flash{animation:flash .9s ease}
+@keyframes flash{0%,100%{box-shadow:none}30%{box-shadow:0 0 0 3px var(--brick)}}
+
+/* tooltips */
+.tip{width:44px;height:44px;margin:-8px -6px -8px -4px;border:0;background:none;cursor:pointer;display:inline-grid;place-items:center;padding:0;flex:none}
+.tip::before{content:"i";width:22px;height:22px;border-radius:50%;border:1.5px solid var(--stone);color:var(--stone);font-size:.78rem;font-weight:700;display:grid;place-items:center;font-style:normal}
+.tip[aria-expanded=true]::before{background:var(--char);border-color:var(--char);color:var(--ivory)}
+.tiptext{display:block;background:var(--white);border:1px solid var(--rule);border-radius:10px;padding:10px 12px;font-size:.9rem;font-weight:400;max-width:60ch}
+.tiptext[hidden]{display:none}
+
+/* buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:10px 20px;border-radius:999px;border:1.5px solid var(--char);background:var(--char);color:var(--ivory);font-weight:500;cursor:pointer;text-decoration:none;line-height:1.2;text-align:center}
+.btn:hover{background:#3A3F43}
+.btn.cta{background:var(--brick);border-color:var(--brick);color:var(--white)}
+.btn.cta:hover{background:#8E312A}
+.btn.ghost{background:transparent;color:var(--char)}
+.btn.ghost:hover{background:var(--sand)}
+.btn.small{min-height:44px;padding:8px 16px;font-size:.95rem}
+.link{background:none;border:0;padding:10px 0;min-height:44px;color:var(--char);text-decoration:underline;cursor:pointer;font-size:.95rem}
+.actions{display:flex;gap:12px;flex-wrap:wrap}
+.nav{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;border-top:1px solid var(--rule);padding-top:20px}
+.nav-right{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-left:auto;justify-content:flex-end}
+.nav-right .hint{max-width:34ch;text-align:right}
+@media(max-width:719px){.nav .btn{flex:1 1 auto}.nav-right{width:100%}.nav-right .hint{text-align:left}}
+.err{color:var(--brick);font-weight:500}
+
+/* industry cards */
+.inds{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+.ind,.size{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;background:var(--white);border:1.5px solid var(--rule);border-radius:14px;padding:16px;cursor:pointer;min-height:44px}
+.ind:hover,.size:hover{border-color:var(--char)}
+.ind.on,.size.on{border:2px solid var(--brick);padding:15.5px}
+.ind-name{font-weight:700;letter-spacing:-0.02em}
+.ind-tag{color:var(--stone);font-size:.9rem}
+.picked{font-size:.8rem;color:var(--brick);font-weight:700}
+.sizes{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:719px){.sizes{grid-template-columns:1fr}}
+.note{background:var(--white);border-radius:12px;padding:14px 16px;font-size:.95rem;border:1px solid var(--rule)}
+
+/* cost lines */
+.lhead,.line{display:grid;grid-template-columns:30px minmax(0,1fr) 150px 150px 84px;gap:10px;align-items:center}
+.lhead{font-size:.82rem;color:var(--stone);padding:0 2px}
+.lhead .fhead{min-height:0}
+.lblock{display:flex;flex-direction:column;gap:8px}
+.lblock h3{margin-top:4px}
+.line{background:var(--white);border:1px solid var(--rule);border-radius:12px;padding:8px 10px}
+.line input[type=checkbox]{width:22px;height:22px;margin:0;accent-color:var(--char)}
+.line .lname{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
+.line .lname label{font-weight:500}
+.line.is-off .lname label{color:var(--stone);font-weight:400}
+.line.is-off .lamt input{background:#F3EEE5;color:var(--stone)}
+.line.is-tbd{border-style:dashed;border-color:var(--stone)}
+.line.is-tbd select{background:var(--sand);font-weight:700}
+.tag{font-size:.75rem;background:var(--sand);border-radius:999px;padding:2px 8px;color:var(--char)}
+.line .rm{justify-self:end}
+@media(max-width:719px){
+  .lhead{display:none}
+  .line{grid-template-columns:30px 1fr 1fr;grid-template-areas:"chk name name" "chk amt stat" "chk rm rm"}
+  .line .lchk{grid-area:chk;align-self:start;padding-top:12px}
+  .line .lname{grid-area:name}
+  .line .lamt{grid-area:amt}
+  .line .lstat{grid-area:stat}
+  .line .rm{grid-area:rm;justify-self:start}
+}
+.addrow{align-self:flex-start}
+.totbox{display:flex;flex-direction:column;gap:4px;padding:4px 2px}
+.totline{font-size:1.25rem;letter-spacing:-0.02em}
+.totline strong{font-weight:700}
+.qual{color:var(--stone);font-size:.95rem}
+.gloss{background:var(--white);border-left:4px solid var(--char);border-radius:0 12px 12px 0;padding:14px 16px;font-size:.95rem;max-width:72ch}
+.check{display:flex;gap:12px;align-items:flex-start;min-height:44px;padding:8px 0;font-weight:400;cursor:pointer}
+.check input{width:22px;height:22px;margin:1px 0 0;flex:none;accent-color:var(--char)}
+.checks{display:flex;flex-direction:column}
+
+/* outputs */
+.outs{display:grid;grid-template-columns:1fr auto;gap:8px 20px;align-items:baseline;max-width:520px}
+.well.fit{max-width:600px}
+.well.fit .outs{max-width:none}
+.be-pair{display:flex;gap:40px;flex-wrap:wrap}
+.be-pair .unit{font-size:1rem;color:var(--stone)}
+.outs dt{color:var(--stone)}
+.outs dd{margin:0;font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
+.outs .strong{color:var(--char);font-weight:700}
+.msg{background:var(--white);border:1px solid var(--rule);border-radius:12px;padding:12px 14px;font-size:.95rem;max-width:68ch}
+.msg.warn{border-left:4px solid var(--brick)}
+.hero-num{display:flex;flex-direction:column;gap:6px;padding:8px 0}
+.hero-num .lbl{font-size:1rem;color:var(--stone)}
+.big{font-size:clamp(3rem,11vw,5.2rem);font-weight:500;letter-spacing:-0.06em;line-height:.95;font-variant-numeric:tabular-nums}
+.big.neg{color:var(--brick)}
+.mid{font-size:clamp(2rem,7vw,3rem);font-weight:500;letter-spacing:-0.05em;line-height:1}
+
+/* tables */
+.tablewrap{overflow-x:auto;-webkit-overflow-scrolling:touch;border-radius:12px;border:1px solid var(--rule);background:var(--white)}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:.95rem}
+th,td{padding:10px 12px;text-align:right;white-space:nowrap;border-bottom:1px solid #EFE7DA}
+th:first-child,td:first-child{text-align:left}
+thead th{background:var(--sand);font-weight:700;font-size:.88rem}
+td.hl,th.hl{background:#FBF7F0;font-weight:700}
+tr:last-child td{border-bottom:0}
+.neg-t{color:var(--brick)}
+.swipecue[hidden]{display:none}
+table.cards th,table.cards td{padding:10px 9px}
+table.cards td:first-child{white-space:normal;min-width:8.5em}
+.scen td:first-child{white-space:normal;min-width:8em}
+@media(max-width:1100px){table.cards{font-size:.86rem}table.cards th,table.cards td{padding:9px 7px}}
+@media(max-width:760px){
+  .scen th,.scen td{white-space:normal;padding:8px;font-size:.88rem}
+  table.cards thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+  table.cards,table.cards tbody{display:block}
+  table.cards tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 10px;padding:12px;border-bottom:1px solid #EFE7DA}
+  table.cards tr:last-child{border-bottom:0}
+  table.cards td{display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:0;border:0;white-space:normal;text-align:left;font-size:.95rem}
+  table.cards td::before{content:attr(data-label);color:var(--stone);font-size:.75rem;font-weight:400}
+  table.cards td:first-child{grid-column:1/-1;font-weight:700}
+  table.cards td:first-child::before{content:none}
+  table.cards td:empty{display:none}
+}
+@media(max-width:420px){.scen th,.scen td{padding:6px;font-size:.8rem}.scen td:first-child{min-width:6.5em}}
+
+/* cash */
+.flag{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;font-weight:700;font-size:.95rem;letter-spacing:.01em}
+.flag.gap{background:var(--brick);color:var(--white)}
+.flag.ok{background:var(--white);border:2px solid var(--char)}
+.flag.need{background:var(--sand);border:2px solid var(--char)}
+.chart svg{width:100%;height:auto;display:block}
+.chart .cv{font-size:12px;font-weight:700;fill:var(--char);font-family:inherit}
+.chart .cl{font-size:12px;fill:var(--stone);font-family:inherit}
+.toggle{display:inline-flex;border:1.5px solid var(--char);border-radius:999px;overflow:hidden;flex-wrap:wrap}
+.toggle button{min-height:44px;padding:8px 16px;border:0;background:transparent;cursor:pointer;font-weight:500}
+.toggle button[aria-pressed=true]{background:var(--char);color:var(--ivory)}
+
+/* snapshot */
+.mindset{font-size:1.05rem;max-width:52ch;border-left:4px solid var(--brick);padding-left:14px;color:var(--stone)}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:2px;background:var(--rule);border-radius:16px;overflow:hidden;border:1px solid var(--rule)}
+@media(min-width:720px){.figs{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.fig{background:var(--white);padding:18px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.fig .lbl{color:var(--stone);font-size:.9rem}
+.fig .val{font-size:clamp(1.8rem,5vw,2.4rem);font-weight:500;letter-spacing:-0.05em;line-height:1.05;font-variant-numeric:tabular-nums}
+.fig .sub{font-size:.88rem}
+.fig.lead{background:var(--char);color:var(--ivory);grid-column:1/-1}
+.fig.lead .lbl,.fig.lead .sub{color:#D9D2C6}
+.details{display:grid;grid-template-columns:minmax(150px,max-content) 1fr;gap:8px 18px;font-size:.95rem;margin:0}
+.details dt{color:var(--stone)}
+.details dd{margin:0}
+@media(max-width:719px){.details{grid-template-columns:1fr}.details dd{margin-bottom:6px}}
+.outcomes{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:6px 18px}
+.outcomes li{display:flex;gap:10px;align-items:baseline;font-size:.95rem}
+.outcomes .mk{font-weight:700;width:1.1em;flex:none}
+.outcomes li.no{color:var(--stone)}
+.blueprint{background:var(--char);color:var(--ivory);border-radius:18px;padding:24px;display:flex;flex-direction:column;gap:14px}
+.blueprint h3{color:var(--ivory);font-size:1.5rem;letter-spacing:-0.045em}
+.blueprint textarea{color:var(--char)}
+.blueprint .btn.ghost{color:var(--ivory);border-color:var(--ivory)}
+.blueprint .btn.ghost:hover{background:#3A3F43}
+.blueprint .link{color:var(--ivory)}
+.status{min-height:1.5em;font-weight:500}
+.manual textarea{min-height:80px}
+.print-only{display:none}
+footer{max-width:1120px;margin:0 auto;padding:22px 20px 34px;color:var(--stone);font-size:.88rem;border-top:1px solid var(--rule)}
+
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+@media print{
+  @page{size:letter;margin:11mm}
+  html,body{background:#fff}
+  body{font-size:9pt;line-height:1.35}
+  .framebar,.totals,.stepper,.nav,.noprint,.tip,.tiptext,.top-right,.actions,.mstep,textarea,.banner,footer,.print-hide,.mindset,.pbar,.plabel{display:none!important}
+  .top{padding:0 0 6px;max-width:none}
+  .wordmark{font-size:1.4rem}
+  .layout{display:block;padding:0;max-width:none}
+  .step{gap:8px}
+  .shead{gap:2px}
+  h2{font-size:17pt}
+  h3{font-size:10.5pt}
+  .print-only{display:block!important}
+  .figs{grid-template-columns:repeat(3,1fr)!important;border-radius:8px}
+  .fig{padding:7px 9px;gap:2px}
+  .fig .lbl,.fig .sub{font-size:8pt}
+  .fig .val{font-size:15pt}
+  .fig.lead{background:#fff;color:var(--char);border-top:2px solid var(--char)}
+  .fig.lead .lbl,.fig.lead .sub{color:var(--stone)}
+  .well{background:#fff;border:1px solid var(--rule);padding:7px 9px;border-radius:8px}
+  .details{grid-template-columns:150px 1fr;gap:1px 12px;font-size:8.5pt}
+  .details dd{margin:0!important}
+  .outcomes{grid-template-columns:repeat(2,1fr);gap:0 14px;font-size:8.5pt;margin-top:4px!important}
+  .blueprint{background:#fff;color:var(--char);border:1px solid var(--rule);padding:9px 11px;gap:4px;border-radius:8px}
+  .blueprint h3{color:var(--char);font-size:10.5pt}
+  .blueprint .print-only{font-size:10pt!important}
+  .figs,.well,.blueprint,.details,.outcomes{break-inside:avoid}
+}
+</style>
+</head>
+<body>
+<!-- TODO(Blimi): Decisions still open, built with the spec's recommended defaults:
+     1) COURSE_URL ("Back to the course") points at the course root until a Module 6 lesson URL is provided.
+     2) Industry preset amounts (Appendix A), which lines start as TBD (licenses, permits, insurance, legal, accounting, bonding), and keeping Retail in the picker.
+     3) Product track is optional; on by default only for Retail.
+     4) Tax set-aside helper wording (Step 8) needs your approval before it goes into the course.
+     5) Cash flag (v2) now compares "cash needed" (startup + deepest shortfall) against the cash entered on Step 4: ON TRACK if it covers it, CASH GAP AHEAD if not, CASH NEEDED (neutral) if no cash was entered. -->
+<div class="framebar" id="framebar" hidden><a id="openNew" href="#" target="_blank" rel="noopener">Open in a new tab</a> for more room</div>
+
+<header class="top">
+  <div class="brand"><span class="wordmark" aria-label="structure">structure</span><span class="tagline">Growth needs structure. We build it.</span></div>
+  <div class="top-right noprint">
+    <span class="saved" id="saved" aria-live="polite"></span>
+    <button type="button" class="link" data-act="startOver">Start over</button>
+  </div>
+</header>
+
+<div class="totals" id="totals" hidden><div class="totals-inner" id="totalsInner"></div></div>
+
+<div class="layout">
+  <nav class="stepper" id="stepper" aria-label="Progress"></nav>
+  <main id="main"></main>
+</div>
+
+<footer>A Launch Mode by structure exercise · Module 6: Money</footer>
+<div id="live" class="sr" aria-live="polite"></div>
+
+<script>
+(function(){
+"use strict";
+
+/* ---------- Constants ---------- */
+// TODO(Blimi): Replace with the exact Module 6 lesson URL when you have it.
+const COURSE_URL = "https://www.blimiadler.com/products/launch-mode-by-pivot-yes";
+const STORE_KEY = "structure-launch-m6-money-snapshot-v1";
+const SCHEMA = 1;
+const STEP_NAMES = ["Welcome","Your business","Startup costs","Monthly costs","Funding","Price one job","Jobs needed","Cash picture","Money habits","Your snapshot"];
+
+// TODO(Blimi): Presets copied from Appendix A (current freebie). Confirm or edit.
+const IND = {
+  trade:{name:"Trade Contractor",tag:"Electrician, plumber, HVAC & similar",cogs:35,first:2,
+    note:"Materials and parts usually run about 35% of a job. First calls often come in within a few weeks through referrals or lead sites, but license and insurance paperwork takes time, so plan for first sales around month 2.",
+    bare:{req:[["Trade License",300,"once"],["Liability Insurance",150,"mo"],["Tools & Equipment",3000,"once"],["Work Vehicle (Used Van/Truck)",6000,"once"],["Starting Materials Stock",1000,"once"]],
+          opt:[["Scheduling/Invoicing Software",40,"mo"],["Marketing/Website",400,"once"],["Apprentice/Helper",2500,"mo"]]},
+    growth:{req:[["Trade License",300,"once"],["Liability Insurance",300,"mo"],["Tools & Equipment (Full Set)",8000,"once"],["Work Vehicles (2)",15000,"once"],["Materials Stock",3000,"once"]],
+          opt:[["Scheduling/Invoicing Software",100,"mo"],["Marketing/Website",1500,"once"],["Crew (2 Techs)",8000,"mo"]]}},
+  gc:{name:"Construction GC",tag:"General contracting & project builds",cogs:0,first:3,
+    note:"If you bill cost-plus, your job price is your contracting fee, typically 10–25% on top of cost, so keep direct costs at or near zero. Only count materials and subs as direct costs if they're built into a flat price. The bid-and-permit cycle often takes 6–10 weeks before your first paid draw, so first sales often land around month 3.",
+    bare:{req:[["Contractor License & Bonding",800,"once"],["Liability + Workers Comp Insurance",250,"mo"],["Basic Tools & Equipment",2500,"once"],["Work Truck (Used)",8000,"once"],["Business Registration",150,"once"]],
+          opt:[["Project Management Software",60,"mo"],["Office/Storage Space",800,"mo"],["Marketing/Website",500,"once"],["Subcontractor Deposits",2000,"once"]]},
+    growth:{req:[["Contractor License & Bonding",800,"once"],["Liability + Workers Comp Insurance",500,"mo"],["Full Equipment Set",8000,"once"],["Work Trucks (2)",20000,"once"],["Business Registration",150,"once"]],
+          opt:[["Crew (2–3 Hires)",9000,"mo"],["Project Management Software (Team)",200,"mo"],["Office/Yard Space",1800,"mo"],["Marketing/Website",2000,"once"],["Subcontractor Deposits",6000,"once"]]}},
+  people:{name:"People-Based Services",tag:"Cleaning, staffing & crew-based services",cogs:45,first:1,
+    note:"Crew pay is your biggest cost. Most of these businesses hire once contracts are lined up, so revenue can start as soon as you open, often in month 1. If crew wages are already in your monthly costs, keep per-job labor low so you don't count it twice.",
+    bare:{req:[["Staff Wages (First Crew)",4000,"mo"],["Supplies & Equipment",800,"once"],["Liability + Workers Comp Insurance",300,"mo"],["Vehicle/Transportation",400,"mo"],["Uniforms",200,"once"]],
+          opt:[["Scheduling/Client Software",60,"mo"],["Marketing Budget",400,"once"],["Additional Staff",3000,"mo"]]},
+    growth:{req:[["Staff Wages (Full Crew)",12000,"mo"],["Supplies & Equipment",2000,"once"],["Liability + Workers Comp + Bonding",600,"mo"],["Vehicles (2)",1200,"mo"],["Uniforms & Branding",600,"once"]],
+          opt:[["Scheduling/Client Software (Premium)",150,"mo"],["Marketing Budget",1500,"mo"],["Additional Staff/Supervisor",6000,"mo"]]}},
+  expertise:{name:"Expertise-Based Services",tag:"Consultants, architects, photographers, bookkeepers",cogs:10,first:3,
+    note:"Your main cost is your own time, so direct costs stay low (around 10%). Referral and proposal cycles often take 6–12 weeks, so month 3 is a realistic start.",
+    bare:{req:[["Laptop & Equipment",1500,"once"],["Software Subscriptions",80,"mo"],["Business Registration & Insurance",400,"once"],["Website/Portfolio",300,"once"]],
+          opt:[["Co-Working Space",300,"mo"],["Marketing Budget",300,"mo"],["Virtual Assistant",800,"mo"],["Professional Certification",600,"once"]]},
+    growth:{req:[["Laptop & Equipment (Upgraded)",3500,"once"],["Software Subscriptions (Full Suite)",250,"mo"],["Business Registration & Insurance",600,"once"],["Website/Portfolio (Custom)",2000,"once"]],
+          opt:[["Office/Studio Space",1200,"mo"],["Marketing Budget",1500,"mo"],["Assistant/Associate",3500,"mo"],["Professional Certification",1200,"once"]]}},
+  retail:{name:"Retail",tag:"Storefront or online product sales",cogs:50,first:1,
+    note:"Most of your direct cost is the product itself. 50% is a common starting point; check it against supplier quotes. Inventory and a storefront or online listing are usually the only gate to selling, so if you open with stock, sales can start in month 1.",
+    bare:{req:[["Starting Inventory",3000,"once"],["POS System & Card Reader",300,"once"],["Business License & Registration",150,"once"],["General Liability Insurance",60,"mo"],["Online Store / Hosting",30,"mo"]],
+          opt:[["Storefront Lease",1800,"mo"],["Part-Time Staff",1600,"mo"],["Signage & Branding",400,"once"],["Launch Marketing Budget",500,"once"],["Shipping/Delivery Setup",300,"once"]]},
+    growth:{req:[["Starting Inventory (Larger)",8000,"once"],["POS System (Multi-Terminal)",900,"once"],["Business License & Registration",150,"once"],["General Liability Insurance",120,"mo"],["Storefront Lease",2500,"mo"]],
+          opt:[["Full-Time Staff (1–2)",5000,"mo"],["Signage & Branding",1200,"once"],["Marketing Budget (Ongoing)",1500,"mo"],["Delivery Fleet/Setup",2000,"once"],["Second Location Scouting",5000,"once"]]}}
+};
+const ORDER = ["trade","gc","people","expertise","retail"];
+const SIZES = {bare:["Bare-Bones Start","Minimum viable setup: get open with the essentials, add on as revenue proves it out."],
+               growth:["Growth-Ready Start","Fuller setup from day one: more capacity, more capital, faster growth ceiling."]};
+// TODO(Blimi): Lines matching these words start as TBD. Recommended default from the spec.
+const TBD_RE = /licen|permit|insur|legal|account|bond/i;
+const LABOR_RE = /apprentice|helper|crew|staff|assistant|associate/i;
+const SPACE_RE = /lease|space|rent|office|studio|workspace|yard/i;
+const SOURCES = ["Savings","Loan","Investors","Grants","Friends / family","Revenue from first jobs","Other"];
+const INVOICE = ["Client name","What was delivered","Amount owed","Due date","How to pay","Invoice number"];
+const TERMS = ["50% deposit / 50% on completion","Due on receipt","Net 15","Net 30","Other"];
+
+const TIPS = {
+  startupVsMonthly:"Startup costs are paid once to get open: tools, licenses, a website. Monthly costs come back every month, even in a month with no sales.",
+  tbd:"You don't have a final quote yet. Enter your best guess and keep going. It still counts in your totals, marked as an estimate.",
+  ownersPay:"What you need the business to pay you each month, once it can. If you leave it out of break-even, the math only covers your bills, not a paycheck.",
+  hiredLabor:"Pay to someone who works for you on a schedule, whether or not a given job is booked. Not your owner's pay, and not a helper hired for one job.",
+  hourlyRate:"What you want to earn for each hour of your time. It helps build a price. It is not added to monthly costs and not subtracted again later.",
+  directCost:"Money you spend only because you did this job: materials, helpers or subs, job-only fees. No job, no direct cost.",
+  overheadShare:"Your monthly costs split across the jobs you plan to do, so each job carries its part of rent, insurance, and your pay.",
+  margin:"Extra cushion on top of your costs, as a share of the price. 20% means 20 cents of every dollar is cushion.",
+  grossProfit:"Your price minus the direct cost of the job. It's what's left to pay your monthly costs, and then your profit.",
+  breakEven:"The number of jobs a month where what you earn on jobs exactly covers your monthly costs, with nothing left over and nothing short.",
+  runway:"How many months you could keep paying monthly costs before the business pays for itself. Minimum 3, ideally 6.",
+  cashRequired:"The most cash you'd need at your lowest point in the first six months: your startup costs plus the deepest shortfall before sales catch up. Steps 4, 7, and your snapshot all use this same number.",
+  cogs:"Direct cost as a share of sales. Sell $1,000 and spend $350 on materials and parts, and that's 35%.",
+  firstSales:"The month you expect your first paid job. Months before it still have monthly costs.",
+  monthsBack:"How many months of money left over (after costs and your pay) it takes to earn back what you spent to start."
+};
+
+/* ---------- Helpers ---------- */
+const $ = (s,r=document)=>r.querySelector(s);
+const esc = s => String(s==null?"":s).replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+function n(x){ if(x===null||x===undefined||typeof x==="boolean") return null; const s=String(x).replace(/[$,\s%]/g,""); if(s===""||s==="-"||s==="."||s==="-.") return null; const f=parseFloat(s); return isFinite(f)?f:null; }
+function v(x){ const r=n(x); return r==null?0:Math.max(0,r); }
+function iv(x){ const r=n(x); return r==null?null:Math.max(0,Math.floor(r)); }
+function money(x){ if(x==null||!isFinite(x)) return "—"; const r=Math.round(x); const s="$"+Math.abs(r).toLocaleString("en-US"); return r<0?"−"+s:s; }
+function compact(x){ const a=Math.abs(x), sign=x<0?"−":""; if(a>=1000){ const k=Math.round(a/100)/10; return sign+"$"+(k%1===0?k.toFixed(0):k.toFixed(1))+"k"; } return sign+"$"+Math.round(a); }
+function one(x){ return (Math.round(x*10)/10).toFixed(1); }
+function fmtIn(x){ const s=String(x==null?"":x).trim(); if(s==="") return ""; const r=n(s); if(r==null) return s; return r.toLocaleString("en-US",{maximumFractionDigits:2}); }
+function netLabel(c){ return c.opIncluded&&c.ownersPay>0?"Left over after costs and your pay":"Left over after costs"; }
+function flagText(f){ return f==="gap"?"CASH GAP AHEAD":f==="need"?"CASH NEEDED":"ON TRACK"; }
+function isoInDays(d){ const t=new Date(); t.setDate(t.getDate()+d); return t.getFullYear()+"-"+String(t.getMonth()+1).padStart(2,"0")+"-"+String(t.getDate()).padStart(2,"0"); }
+function plural(k,w){ return k+" "+w+(k===1?"":"s"); }
+function jobsW(k){ return k===1?"job":"jobs"; }
+function monthsText(m){ if(m==null) return "Doesn’t earn back startup at this volume"; if(m===0) return "No startup to earn back"; if(m<1) return "less than 1 month"; return one(m)+" months"; }
+function get(o,p){ return p.split(".").reduce((a,k)=>a==null?a:a[k],o); }
+function set(o,p,val){ const ks=p.split("."); let a=o; for(let i=0;i<ks.length-1;i++) a=a[ks[i]]; a[ks[ks.length-1]]=val; }
+let _uid=0; const nid=()=> "l"+Date.now().toString(36)+(_uid++).toString(36);
+let _tip=0;
+function tipParts(key,label){ const id="tip"+(_tip++); return [
+  `<button type="button" class="tip" data-act="tip" aria-expanded="false" aria-controls="${id}" aria-label="What is ${esc(label)}?"></button>`,
+  `<span class="tiptext" id="${id}" hidden>${esc(TIPS[key])}</span>` ]; }
+
+/* ---------- State ---------- */
+function defaults(){ return {
+  v:SCHEMA, step:0, maxStep:0, example:false, industry:null, size:"bare", lines:[],
+  ownersPay:{amt:"",status:"confirmed"}, includeOwnersPay:true,
+  runwayMonths:"", availableCash:"", sources:[], sourceOther:"",
+  svc:{name:"My core offer",hours:"",rate:"",materials:"",helpers:"",otherDirect:"",plannedJobs:"",margin:"0",mktLow:"",mktHigh:"",finalPrice:"",finalOverride:false},
+  productOn:false, productTouched:false,
+  prod:{name:"",unitCost:"",labor:"",overheadShare:"",ohOverride:false,shipping:"0",margin:"0",mktLow:"",mktHigh:"",finalPrice:"",finalOverride:false},
+  core:"service",
+  scen:{slow:"",expected:"",great:"",t:{slow:false,expected:false,great:false}},
+  cash:{mode:"jobs",inclAvail:true,firstMonth:"",fmT:false,firstJobs:"",fjT:false,growth:"0",firstSales:"",growthDollars:"",directPct:"",pctT:false},
+  habits:{bank:"",bankDate:"",invoice:[false,false,false,false,false,false],terms:[],termsText:"",taxPct:"",accountant:"",
+          quarters:["January 15","April 15","June 15","September 15"],weekly:false,tool:"",toolOther:"",goal:""},
+  sentence:"", sentenceEdited:false
+};}
+function merge(d,o){ if(!o||typeof o!=="object") return d; for(const k of Object.keys(d)){ if(!(k in o)) continue; const dv=d[k], ov=o[k];
+  if(Array.isArray(dv)) d[k]=Array.isArray(ov)?ov:dv;
+  else if(dv&&typeof dv==="object") d[k]=merge(dv,ov);
+  else if(typeof ov===typeof dv || dv===null) d[k]=ov; }
+  return d; }
+function load(){ try{ const raw=localStorage.getItem(STORE_KEY); if(!raw) return defaults(); const o=JSON.parse(raw);
+  if(!o||o.v!==SCHEMA) return defaults(); const s=merge(defaults(),o);
+  if(!Array.isArray(s.lines)) s.lines=[]; s.lines=s.lines.filter(l=>l&&typeof l==="object"&&l.id);
+  if(s.industry&&!IND[s.industry]) s.industry=null; return s; }catch(e){ return defaults(); } }
+let state = load();
+let saveTimer=null, canSave=true;
+function save(){ clearTimeout(saveTimer); saveTimer=setTimeout(()=>{ try{ localStorage.setItem(STORE_KEY,JSON.stringify(state)); $("#saved").textContent="Saved on this device"; }
+  catch(e){ canSave=false; $("#saved").textContent="Can’t save in this browser. Download your Excel file before you leave."; } },300); }
+function hasData(){ return !!(state.industry||state.lines.length||n(state.svc.finalPrice)||n(state.svc.hours)||n(state.ownersPay.amt)); }
+
+function buildLines(id,size){
+  const set_=IND[id][size==="growth"?"growth":"bare"];
+  const mk=(arr,kind)=>arr.map(([name,amt,per])=>({id:nid(),name,amt:String(amt),period:per,kind,on:kind!=="opt",
+    status:TBD_RE.test(name)?"tbd":"confirmed",labor:per==="mo"&&LABOR_RE.test(name)}));
+  const lines=mk(set_.req,"req").concat(mk(set_.opt,"opt"));
+  const mo=lines.filter(l=>l.period==="mo");
+  if(!mo.some(l=>SPACE_RE.test(l.name))) lines.push({id:nid(),name:"Rent or workspace",amt:"",period:"mo",kind:"opt",on:false,status:"confirmed",labor:false});
+  if(!mo.some(l=>l.labor)) lines.push({id:nid(),name:"Hired labor (monthly)",amt:"",period:"mo",kind:"opt",on:false,status:"confirmed",labor:true});
+  return lines;
+}
+function monthlyOrdered(lines){
+  const rank=l=> SPACE_RE.test(l.name)?0 : l.kind==="req"?1 : l.labor?3 : 2;
+  return lines.filter(l=>l.period==="mo"&&l.kind!=="custom").map((l,i)=>[l,i]).sort((a,b)=>rank(a[0])-rank(b[0])||a[1]-b[1]).map(x=>x[0]);
+}
+
+function example(){
+  const s=defaults(); s.example=true; s.industry="trade"; s.size="bare";
+  const L=(name,amt,period,status)=>({id:nid(),name,amt:String(amt),period,kind:"req",on:true,status,labor:false});
+  s.lines=[L("Tools and equipment",2800,"once","confirmed"),L("Website and professional email",350,"once","confirmed"),L("Licenses and permits",300,"once","tbd"),
+    L("Branding and design",250,"once","confirmed"),L("Initial supplies (not job-specific paint)",500,"once","confirmed"),L("Legal and accounting setup",700,"once","tbd"),
+    L("Other / contingency",700,"once","confirmed"),
+    L("Rent or workspace",0,"mo","confirmed"),L("Phone and internet",100,"mo","confirmed"),L("Software subscriptions",50,"mo","confirmed"),
+    L("Marketing and advertising",300,"mo","confirmed"),L("Insurance",250,"mo","tbd"),L("Legal and accounting",100,"mo","tbd"),
+    L("Other (fuel, vehicle, fees)",600,"mo","confirmed"),
+    {id:nid(),name:"Hired labor (monthly)",amt:"",period:"mo",kind:"opt",on:false,status:"confirmed",labor:true}];
+  s.ownersPay={amt:"2500",status:"confirmed"};
+  s.runwayMonths="3"; s.availableCash="15000"; s.sources=["Savings","Revenue from first jobs"];
+  s.svc={name:"Typical occupied-home interior paint job",hours:"32",rate:"50",materials:"650",helpers:"0",otherDirect:"0",plannedJobs:"4",margin:"0",mktLow:"2800",mktHigh:"4200",finalPrice:"3500",finalOverride:true};
+  Object.assign(s.cash,{firstMonth:"2",fmT:true,firstJobs:"2",fjT:true,growth:"1"});
+  Object.assign(s.habits,{bank:"will",bankDate:isoInDays(30),invoice:[true,true,true,true,true,true],terms:["50% deposit / 50% on completion"],taxPct:"25",
+    accountant:"I’ll find an accountant in the first 90 days",weekly:true,tool:"Spreadsheet"});
+  s.step=1; s.maxStep=9; return s;
+}
+
+/* ---------- Math ---------- */
+function market(price,low,high){
+  if(!(price>0)) return null;
+  if(low==null||high==null) return {t:"none",msg:"Add a market range to compare."};
+  if(high<low) return {t:"bad",msg:"Your high is lower than your low. Fix the range to compare."};
+  if(price<low) return {t:"below",msg:"Below the market range you entered. That can be a starting tactic, but make sure it still covers your costs."};
+  if(price>high) return {t:"above",msg:"Above the market range you entered. That’s fine if you can explain the value; be ready for sticker shock."};
+  return {t:"in",msg:"Inside the market range you entered."};
+}
+function compute(s){
+  const c={}; const ind=IND[s.industry]||null; c.ind=ind;
+  const act=s.lines.filter(l=>l.kind!=="opt"||l.on);
+  const once=act.filter(l=>l.period==="once"), mo=act.filter(l=>l.period==="mo");
+  const sumA=a=>a.reduce((t,l)=>t+v(l.amt),0);
+  c.once=once; c.mo=mo;
+  c.startupTotal=sumA(once);
+  const oT=once.filter(l=>l.status==="tbd");
+  c.startupTbd=sumA(oT); c.startupTbdCount=oT.length; c.startupConfirmed=c.startupTotal-c.startupTbd;
+  c.monthlyBills=sumA(mo); c.ownersPay=v(s.ownersPay.amt); c.opIncluded=!!s.includeOwnersPay;
+  c.overhead=c.monthlyBills+(c.opIncluded?c.ownersPay:0);
+  const mT=mo.filter(l=>l.status==="tbd"); const opTbd=c.opIncluded&&s.ownersPay.status==="tbd";
+  c.monthlyTbd=sumA(mT)+(opTbd?c.ownersPay:0); c.monthlyTbdCount=mT.length+(opTbd?1:0);
+  c.monthlyConfirmed=c.overhead-c.monthlyTbd;
+  c.tbdList=oT.map(l=>[l.name||"Unnamed cost","startup",v(l.amt)]).concat(mT.map(l=>[l.name||"Unnamed cost","monthly",v(l.amt)]));
+  if(opTbd) c.tbdList.push(["Owner’s pay","monthly",c.ownersPay]);
+  c.tbdCount=c.tbdList.length;
+
+  c.runway=iv(s.runwayMonths);
+  // Runway goal = months of monthly costs the student wants as a cushion (informational only).
+  c.runwayFunding=c.runway!=null?c.overhead*c.runway:null;
+  const av=n(s.availableCash); c.avail=av==null?null:Math.max(0,av);
+
+  const sv=s.svc;
+  c.timeValue=v(sv.hours)*v(sv.rate);
+  c.direct=v(sv.materials)+v(sv.helpers)+v(sv.otherDirect);
+  const pj=n(sv.plannedJobs); c.planned=(pj!=null&&pj>0)?pj:null;
+  c.ohShare=c.planned?c.overhead/c.planned:null;
+  c.ctc=c.timeValue+c.direct+(c.ohShare||0);
+  const m=v(sv.margin); c.marginErr=m>=100;
+  c.suggested=c.marginErr?null:(m>0?c.ctc/(1-m/100):c.ctc);
+  c.autoFinal=c.suggested>0?Math.round(c.suggested):null;
+  c.finalPrice=sv.finalOverride?v(sv.finalPrice):(c.autoFinal||0);
+  c.gross=c.finalPrice>0?c.finalPrice-c.direct:null;
+  c.leftAfter=(c.gross!=null&&c.ohShare!=null)?c.gross-c.ohShare:null;
+  c.market=market(c.finalPrice,n(sv.mktLow),n(sv.mktHigh));
+
+  c.autoOh=c.ohShare;
+  c.p=null;
+  if(s.productOn){ const p=s.prod, P={};
+    P.direct=v(p.unitCost)+v(p.labor)+v(p.shipping);
+    P.oh=p.ohOverride?v(p.overheadShare):(c.autoOh||0);
+    P.ctc=P.direct+P.oh; const pm=v(p.margin); P.marginErr=pm>=100;
+    P.suggested=P.marginErr?null:(pm>0?P.ctc/(1-pm/100):P.ctc);
+    P.autoFinal=P.suggested>0?Math.round(P.suggested):null;
+    P.finalPrice=p.finalOverride?v(p.finalPrice):(P.autoFinal||0);
+    P.gross=P.finalPrice>0?P.finalPrice-P.direct:null;
+    P.market=market(P.finalPrice,n(p.mktLow),n(p.mktHigh));
+    c.p=P; }
+
+  const sHas=c.finalPrice>0, pHas=!!(c.p&&c.p.finalPrice>0);
+  c.bothPriced=sHas&&pHas;
+  c.track=c.bothPriced?(s.core==="product"?"product":"service"):((pHas&&!sHas)?"product":"service");
+  c.core=c.track==="product"
+    ?{price:c.p.finalPrice,direct:c.p.direct,gross:c.p.gross,name:(s.prod.name||"My product").trim()||"My product"}
+    :{price:c.finalPrice,direct:c.direct,gross:c.gross,name:(sv.name||"My core offer").trim()||"My core offer"};
+  c.hasPrice=c.core.price>0;
+
+  c.beExact=null; c.bePlan=null;
+  if(!c.hasPrice) c.beState="noprice";
+  else if(c.core.gross<0) c.beState="neg";
+  else if(c.core.gross===0) c.beState="zero";
+  else if(c.overhead===0){ c.beState="nooverhead"; c.beExact=0; c.bePlan=0; }
+  else { c.beState="ok"; c.beExact=c.overhead/c.core.gross; c.bePlan=Math.ceil(c.beExact-1e-9); }
+  c.beOk=c.beState==="ok"||c.beState==="nooverhead";
+
+  const base=c.planned?Math.floor(c.planned):(c.beOk?c.bePlan:null);
+  c.autoScen={expected:base,
+    slow:base==null?null:(base===1?0:Math.floor(base*0.5)),
+    great:base==null?null:(base>0?Math.max(Math.round(base*1.5),base+1):0)};
+  c.scen=null;
+  if(c.beOk){ c.scen={};
+    ["slow","expected","great"].forEach(k=>{ const j=s.scen.t[k]?iv(s.scen[k]):c.autoScen[k];
+      if(j==null){ c.scen[k]=null; return; }
+      const rev=j*c.core.price, dir=j*c.core.direct, gp=j*c.core.gross, net=gp-c.overhead;
+      const months=net>0?(c.startupTotal===0?0:c.startupTotal/net):null;
+      c.scen[k]={jobs:j,rev,dir,gp,net,months}; }); }
+
+  c.autoFm=ind?ind.first:1;
+  let fm=s.cash.fmT?iv(s.cash.firstMonth):c.autoFm; if(fm==null||fm<1) fm=1; if(fm>6) fm=6; c.fm=fm;
+  c.autoFj=(c.scen&&c.scen.slow)?c.scen.slow.jobs:0;
+  c.fj=s.cash.fjT?(iv(s.cash.firstJobs)||0):c.autoFj;
+  c.growth=iv(s.cash.growth)||0;
+  c.autoPct=c.hasPrice?Math.round(c.core.direct/c.core.price*1000)/10:(ind?ind.cogs:0);
+  let pct=s.cash.pctT?v(s.cash.directPct):c.autoPct; c.pctClamped=false; if(pct>=100){ pct=99; c.pctClamped=true; } c.pct=pct;
+  c.cashMode=s.cash.mode==="dollars"?"dollars":"jobs";
+  c.cashBlocked=c.cashMode==="jobs"&&!c.hasPrice;
+  c.cash=null;
+  if(!c.cashBlocked){ const months=[]; let cum=-c.startupTotal; let deepest=Math.min(0,cum);
+    for(let mm=1;mm<=6;mm++){ let jobs=null, rev, dir;
+      if(c.cashMode==="jobs"){ jobs=mm<fm?0:(mm===fm?c.fj:c.fj+(mm-fm)*c.growth); jobs=Math.max(0,jobs); rev=jobs*c.core.price; dir=jobs*c.core.direct; }
+      else { const fs=v(s.cash.firstSales), gd=v(s.cash.growthDollars); rev=mm<fm?0:fs+(mm-fm)*gd; rev=Math.max(0,rev); dir=rev*pct/100; }
+      const net=rev-dir-c.overhead; cum+=net; deepest=Math.min(deepest,cum);
+      months.push({m:mm,jobs,rev,dir,net,cum}); }
+    const required=-deepest;
+    // Flag compares cash needed against the cash the student entered (Step 4).
+    const flag=c.avail!=null?(c.avail>=required?"ok":"gap"):(required>0?"need":"ok");
+    const offset=(c.avail!=null&&s.cash.inclAvail!==false)?c.avail:0;
+    c.cash={start:-c.startupTotal,months,deepest,required,shortfall:Math.max(0,required-c.startupTotal),flag,offset}; }
+  // One definition of "cash needed" everywhere: startup + deepest shortfall (the low point of the six-month projection).
+  c.cashNeeded=c.cash?c.cash.required:null;
+  c.gap=(c.avail!=null&&c.cashNeeded!=null)?c.cashNeeded-c.avail:null;
+  c.spare=(c.gap!=null&&c.gap<=0)?-c.gap:null;
+
+  c.invoiceCount=s.habits.invoice.filter(Boolean).length;
+  return c;
+}
+function autoSentence(c){
+  if(!c.beOk||!c.scen||!c.scen.expected) return "";
+  const e=c.scen.expected, be=c.bePlan;
+  const planPart=e.jobs===be?"and I’m planning for exactly that":`and I’m planning for ${e.jobs}`;
+  let t=c.beState==="nooverhead"
+    ?`My monthly costs are $0 in this plan, and I’m planning for ${e.jobs} ${jobsW(e.jobs)} a month.`
+    :`I need ${be} ${jobsW(be)} a month to cover my costs${c.opIncluded&&c.ownersPay>0?", including my pay,":""} ${planPart}.`;
+  if(e.net>0){
+    const tail=c.startupTotal===0?"and I have no startup costs to earn back"
+      :(e.months<1?`and I’ll earn back my ${money(c.startupTotal)} startup in less than 1 month`
+                  :`and I’ll earn back my ${money(c.startupTotal)} startup in about ${one(e.months)} months`);
+    t+=` At ${e.jobs} ${jobsW(e.jobs)} a month, I keep about ${money(e.net)} after ${c.opIncluded&&c.ownersPay>0?"costs and my pay":"costs"}, ${tail}.`;
+  } else {
+    t+=` At ${e.jobs} ${jobsW(e.jobs)} a month I don’t cover my costs yet, so I will raise my price, lower costs, or plan for more jobs before I treat this as a finished plan.`;
+  }
+  if(c.tbdCount>0) t+=" Some of my costs are still estimates I need to quote.";
+  return t;
+}
+function currentSentence(c){ return state.sentenceEdited?state.sentence:autoSentence(c); }
+
+/* ---------- Field builders ---------- */
+function F(o){
+  const type=o.type||"money"; const val=get(state,o.path);
+  const im=type==="int"?"numeric":"decimal";
+  const [tb,tt]=o.tip?tipParts(o.tip,o.tipLabel||o.label):["",""];
+  const desc=o.hint?` aria-describedby="${o.id}-h"`:"";
+  const inp=`<input id="${o.id}" type="text"${type!=="text"?` inputmode="${im}"`:""} data-path="${o.path}" data-type="${type}"${o.auto?` data-auto="${o.auto}"`:""}${o.flag?` data-flag="${o.flag}"`:""} value="${esc(type==="money"?fmtIn(val):val)}"${o.ph?` placeholder="${esc(o.ph)}"`:""}${desc} autocomplete="off">`;
+  const w=type==="money"?`<div class="affix pre"><span aria-hidden="true">$</span>${inp}</div>`:type==="pct"?`<div class="affix suf">${inp}<span aria-hidden="true">%</span></div>`:inp;
+  return `<div class="field${o.cls?" "+o.cls:""}"><div class="fhead"><label for="${o.id}">${o.label}</label>${tb}</div>${tt}${w}${o.hint?`<p class="hint" id="${o.id}-h">${o.hint}</p>`:""}</div>`;
+}
+function head(n_,title,help,tipKey,tipLabel){
+  const [tb,tt]=tipKey?tipParts(tipKey,tipLabel):["",""];
+  return `<div class="shead"><p class="stepno">Step ${n_} of 9</p><h2 id="stitle" tabindex="-1">${title}</h2><p class="help">${help}${tb?" ":""}</p>${tb?`<div class="fhead"><span class="hint">${esc(tipLabel)}</span>${tb}</div>${tt}`:""}</div>`;
+}
+function nav(note){
+  return `<div class="nav noprint">${state.step>1?`<button type="button" class="btn ghost" data-act="back">Back</button>`:"<span></span>"}<div class="nav-right">${note?`<p class="hint">${note}</p>`:""}${state.step<9?`<button type="button" class="btn" data-act="next">Continue</button>`:""}</div></div>`;
+}
+function exampleBanner(){ return state.example?`<p class="banner noprint">You’re looking at the Fresh Coat Painting example. Edit anything to see the math change, or use Start over to enter your own numbers.</p>`:""; }
+
+function lineRow(l){
+  const opt=l.kind==="opt", cus=l.kind==="custom", off=opt&&!l.on;
+  const nm=l.name||"this cost";
+  const name=cus
+    ?`<label class="sr" for="nm-${l.id}">Cost name</label><input id="nm-${l.id}" type="text" data-line="${l.id}" data-field="name" value="${esc(l.name)}" placeholder="What is it?" autocomplete="off">`
+    :`<label for="${opt?"on-":"amt-"}${l.id}">${esc(l.name)}</label>${l.labor?`<span class="tag">Hired labor</span>`:""}`;
+  return `<div class="line${l.status==="tbd"?" is-tbd":""}${off?" is-off":""}">
+    <div class="lchk">${opt?`<input type="checkbox" id="on-${l.id}" data-line="${l.id}" data-field="on"${l.on?" checked":""}>`:""}</div>
+    <div class="lname">${name}</div>
+    <div class="lamt"><label class="sr" for="amt-${l.id}">Amount for ${esc(nm)}</label><div class="affix pre"><span aria-hidden="true">$</span><input id="amt-${l.id}" type="text" inputmode="decimal" data-line="${l.id}" data-field="amt" value="${esc(fmtIn(l.amt))}" autocomplete="off"></div></div>
+    <div class="lstat"><label class="sr" for="st-${l.id}">Status for ${esc(nm)}</label><select id="st-${l.id}" data-line="${l.id}" data-field="status"><option value="confirmed"${l.status!=="tbd"?" selected":""}>Confirmed</option><option value="tbd"${l.status==="tbd"?" selected":""}>TBD</option></select></div>
+    <div class="rm">${cus?`<button type="button" class="link" data-act="removeLine" data-id="${l.id}" aria-label="Remove ${esc(nm)}">Remove</button>`:""}</div>
+  </div>`;
+}
+function lhead(){ const [tb,tt]=tipParts("tbd","TBD"); return `<div class="lhead" aria-hidden="false"><span></span><span>Cost</span><span>Amount</span><span class="fhead">Status${tb}</span><span></span></div>${tt}`; }
+function lblock(title,items,hint){ if(!items.length) return ""; return `<div class="lblock"><h3>${title}</h3>${hint?`<p class="hint">${hint}</p>`:""}${items.map(lineRow).join("")}</div>`; }
+
+/* ---------- Steps ---------- */
+function stepWelcome(){
+  const resume=state.maxStep>1?`<button type="button" class="btn ghost" data-act="goto" data-step="${state.step>0?state.step:state.maxStep}">Pick up where you left off</button>`:"";
+  return `<section class="step">
+    <h1 id="stitle" tabindex="-1">Module 6: Your Money Snapshot</h1>
+    <p class="lede">This calculator does the math. You enter the numbers you have, and mark anything you’re still quoting. By the end you’ll have a price for one real job, the number of jobs you need each month, and a one-page Money Snapshot to paste into your Business Blueprint.</p>
+    <p class="help">Estimates are fine. You can come back and replace them with quotes.</p>
+    <div class="actions"><button type="button" class="btn cta" data-act="start">Start with my numbers</button><button type="button" class="btn ghost" data-act="loadExample">See it with a sample painting business</button>${resume}</div>
+    <p class="hint">Your work is saved in this browser on this device. It is not sent to us. Use the same browser when you come back, or download your Excel file.</p>
+  </section>`;
+}
+function stepBusiness(){
+  const cards=ORDER.map(id=>{ const d=IND[id], on=state.industry===id;
+    return `<button type="button" class="ind${on?" on":""}" data-act="industry" data-id="${id}" aria-pressed="${on}"><span class="ind-name">${d.name}</span><span class="ind-tag">${d.tag}</span>${on?`<span class="picked">Selected</span>`:""}</button>`; }).join("");
+  const sizes=Object.keys(SIZES).map(k=>{ const on=state.size===k;
+    return `<button type="button" class="size${on?" on":""}" data-act="size" data-size="${k}" aria-pressed="${on}"><span class="ind-name">${SIZES[k][0]}</span><span class="ind-tag">${SIZES[k][1]}</span>${on?`<span class="picked">Selected</span>`:""}</button>`; }).join("");
+  return `<section class="step">${exampleBanner()}
+    <div class="shead"><p class="stepno">Step 1 of 9</p><h2 id="stitle" tabindex="-1">What kind of business are you building?</h2><p class="help">Pick the closest fit. We’ll start you with typical costs you can edit or mark TBD.</p></div>
+    <div class="inds" role="group" aria-label="Kind of business">${cards}</div>
+    ${state.industry?`<p class="note">${IND[state.industry].note}</p>`:""}
+    <p class="err" id="indErr" hidden>Pick the closest kind of business to continue.</p>
+    <h3>How are you starting?</h3>
+    <div class="sizes" role="group" aria-label="Starting size">${sizes}</div>
+    ${nav()}</section>`;
+}
+function stepStartup(){
+  const once=state.lines.filter(l=>l.period==="once");
+  return `<section class="step">${exampleBanner()}
+    ${head(2,"What does it cost to get open?","These are one-time costs. If you don’t have a quote yet, enter your best estimate and mark it TBD.","startupVsMonthly","Startup vs monthly costs")}
+    <div class="well">${lhead()}
+      ${lblock("Required",once.filter(l=>l.kind==="req"))}
+      ${lblock("Only if it applies to you",once.filter(l=>l.kind==="opt"),"Check the ones you’ll pay for.")}
+      <div class="lblock"><h3>Your own costs</h3>${once.filter(l=>l.kind==="custom").map(lineRow).join("")||`<p class="hint">Add anything missing: permits, deposits, a trailer, a first-aid kit.</p>`}</div>
+      <button type="button" class="btn ghost small addrow" data-act="addCustom" data-period="once">Add a cost</button>
+    </div>
+    <div class="totbox" data-out="startupTotals" aria-live="polite"></div>
+    ${nav()}</section>`;
+}
+function stepMonthly(){
+  const ordered=monthlyOrdered(state.lines);
+  const cus=state.lines.filter(l=>l.period==="mo"&&l.kind==="custom");
+  const [tbO,ttO]=tipParts("ownersPay","owner’s pay"); const [tbL,ttL]=tipParts("hiredLabor","hired labor");
+  return `<section class="step">${exampleBanner()}
+    ${head(3,"What does it cost to stay open?","These are the bills that show up even if you don’t sell anything this month. Put rent or workspace here, not later. Owner’s pay has its own line so it doesn’t get mixed up with hired help.")}
+    <div class="well">${lhead()}
+      <div class="lblock">${ordered.map(lineRow).join("")}</div>
+      <div class="fhead"><span class="hint">Lines tagged Hired labor are pay to people on a schedule.</span>${tbL}</div>${ttL}
+      <div class="lblock"><h3>Your own costs</h3>${cus.map(lineRow).join("")||`<p class="hint">Add anything missing: fuel, phone, bookkeeping, loan payments.</p>`}</div>
+      <button type="button" class="btn ghost small addrow" data-act="addCustom" data-period="mo">Add a monthly cost</button>
+    </div>
+    <div class="well">
+      <div class="fhead"><h3>Owner’s pay</h3>${tbO}</div>${ttO}
+      <div class="line${state.ownersPay.status==="tbd"?" is-tbd":""}">
+        <div class="lchk"></div>
+        <div class="lname"><label for="op-amt">What you need the business to pay you, once it can</label></div>
+        <div class="lamt"><div class="affix pre"><span aria-hidden="true">$</span><input id="op-amt" type="text" inputmode="decimal" data-path="ownersPay.amt" data-type="money" value="${esc(fmtIn(state.ownersPay.amt))}" autocomplete="off"></div></div>
+        <div class="lstat"><label class="sr" for="op-st">Status for owner’s pay</label><select id="op-st" data-path="ownersPay.status" data-rerender="1"><option value="confirmed"${state.ownersPay.status!=="tbd"?" selected":""}>Confirmed</option><option value="tbd"${state.ownersPay.status==="tbd"?" selected":""}>TBD</option></select></div>
+        <div></div>
+      </div>
+      <label class="check"><input type="checkbox" id="op-inc" data-path="includeOwnersPay"${state.includeOwnersPay?" checked":""}> <span>Include owner’s pay in my break-even and cash picture</span></label>
+      <p class="hint">When this is on, “monthly costs” everywhere in this calculator include your owner’s pay. Turn it off and break-even only covers your bills, not a paycheck.</p>
+    </div>
+    ${glossary()}
+    <div class="totbox" data-out="monthlyTotals" aria-live="polite"></div>
+    ${nav()}</section>`;
+}
+function glossary(){ return `<aside class="gloss"><strong>Don’t count the same dollar twice.</strong> Owner’s pay is your monthly take-home target. Your hourly rate helps you set a price. Helpers are what you pay someone else on this job. Only helpers (and materials and other job costs) are subtracted when we calculate gross profit per job.</aside>`; }
+function stepFunding(){
+  const src=SOURCES.map((x,i)=>`<label class="check"><input type="checkbox" id="src-${i}" data-list="sources" value="${esc(x)}"${state.sources.includes(x)?" checked":""}${x==="Other"?` data-rerender="1"`:""}> <span>${esc(x)}</span></label>`).join("");
+  return `<section class="step">${exampleBanner()}
+    ${head(4,"How will you fund the start?","Runway is how long you can operate before the business has to support itself. Minimum 3 months, ideally 6.")}
+    <div class="well"><div class="grid2">
+      ${F({id:"f-run",label:"Months of runway you want",path:"runwayMonths",type:"int",hint:"Minimum 3, ideally 6.",tip:"runway",tipLabel:"runway"})}
+      ${F({id:"f-cash",label:"Cash you can put toward the business now",path:"availableCash",hint:"Leave blank if you don’t know yet."})}
+    </div>
+    <fieldset class="well white"><legend>Where will the money come from?</legend><div class="checks">${src}</div>
+      ${state.sources.includes("Other")?F({id:"f-oth",label:"Other source",path:"sourceOther",type:"text"}):""}
+    </fieldset></div>
+    <div data-out="fundingOut" aria-live="polite"></div>
+    ${nav("Next you’ll price one real job. The calculator will do the math.")}</section>`;
+}
+function stepPrice(){
+  const p=state.prod;
+  return `<section class="step">${exampleBanner()}
+    ${head(5,"Price one real job","Don’t build your price from a guess. Build it from your numbers, then check it against the market.")}
+    <div class="well">
+      ${F({id:"p-name",label:"Job or offer name",path:"svc.name",type:"text"})}
+      <div class="grid2">
+        ${F({id:"p-hrs",label:"Hours to deliver",path:"svc.hours",type:"num",hint:"Include prep, the work itself, communication, and follow-up, not only the hours on site."})}
+        ${F({id:"p-rate",label:"Hourly rate",path:"svc.rate",hint:"What you want to earn per hour. This helps set the price. It is not subtracted again later, and it is not the same as hired labor.",tip:"hourlyRate",tipLabel:"hourly rate"})}
+      </div>
+      <h3>Direct costs for this job</h3>
+      <div class="grid3">
+        ${F({id:"p-mat",label:"Materials or supplies",path:"svc.materials",tip:"directCost",tipLabel:"a direct cost"})}
+        ${F({id:"p-help",label:"Helpers / subcontractors",path:"svc.helpers"})}
+        ${F({id:"p-oth",label:"Other direct costs",path:"svc.otherDirect",hint:"Job-specific travel, fees, or software used only for this client."})}
+      </div>
+      <div class="grid2">
+        ${F({id:"p-plan",label:"Planned jobs per month",path:"svc.plannedJobs",type:"num",hint:"A planning number, used only to share your monthly costs across jobs. It can be different from your break-even number, which we calculate next.",tip:"overheadShare",tipLabel:"a share of monthly costs"})}
+        ${F({id:"p-mgn",label:"Desired margin (optional)",path:"svc.margin",type:"pct",hint:"Extra cushion on top of your time, job costs, and a share of monthly costs. Leave at 0 if you just want those covered.",tip:"margin",tipLabel:"margin"})}
+      </div>
+      <div data-out="useExpected"></div>
+      <div class="grid2">
+        ${F({id:"p-lo",label:"Market range: low (optional)",path:"svc.mktLow"})}
+        ${F({id:"p-hi",label:"Market range: high (optional)",path:"svc.mktHigh"})}
+      </div>
+    </div>
+    <div data-out="priceOut" aria-live="polite"></div>
+    <div class="well white">
+      ${F({id:"p-final",label:"Final price",path:"svc.finalPrice",auto:"svcFinal",flag:"svc.finalOverride"})}
+      <div data-out="svcReset"></div>
+      <div data-out="svcMarket" aria-live="polite"></div>
+    </div>
+    <div data-out="grossOut" aria-live="polite"></div>
+
+    <div class="well">
+      <label class="check"><input type="checkbox" id="prod-on" data-path="productOn" data-flag="productTouched" data-rerender="1"${state.productOn?" checked":""}> <span>I also need to price a product</span></label>
+      ${state.productOn?`
+        ${F({id:"q-name",label:"Product name",path:"prod.name",type:"text",ph:"My product"})}
+        <div class="grid2">
+          ${F({id:"q-unit",label:"Cost to make or buy one unit",path:"prod.unitCost"})}
+          ${F({id:"q-lab",label:"Labor (your time) for one unit",path:"prod.labor"})}
+          ${F({id:"q-ship",label:"Shipping or packaging per unit (optional)",path:"prod.shipping"})}
+          ${F({id:"q-oh",label:"Share of monthly costs per unit",path:"prod.overheadShare",auto:"prodOh",flag:"prod.ohOverride",hint:"Filled from your monthly costs ÷ planned jobs. Change it if you want.",tip:"overheadShare",tipLabel:"a share of monthly costs"})}
+          ${F({id:"q-mgn",label:"Desired margin (optional)",path:"prod.margin",type:"pct"})}
+          <span></span>
+          ${F({id:"q-lo",label:"Market range: low (optional)",path:"prod.mktLow"})}
+          ${F({id:"q-hi",label:"Market range: high (optional)",path:"prod.mktHigh"})}
+        </div>
+        <div data-out="prodOut" aria-live="polite"></div>
+        ${F({id:"q-final",label:"Final product price",path:"prod.finalPrice",auto:"prodFinal",flag:"prod.finalOverride"})}
+        <div data-out="prodReset"></div>
+        <div data-out="prodGross" aria-live="polite"></div>
+        <div data-out="coreChoice"></div>`:""}
+    </div>
+    ${nav()}</section>`;
+}
+function stepJobs(){
+  const [tb,tt]=tipParts("breakEven","break-even");
+  return `<section class="step">${exampleBanner()}
+    ${head(6,"How many jobs do you need?","Break-even is the number of jobs a month where what you earn on jobs exactly covers your monthly costs. Then compare it with your plan: a slow month, an expected month, and a great month.")}
+    <div class="fhead"><span class="hint">What is break-even?</span>${tb}</div>${tt}
+    <div data-out="beOut" aria-live="polite"></div>
+    <div class="well">
+      <h3>Jobs per month</h3>
+      <div class="grid3">
+        ${F({id:"s-slow",label:"Slow month",path:"scen.slow",type:"int",auto:"scenSlow",flag:"scen.t.slow"})}
+        ${F({id:"s-exp",label:"Expected month (your plan)",path:"scen.expected",type:"int",auto:"scenExp",flag:"scen.t.expected"})}
+        ${F({id:"s-great",label:"Great month",path:"scen.great",type:"int",auto:"scenGreat",flag:"scen.t.great"})}
+      </div>
+      <p class="hint">We filled these in from your numbers. Change any of them; clear a box to go back to our suggestion.</p>
+    </div>
+    <div data-out="scenOut" aria-live="polite"></div>
+    ${nav()}</section>`;
+}
+function stepCash(){
+  const jobs=state.cash.mode!=="dollars";
+  const note=state.industry?`<p class="note">${IND[state.industry].note}</p>`:"";
+  return `<section class="step">${exampleBanner()}
+    ${head(7,"What could the first six months look like?","This is a scenario, not a prediction. Be honest about a slow start. Many new owners don’t sell in month 1, and monthly costs still show up.")}
+    <div class="toggle" role="group" aria-label="Projection mode"><button type="button" data-act="cashMode" data-mode="jobs" aria-pressed="${jobs}">Project by jobs</button><button type="button" data-act="cashMode" data-mode="dollars" aria-pressed="${!jobs}">Project by dollar sales</button></div>
+    <div class="well">
+      <div class="grid3">
+        ${F({id:"c-fm",label:"First sales in month #",path:"cash.firstMonth",type:"int",auto:"cashFm",flag:"cash.fmT",hint:"1 to 6. Filled from your kind of business.",tip:"firstSales",tipLabel:"the first sales month"})}
+        ${jobs?`
+        ${F({id:"c-fj",label:"Jobs in that first sales month",path:"cash.firstJobs",type:"int",auto:"cashFj",flag:"cash.fjT",hint:"Starts at your slow-month number. A quiet open is fine."})}
+        ${F({id:"c-gr",label:"Jobs added each month after that",path:"cash.growth",type:"int",hint:"A flat increase, not a guess about the market. Example: start at 2 jobs, add 1 each month → 2, 3, 4, 5…"})}`
+        :`
+        ${F({id:"c-fs",label:"First month’s sales",path:"cash.firstSales"})}
+        ${F({id:"c-gd",label:"Growth in sales each month after that",path:"cash.growthDollars"})}
+        ${F({id:"c-pct",label:"Direct cost %",path:"cash.directPct",type:"pct",auto:"cashPct",flag:"cash.pctT",hint:"Filled from your job price and direct cost when you have them. Change it if you want.",tip:"cogs",tipLabel:"direct cost %"})}`}
+      </div>
+      ${note}
+    </div>
+    <div data-out="cashOut" aria-live="polite"></div>
+    ${nav()}</section>`;
+}
+function stepHabits(){
+  const h=state.habits;
+  const bankOpts=[["have","I have opened a dedicated business account"],["will","I will open one by a set date"],["help","I need help figuring this out"]];
+  const bank=bankOpts.map(([val,txt],i)=>`<label class="check"><input type="radio" name="bank" id="bank-${i}" data-path="habits.bank" data-rerender="1" value="${val}"${h.bank===val?" checked":""}> <span>${txt}</span></label>`).join("");
+  const inv=INVOICE.map((x,i)=>`<label class="check"><input type="checkbox" id="inv-${i}" data-inv="${i}"${h.invoice[i]?" checked":""}> <span>${x}</span></label>`).join("");
+  const terms=TERMS.map((x,i)=>`<label class="check"><input type="checkbox" id="term-${i}" data-list="habits.terms" value="${esc(x)}"${h.terms.includes(x)?" checked":""}> <span>${x}</span></label>`).join("");
+  const q=h.quarters.map((d,i)=>F({id:"q"+i,label:"Reminder "+(i+1),path:"habits.quarters."+i,type:"text"})).join("");
+  const tools=["","Spreadsheet","Wave","QuickBooks","Other"].map(t=>`<option value="${t}"${h.tool===t?" selected":""}>${t||"Choose one"}</option>`).join("");
+  return `<section class="step">${exampleBanner()}
+    ${head(8,"Get paid, and stay on top of the money","A simple system you actually use is better than a complicated one you ignore. Check what you will put in place.")}
+    <fieldset class="well"><legend>Business bank account</legend><div class="checks">${bank}</div>
+      ${h.bank==="will"?`<div class="field" style="max-width:260px"><label for="bank-date">Open by</label><input type="date" id="bank-date" data-path="habits.bankDate" data-type="text" value="${esc(h.bankDate)}"></div>`:""}
+      <p class="hint">Keep business and personal money apart. It makes cash, taxes, and decisions clearer.</p></fieldset>
+    <fieldset class="well"><legend>Invoice must-haves</legend><p class="hint">Every invoice needs all six.</p><div class="checks">${inv}</div><p data-out="invCount" aria-live="polite"></p></fieldset>
+    <fieldset class="well"><legend>Payment terms</legend><div class="checks">${terms}</div>
+      ${F({id:"h-terms",label:"My standard payment terms will be…",path:"habits.termsText",type:"text"})}
+      <p class="hint">Set this before you start the work. If you will take a deposit, confirm the wording with a qualified professional.</p></fieldset>
+    <fieldset class="well"><legend>Taxes</legend>
+      <!-- TODO(Blimi): Approve or rewrite this tax helper text before it goes into the course. -->
+      ${F({id:"h-tax",label:"Tax set-aside",path:"habits.taxPct",type:"pct",cls:"narrow",hint:"This is a planning estimate, not tax advice. Many self-employed owners start by setting aside 25–30% and then confirm the right figure with an accountant. Don’t automatically take 25–30% of every payment if your job costs are high. Ask whether the guideline should apply to profit. Consider a separate tax savings account and quarterly estimated taxes."})}
+      ${F({id:"h-acct",label:"Accountant",path:"habits.accountant",type:"text",ph:"Name, or ‘I’ll find an accountant by ___.’"})}
+      <h3>Quarterly reminder dates</h3><div class="grid2">${q}</div>
+      <p class="hint">Weekends and holidays can move the real due date. Confirm each year.</p></fieldset>
+    <fieldset class="well"><legend>Weekly 15-minute money check</legend>
+      <label class="check"><input type="checkbox" id="h-week" data-path="habits.weekly"${h.weekly?" checked":""}> <span>I will spend 15 minutes each week reviewing these three numbers.</span></label>
+      <ul class="hint" style="margin:0;padding-left:20px"><li>Cash in</li><li>Cash out</li><li>Jobs booked</li></ul>
+      <p class="hint">A simple habit you keep beats a complicated system you abandon. You can also glance at cash on hand in the same 15 minutes.</p></fieldset>
+    <fieldset class="well"><legend>Your tools and goal</legend>
+      <div class="grid2"><div class="field"><label for="h-tool">The tool I will use to track my money</label><select id="h-tool" data-path="habits.tool" data-rerender="1">${tools}</select></div>
+      ${h.tool==="Other"?F({id:"h-tool-o",label:"Which tool?",path:"habits.toolOther",type:"text"}):"<span></span>"}</div>
+      ${F({id:"h-goal",label:"My 90-day money goal (optional)",path:"habits.goal",type:"text"})}
+    </fieldset>
+    ${nav()}</section>`;
+}
+function bankText(h){ return h.bank==="have"?"Business account open":h.bank==="will"?("Will open one"+(h.bankDate?" by "+fmtDate(h.bankDate):"")):h.bank==="help"?"Needs help setting one up":"Not answered yet"; }
+function fmtDate(d){ const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(d); if(!m) return d; return new Date(+m[1],+m[2]-1,+m[3]).toLocaleDateString("en-US",{month:"long",day:"numeric",year:"numeric"}); }
+function termsText(h){ const t=h.terms.filter(x=>x!=="Other"); if(h.termsText.trim()) t.push(h.termsText.trim()); else if(h.terms.includes("Other")) t.push("Other"); return t.join("; ")||"Not set yet"; }
+function sourcesText(){ const t=state.sources.filter(x=>x!=="Other"); if(state.sources.includes("Other")) t.push(state.sourceOther.trim()||"Other"); return t.join(", ")||"Not chosen yet"; }
+function toolText(h){ return h.tool==="Other"?(h.toolOther.trim()||"Other"):(h.tool||"Not chosen yet"); }
+
+function keyFigures(c){
+  const e=c.scen&&c.scen.expected;
+  return [
+    {lbl:"Total startup",val:money(c.startupTotal),sub:c.startupTbdCount?`Includes ${money(c.startupTbd)} across ${plural(c.startupTbdCount,"line")} still TBD`:"All confirmed"},
+    {lbl:"Monthly costs",val:money(c.overhead),sub:c.opIncluded?`Includes owner’s pay of ${money(c.ownersPay)}`:"Owner’s pay not included"},
+    {lbl:"Price of "+c.core.name,val:c.hasPrice?money(c.core.price):"—",sub:c.hasPrice?`Gross profit per job: ${money(c.core.gross)}`:"Price one job to fill this in"},
+    {lbl:"Break-even",val:c.beOk?`${c.bePlan} ${jobsW(c.bePlan)}/month`:"—",sub:c.beOk?`${one(c.beExact)} exactly, rounded up`:"Needs a price with positive gross profit"},
+    {lbl:"Your plan",val:e?`${e.jobs} ${jobsW(e.jobs)}/month`:"—",sub:e?(c.beOk&&e.jobs>=c.bePlan?"At or above break-even":"Below break-even"):"Set your expected month in Step 6"},
+    {lbl:"Cash needed (first six months)",val:c.cashNeeded!=null?money(c.cashNeeded):"—",sub:c.cashNeeded==null?"Price one job to fill this in":(c.gap!=null?(c.gap<=0?`You have ${money(c.avail)}: ${money(c.spare)} to spare`:`You have ${money(c.avail)}: ${money(c.gap)} short`):"Startup plus deepest shortfall")},
+    {lbl:`${netLabel(c)}, at your plan`,val:e?money(e.net):"—",sub:e?`${e.jobs} ${jobsW(e.jobs)} a month · earn back startup: ${monthsText(e.months)}`:"Fill in your three scenarios",lead:true}
+  ];
+}
+function outcomes(c){
+  const h=state.habits;
+  return [
+    // Ticks come only from the student's real answers (v2): no tick for a shortfall, a planned bank account, or untouched presets.
+    ["Startup costs known",c.startupTotal>0&&state.maxStep>=3],["Monthly costs known",c.overhead>0&&state.maxStep>=4],
+    ["Runway funded",c.gap!=null&&c.gap<=0&&state.sources.length>0],["Offer priced",c.hasPrice],
+    ["Direct cost known",c.hasPrice&&(c.track==="product"?true:[state.svc.materials,state.svc.helpers,state.svc.otherDirect].some(x=>n(x)!=null))],
+    ["Break-even known",c.beOk],["Invoice and terms set",c.invoiceCount===6&&h.terms.length>0],
+    ["Weekly money habit",!!h.weekly],["Tax plan",n(h.taxPct)!=null],["Business bank account open",h.bank==="have"]
+  ];
+}
+function stepSnapshot(){
+  const c=compute(state); const h=state.habits;
+  const figs=keyFigures(c).map(f=>`<div class="fig${f.lead?" lead":""}"><span class="lbl">${esc(f.lbl)}</span><span class="val">${f.val}</span><span class="sub">${esc(f.sub)}</span></div>`).join("");
+  const sent=currentSentence(c);
+  const tbd=c.tbdCount?`<p><strong>Still being quoted (${c.tbdCount}):</strong> ${c.tbdList.map(t=>`${esc(t[0])} (${t[1]}, ${money(t[2])})`).join("; ")}.</p>`:`<p>No cost lines are marked TBD.</p>`;
+  const oc=outcomes(c).map(([t,ok])=>`<li class="${ok?"ok":"no"}"><span class="mk" aria-hidden="true">${ok?"✓":"○"}</span><span>${t}<span class="sr">${ok?": done":": not yet"}</span></span></li>`).join("");
+  return `<section class="step">${exampleBanner()}
+    <div class="shead"><p class="stepno">Step 9 of 9</p><h2 id="stitle" tabindex="-1">Your Money Snapshot</h2></div>
+    <div class="figs">${figs}</div>
+    <div class="well white">${tbd}</div>
+    <dl class="details">
+      <dt>First sales month</dt><dd>Month ${c.fm}</dd>
+      <dt>Cash picture</dt><dd>${c.cash?`${flagText(c.cash.flag)}: ${money(c.cash.required)} needed (startup + deepest shortfall${c.cashMode==="dollars"?", dollar projection":""})`:"Not calculated yet"}</dd>
+      <dt>Funding from</dt><dd>${esc(sourcesText())}${c.avail!=null?` · ${money(c.avail)} available now`:""}</dd>
+      <dt>Payment terms</dt><dd>${esc(termsText(h))}</dd>
+      <dt>Tax set-aside</dt><dd>${n(h.taxPct)!=null?esc(h.taxPct)+"% (planning estimate; confirm with an accountant)":"Not set yet"}</dd>
+      <dt>Accountant</dt><dd>${esc(h.accountant.trim()||"Not set yet")}</dd>
+      <dt>Business bank account</dt><dd>${esc(bankText(h))}</dd>
+      <dt>Money tracking tool</dt><dd>${esc(toolText(h))}</dd>
+      ${h.goal.trim()?`<dt>90-day money goal</dt><dd>${esc(h.goal.trim())}</dd>`:""}
+    </dl>
+    <div><h3>Module 6 checklist</h3><ul class="outcomes" style="margin-top:10px">${oc}</ul></div>
+    <p class="mindset">Confidence with money begins the moment you stop avoiding it.</p>
+    <div class="blueprint">
+      <h3>Add this to your Business Blueprint</h3>
+      <p class="print-hide">Copy your Money Snapshot sentence and key numbers into the Module 6 section of your Business Blueprint. Then return to the course and complete the short Module 6 check.</p>
+      <div class="field print-hide"><label for="sentence">Your snapshot sentence (you can edit it)</label>
+        <textarea id="sentence" data-sentence="1">${esc(sent||"")}</textarea>
+        ${sent?"":`<p class="hint" style="color:#D9D2C6">Finish pricing one job and your three scenarios, and we’ll write this for you.</p>`}
+        ${state.sentenceEdited?`<button type="button" class="link" data-act="resetSentence">Go back to the automatic sentence</button>`:""}
+      </div>
+      <p class="print-only" style="font-size:1.1rem">${esc(sent)}</p>
+      <div class="actions noprint">
+        <button type="button" class="btn cta" data-act="copySentence">Copy snapshot sentence</button>
+        <button type="button" class="btn ghost" data-act="copyKeys">Copy key numbers</button>
+        <button type="button" class="btn ghost" data-act="pdf">Download PDF</button>
+        <button type="button" class="btn ghost" data-act="excel">Download Excel</button>
+        <a class="btn ghost" href="${esc(COURSE_URL)}" target="_top" rel="noopener">Back to the course</a>
+      </div>
+      <p class="status noprint" id="copyStatus" role="status"></p>
+      <div id="manual" class="manual noprint" hidden></div>
+    </div>
+    ${nav()}</section>`;
+}
+
+/* ---------- Outputs (refreshed live) ---------- */
+function totalsHTML(label,total,tbd,count,confirmed,extra){
+  return `<p class="totline">${label}: <strong>${money(total)}</strong></p>`+
+    (count?`<p class="qual">Includes ${money(tbd)} across ${plural(count,"line")} still marked TBD. Confirmed so far: ${money(confirmed)}.</p>`:`<p class="qual">Everything here is confirmed.</p>`)+(extra||"");
+}
+const OUT = {
+  startupTotals:c=>totalsHTML("Total startup",c.startupTotal,c.startupTbd,c.startupTbdCount,c.startupConfirmed),
+  monthlyTotals:c=>totalsHTML("Total monthly costs",c.overhead,c.monthlyTbd,c.monthlyTbdCount,c.monthlyConfirmed,
+    `<p class="qual">${c.opIncluded?`Owner’s pay (${money(c.ownersPay)}) is included.`:"Owner’s pay is not included, so break-even will only cover bills."}</p>`),
+  fundingOut:c=>{
+    let h="";
+    if(c.runway==null) h+=`<p class="msg">Enter how many months of runway you want (minimum 3, ideally 6).</p>`;
+    else if(c.runway<3) h+=`<p class="msg">Less than 3 months is a thin cushion. Most new owners need at least 3.</p>`;
+    const [tb,tt]=tipParts("cashRequired","cash needed");
+    h+=`<div class="well white fit"><dl class="outs">
+      <dt>Startup costs</dt><dd>${money(c.startupTotal)}</dd>
+      <dt>Deepest shortfall before sales catch up</dt><dd>${c.cash?money(c.cash.shortfall):"—"}</dd>
+      <dt class="strong"><span class="fhead" style="display:inline-flex">Cash needed${tb}</span></dt><dd>${c.cashNeeded!=null?money(c.cashNeeded):"—"}</dd>
+      ${c.avail!=null?`<dt>Cash you entered</dt><dd>${money(c.avail)}</dd>`:""}</dl>${tt}
+      <p class="hint" style="margin-top:10px">Cash needed = your startup costs plus the deepest dip in your first six months, before sales catch up with monthly costs. Step 7 and your snapshot use this same number.</p></div>`;
+    if(c.cashNeeded==null){
+      h+=`<p class="msg">We’ll work out your cash needed once you price one job (next step). It will show here and in Step 7.</p>`;
+    } else if(c.gap!=null){
+      if(c.gap>0) h+=`<p class="msg warn">You need ${money(c.gap)} more than the cash you entered. You can phase purchases, adjust owner’s pay, or plan a slower start, then look again. Step 7 shows month by month where the low point is.</p>`;
+      else { let t=`Your cash covers what you need, with ${money(c.spare)} to spare.`;
+        if(c.runway!=null&&c.overhead>0){ const sm=c.spare/c.overhead;
+          t+= sm>=c.runway?` That spare is about ${one(sm)} months of monthly costs, which meets your ${plural(c.runway,"month")} runway goal.`
+                         :` That spare is about ${one(sm)} months of monthly costs. Your runway goal is ${plural(c.runway,"month")} (${money(c.runwayFunding)}), so treat the spare as your cushion if sales start slower than planned.`; }
+        h+=`<p class="msg">${t}</p>`; }
+    } else h+=`<p class="msg">Add the cash you can put in to see whether it covers this.</p>`;
+    return h; },
+  useExpected:c=>{ const x=iv(state.scen.expected); if(c.planned||!state.scen.t.expected||!x) return ""; return `<button type="button" class="btn ghost small" data-act="useExpected" data-n="${x}">Use my expected jobs (${x})</button>`; },
+  priceOut:c=>{
+    let h=`<div class="well white fit"><dl class="outs">
+      <dt>Time value</dt><dd>${money(c.timeValue)}</dd>
+      <dt>Direct cost per job</dt><dd>${money(c.direct)}</dd>
+      <dt>Share of monthly costs</dt><dd>${c.ohShare!=null?money(c.ohShare):"—"}</dd>
+      <dt>Cost to cover (before margin)</dt><dd>${money(c.ctc)}</dd>
+      <dt class="strong">Suggested price</dt><dd>${c.suggested!=null?money(c.suggested):"—"}</dd></dl>`;
+    if(c.ohShare==null) h+=`<p class="hint" style="margin-top:10px">Enter planned jobs to share monthly costs. Until then, the suggested price leaves monthly costs out.</p>`;
+    if(c.marginErr) h+=`<p class="msg warn" style="margin-top:10px">Margin needs to be under 100%. A 100% margin would mean the price is all cushion and none of the cost.</p>`;
+    return h+`</div>`; },
+  svcReset:c=>state.svc.finalOverride
+    ?`<button type="button" class="link" data-act="resetFinal">Reset to suggested price${c.autoFinal?` (${money(c.autoFinal)})`:""}</button>`
+    :`<p class="hint">Filled in from your suggested price. Change it if you want.</p>`,
+  svcMarket:c=>c.market?`<p class="msg${c.market.t==="bad"?" warn":""}">${c.market.msg}</p>`:"",
+  grossOut:c=>grossBlock(c.finalPrice,c.gross,c.leftAfter,c.ohShare,true),
+  prodOut:c=>{ if(!c.p) return ""; const P=c.p; let h=`<dl class="outs">
+      <dt>Direct cost per unit</dt><dd>${money(P.direct)}</dd><dt>Cost to cover</dt><dd>${money(P.ctc)}</dd>
+      <dt class="strong">Suggested price</dt><dd>${P.suggested!=null?money(P.suggested):"—"}</dd></dl>`;
+    if(P.marginErr) h+=`<p class="msg warn">Margin needs to be under 100%. A 100% margin would mean the price is all cushion and none of the cost.</p>`;
+    return h; },
+  prodReset:c=>!c.p?"":state.prod.finalOverride
+    ?`<button type="button" class="link" data-act="resetPFinal">Reset to suggested price${c.p.autoFinal?` (${money(c.p.autoFinal)})`:""}</button>`
+    :`<p class="hint">Filled in from your suggested price. Change it if you want.</p>`,
+  prodGross:c=>{ if(!c.p) return ""; const P=c.p; let h="";
+    if(P.market) h+=`<p class="msg${P.market.t==="bad"?" warn":""}">${P.market.msg}</p>`;
+    if(!(P.finalPrice>0)) return h+`<p class="msg">Enter a final price to see gross profit and break-even.</p>`;
+    h+=`<div class="hero-num"><span class="lbl">Gross profit per unit</span><span class="mid${P.gross<0?" neg":""}">${money(P.gross)}</span></div>`;
+    if(P.gross<0) h+=`<p class="msg warn">This price doesn’t cover the cost of making the product. Raise the price or lower unit, labor, or shipping costs.</p>`;
+    return h; },
+  coreChoice:c=>{ if(!c.bothPriced) return ""; const cur=c.track;
+    return `<fieldset class="well white"><legend>Which one is your core offer for the snapshot and projections?</legend><div class="checks">
+      <label class="check"><input type="radio" name="core" id="core-s" value="service" data-path="core"${cur==="service"?" checked":""}> <span>${esc((state.svc.name||"My core offer").trim()||"My core offer")} (service)</span></label>
+      <label class="check"><input type="radio" name="core" id="core-p" value="product" data-path="core"${cur==="product"?" checked":""}> <span>${esc((state.prod.name||"My product").trim()||"My product")} (product)</span></label></div></fieldset>`; },
+  beOut:c=>{
+    const m={noprice:"Enter a final price to see gross profit and break-even.",
+      zero:"At this price you break even on the job itself and have nothing left to cover monthly costs. Raise the price or lower job costs before we can calculate jobs needed.",
+      neg:"This price doesn’t cover the cost of delivering the job. Raise the price or lower materials, helpers, or other job costs before we can calculate break-even."}[c.beState];
+    if(m) return `<p class="msg warn">${m} <button type="button" class="link" data-act="goto" data-step="5">Go to Price one job</button></p>`;
+    if(c.beState==="nooverhead") return `<div class="hero-num"><span class="lbl">Break-even jobs per month</span><span class="big">0</span></div><p class="msg warn">You have $0 monthly overhead in the calculator, so any job with a positive gross profit is ahead. Double-check that insurance, software, and owner’s pay aren’t missing.</p>`;
+    const e=c.scen&&c.scen.expected, be=c.bePlan, g=c.core.gross;
+    const at=be*g-c.overhead, under=(be-1)*g-c.overhead;
+    return `<div class="be-pair"><div class="hero-num"><span class="lbl">Break-even</span><span class="big">${be}</span><span class="unit">${jobsW(be)}/month</span><span class="hint">${one(c.beExact)} exactly, rounded up to the next whole job</span></div>
+      <div class="hero-num"><span class="lbl">Your plan</span><span class="big">${e?e.jobs:"—"}</span><span class="unit">${e?jobsW(e.jobs)+"/month":""}</span><span class="hint">Your expected month (change it below)</span></div></div>
+      <p class="lede">At this price, ${be} ${jobsW(be)} a month covers your ${money(c.overhead)} monthly costs${c.opIncluded&&c.ownersPay>0?`, which include your ${money(c.ownersPay)} owner’s pay`:""}.</p>
+      <p class="msg">At ${be} ${jobsW(be)} a month you have about ${money(at)} left over.${be>=1?` At ${be-1}, you’d be ${money(-under)} short.`:""}</p>`; },
+  scenOut:c=>{
+    if(!c.scen) return "";
+    const ks=["slow","expected","great"], nm={slow:"Slow",expected:"Expected",great:"Great"};
+    const cell=(k,f)=>{ const s=c.scen[k]; return `<td class="${k==="expected"?"hl":""}">${s?f(s):"—"}</td>`; };
+    const row=(label,f)=>`<tr><td>${label}</td>${ks.map(k=>cell(k,f)).join("")}</tr>`;
+    let h=`<div class="tablewrap"><table class="scen"><caption class="sr">Slow, expected, and great month</caption><thead><tr><th scope="col">Per month</th>${ks.map(k=>`<th scope="col" class="${k==="expected"?"hl":""}">${nm[k]}${k==="expected"?" (your plan)":""}</th>`).join("")}</tr></thead><tbody>
+      ${row("Jobs",s=>s.jobs)}${row("Revenue",s=>money(s.rev))}${row("Direct costs",s=>money(s.dir))}${row("Gross profit",s=>money(s.gp))}
+      ${row(netLabel(c),s=>`<span class="${s.net<0?"neg-t":""}">${money(s.net)}</span>`)}
+      ${row("Months to earn back startup",s=>monthsText(s.months))}
+      </tbody></table></div><p class="hint swipecue" hidden>Swipe the table sideways to see every column.</p>`;
+    const notes=[];
+    ks.forEach(k=>{ const s=c.scen[k]; if(s&&s.net<=0) notes.push(`<strong>${nm[k]}:</strong> At this pace you don’t cover monthly costs yet.`); });
+    if(!state.scen.t.slow&&c.autoScen.expected===1) notes.push("Slow is set to 0, which means a month with no jobs. Change it to 1 if you expect at least one.");
+    const e=c.scen.expected;
+    if(e&&e.net>0&&c.startupTotal>0) notes.push(e.months<1?`At your plan, it takes less than 1 month of money left over to earn back your ${money(c.startupTotal)} startup.`:`At your plan, it takes about ${one(e.months)} months of money left over to earn back your ${money(c.startupTotal)} startup.`);
+    if(notes.length) h+=notes.map(x=>`<p class="msg">${x}</p>`).join("");
+    const [tb,tt]=tipParts("monthsBack","months to earn back startup");
+    return h+`<div class="fhead"><span class="hint">Months to earn back startup = startup ÷ what’s left over that month. Monthly costs include your owner’s pay when it’s switched on.</span>${tb}</div>${tt}`; },
+  cashOut:c=>{
+    if(c.cashBlocked) return `<p class="msg warn">Enter a final price on Price one job to project by jobs, or switch to Project by dollar sales. <button type="button" class="link" data-act="goto" data-step="5">Go to Price one job</button></p>`;
+    const k=c.cash; let h="";
+    if(c.pctClamped) h+=`<p class="msg warn">A 100% direct cost means there’s nothing left to cover monthly costs. Check the percentage.</p>`;
+    const [tb,tt]=tipParts("cashRequired","cash needed");
+    const icon={gap:"! ",ok:"✓ ",need:"$ "}[k.flag];
+    h+=`<div class="actions" style="align-items:center"><span class="flag ${k.flag}">${icon}${flagText(k.flag)}</span></div>
+      <div class="hero-num"><span class="fhead lbl">Cash needed${tb}</span>${tt}<span class="big">${money(k.required)}</span><span class="hint">Your startup costs (${money(c.startupTotal)}) plus the deepest shortfall (${money(k.shortfall)}) before sales catch up. Same number as Step 4.</span></div>`;
+    if(c.avail!=null){
+      h+= k.flag==="gap"
+        ?`<p class="msg warn">You entered ${money(c.avail)}. That’s ${money(k.required-c.avail)} short of the ${money(k.required)} you need at the low point. You can phase purchases, adjust owner’s pay, or plan a slower start.</p>`
+        :`<p class="msg">You entered ${money(c.avail)}. That covers the ${money(k.required)} you need at the low point, with ${money(c.avail-k.required)} to spare.</p>`;
+      h+=`<label class="check"><input type="checkbox" id="c-incl" data-path="cash.inclAvail"${state.cash.inclAvail!==false?" checked":""}> <span>Include my available cash (${money(c.avail)}) in the chart and table</span></label>`;
+    } else h+=`<p class="msg">Add the cash you can put in on Funding to see whether it covers this. <button type="button" class="link" data-act="goto" data-step="4">Go to Funding</button></p>`;
+    const capStart=k.offset?`Start is your ${money(k.offset)} minus the ${money(c.startupTotal)} startup paid up front`:`Start pays your ${money(c.startupTotal)} startup up front`;
+    h+=`<div class="well white chart">${chartSVG(k)}<p class="hint">${k.offset?"Cash in the bank":"Cash position"} at the end of each month. ${capStart}, and monthly costs of ${money(c.overhead)} show up every month.</p></div>`;
+    h+=cashTable(c);
+    return h; },
+  invCount:c=>`${c.invoiceCount} of 6 included.`
+};
+function grossBlock(price,gross,left,oh){
+  if(!(price>0)) return `<p class="msg">Enter a final price to see gross profit and break-even.</p>`;
+  const [tb,tt]=tipParts("grossProfit","gross profit");
+  let h=`<div class="hero-num"><span class="fhead lbl">Gross profit per job${tb}</span>${tt}<span class="big${gross<0?" neg":""}">${money(gross)}</span></div>
+    <p class="help">This is what’s left after the cost of delivering the job. It still has to cover your monthly costs (and your owner’s pay, if you included it) before anything is true profit.</p>`;
+  if(gross<0) h+=`<p class="msg warn">This price doesn’t cover the cost of delivering the job. Raise the price or lower materials, helpers, or other job costs before we can calculate break-even. You can still continue, but Jobs needed stays blocked until gross profit is positive.</p>`;
+  else if(gross===0) h+=`<p class="msg warn">At this price you break even on the job itself and have nothing left to cover monthly costs. Raise the price or lower job costs before we can calculate jobs needed.</p>`;
+  else if(left!=null) h+=`<p class="msg">After its ${money(oh)} share of monthly costs, this job leaves ${money(left)}.</p>`;
+  return h;
+}
+function chartSVG(k){
+  const off=k.offset||0;
+  const pts=[{l:"Start",v:k.start+off}].concat(k.months.map(m=>({l:"M"+m.m,v:m.cum+off})));
+  const W=640,H=290,pl=10,pr=10,pt=26,pb=46,iw=W-pl-pr,ih=H-pt-pb;
+  const mx=Math.max(0,...pts.map(p=>p.v)), mn=Math.min(0,...pts.map(p=>p.v)), rg=(mx-mn)||1;
+  const y=val=>pt+(mx-val)/rg*ih, y0=y(0), slot=iw/pts.length, bw=Math.min(54,slot*0.62);
+  let g="";
+  pts.forEach((p,i)=>{ const cx=pl+slot*i+slot/2, yv=y(p.v), top=Math.min(yv,y0), h=Math.max(1.5,Math.abs(yv-y0)), neg=p.v<0;
+    g+=`<rect x="${(cx-bw/2).toFixed(1)}" y="${top.toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" rx="3" fill="${neg?"#A33A32":"#292D30"}"/>`;
+    g+=`<text class="cv" x="${cx.toFixed(1)}" y="${(neg?top+h+15:top-7).toFixed(1)}" text-anchor="middle">${compact(p.v)}</text>`;
+    g+=`<text class="cl" x="${cx.toFixed(1)}" y="${H-8}" text-anchor="middle">${p.l==="Start"?"Start":"Month "+p.l.slice(1)}</text>`; });
+  g+=`<line x1="${pl}" x2="${W-pr}" y1="${y0.toFixed(1)}" y2="${y0.toFixed(1)}" stroke="#292D30" stroke-width="1.5"/>`;
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc("Cash position: "+pts.map(p=>(p.l==="Start"?"start":"month "+p.l.slice(1))+" "+money(p.v)).join(", "))}">${g}</svg>`;
+}
+function cashTable(c){
+  const k=c.cash, jobs=c.cashMode==="jobs", off=k.offset||0;
+  const posL=off?"Cash in the bank":"Cash position";
+  const td=(lab,val,cls)=>`<td data-label="${lab}"${cls?` class="${cls}"`:""}>${val}</td>`;
+  const rows=k.months.map(m=>`<tr><td>Month ${m.m}</td>${jobs?td("Jobs",m.jobs):""}${td("Sales",money(m.rev))}${td("Direct costs",money(m.dir))}${td("Monthly costs",money(c.overhead))}${td("Left over",money(m.net),m.net<0?"neg-t":"")}${td(posL,money(m.cum+off),m.cum+off<0?"neg-t":"")}</tr>`).join("");
+  return `<div class="tablewrap"><table class="cards"><caption class="sr">Six-month cash, month by month</caption><thead><tr><th scope="col">Month</th>${jobs?"<th scope=\"col\">Jobs</th>":""}<th scope="col">Sales</th><th scope="col">Direct costs</th><th scope="col">Monthly costs</th><th scope="col">Left over</th><th scope="col">${posL}</th></tr></thead>
+    <tbody><tr><td>${off?"Start (your cash minus startup)":"Start (startup paid)"}</td>${jobs?"<td></td>":""}<td></td><td></td><td></td><td></td>${td(posL,money(k.start+off),k.start+off<0?"neg-t":"")}</tr>${rows}</tbody></table></div>
+    <p class="hint swipecue" hidden>Swipe the table sideways to see every column.</p>
+    <p class="hint">Left over = sales minus direct costs and monthly costs${c.opIncluded&&c.ownersPay>0?" (which include your owner’s pay)":""}.</p>`;
+}
+const AUTO = {
+  svcFinal:{flag:"svc.finalOverride",val:c=>c.autoFinal},
+  prodFinal:{flag:"prod.finalOverride",val:c=>c.p?c.p.autoFinal:null},
+  prodOh:{flag:"prod.ohOverride",val:c=>c.autoOh==null?null:Math.round(c.autoOh)},
+  scenSlow:{flag:"scen.t.slow",val:c=>c.autoScen.slow},
+  scenExp:{flag:"scen.t.expected",val:c=>c.autoScen.expected},
+  scenGreat:{flag:"scen.t.great",val:c=>c.autoScen.great},
+  cashFm:{flag:"cash.fmT",val:c=>c.autoFm},
+  cashFj:{flag:"cash.fjT",val:c=>c.autoFj},
+  cashPct:{flag:"cash.pctT",val:c=>c.autoPct}
+};
+
+/* ---------- Render ---------- */
+const STEPS=[stepWelcome,stepBusiness,stepStartup,stepMonthly,stepFunding,stepPrice,stepJobs,stepCash,stepHabits,stepSnapshot];
+const main=$("#main");
+function renderStepper(){
+  const el=$("#stepper");
+  const items=STEP_NAMES.slice(1).map((nm,i)=>{ const k=i+1, cls=k===state.step?"cur":(k<=state.maxStep?"done":"future");
+    return `<li class="${cls}"><button type="button" class="sbtn" ${k<=state.maxStep?`data-act="goto" data-step="${k}"`:"disabled"} ${k===state.step?'aria-current="step"':""}><span class="n">${k}</span><span>${nm}</span></button></li>`; }).join("");
+  const opts=STEP_NAMES.slice(1).map((nm,i)=>{ const k=i+1; return k<=state.maxStep?`<option value="${k}"${k===state.step?" selected":""}>${k}. ${nm}</option>`:""; }).join("");
+  const pct=Math.round(state.step/9*100);
+  const plabel=state.step?`Step ${state.step} of 9`:"9 short steps · not started";
+  el.innerHTML=`<div class="stick"><div class="pbar" role="progressbar" aria-label="Progress" aria-valuemin="0" aria-valuemax="9" aria-valuenow="${state.step}" aria-valuetext="${plabel}"><span style="width:${pct}%"></span></div><p class="plabel">${plabel}</p><ol>${items}</ol></div>`+
+    (state.step?`<div class="mstep"><p>Step ${state.step} of 9: <strong>${STEP_NAMES[state.step]}</strong></p>${opts?`<label class="sr" for="jump">Jump to a step</label><select id="jump" data-jump="1">${opts}</select>`:""}</div>`:"");
+}
+let lastFocus=null;
+function renderStep(){
+  const fid=document.activeElement&&document.activeElement.id;
+  _tip=0;
+  main.innerHTML=STEPS[state.step]();
+  renderStepper(); refresh();
+  if(fid){ const f=document.getElementById(fid); if(f&&main.contains(f)) f.focus({preventScroll:true}); }
+}
+function refresh(){
+  const c=compute(state);
+  const fid=document.activeElement&&document.activeElement.id;
+  document.querySelectorAll("[data-out]").forEach(el=>{ const f=OUT[el.dataset.out]; if(!f) return; const h=f(c); if(el.__h!==h){ el.innerHTML=h; el.__h=h; } });
+  document.querySelectorAll("[data-auto]").forEach(el=>{ const a=AUTO[el.dataset.auto]; if(!a||get(state,a.flag)||document.activeElement===el) return; const x=a.val(c); el.value=x==null?"":(el.dataset.type==="money"?fmtIn(x):String(x)); });
+  document.querySelectorAll(".tablewrap").forEach(w=>{ const cue=w.nextElementSibling; if(cue&&cue.classList.contains("swipecue")) cue.hidden=!(w.scrollWidth>w.clientWidth+1); });
+  if(fid&&(document.activeElement===document.body||!document.activeElement)){ const f=document.getElementById(fid); if(f) f.focus({preventScroll:true}); }
+  const t=$("#totals");
+  if(state.step>=2&&state.lines.length){ t.hidden=false;
+    $("#totalsInner").innerHTML=`<span>Startup <b>${money(c.startupTotal)}</b></span><span>Monthly <b>${money(c.overhead)}</b></span>${c.tbdCount?`<span class="mini">${plural(c.tbdCount,"line")} still TBD</span>`:""}${c.hasPrice?`<span>Job price <b>${money(c.core.price)}</b></span>`:""}`;
+  } else t.hidden=true;
+  postHeight();
+}
+function postHeight(){ try{ window.parent.postMessage({type:"structure-m6-resize",height:document.documentElement.scrollHeight},"*"); }catch(e){} }
+function goTo(k){
+  if(k===2&&!state.industry){ k=1; }
+  state.step=Math.max(0,Math.min(9,k)); state.maxStep=Math.max(state.maxStep,state.step);
+  renderStep(); save();
+  try{ window.scrollTo({top:0}); }catch(e){ window.scrollTo(0,0); }
+  const h=$("#stitle"); if(h) h.focus({preventScroll:true});
+}
+function flash(el){ el.classList.remove("flash"); void el.offsetWidth; el.classList.add("flash"); announce("Amounts can’t be negative. Set to 0."); }
+function announce(t){ const l=$("#live"); l.textContent=""; setTimeout(()=>{ l.textContent=t; },30); }
+function cleanNum(el){ const x=n(el.value); if(x!=null&&x<0){ el.value="0"; flash(el); return "0"; } return el.value; }
+
+/* ---------- Events ---------- */
+main.addEventListener("input",e=>{
+  const el=e.target; if(el.type==="checkbox"||el.type==="radio"||el.tagName==="SELECT") return;
+  if(el.dataset.sentence){ state.sentence=el.value; state.sentenceEdited=true; save(); return; }
+  if(el.dataset.line){ const l=state.lines.find(x=>x.id===el.dataset.line); if(!l) return;
+    l[el.dataset.field]=el.dataset.field==="amt"?cleanNum(el):el.value;
+    if(el.dataset.field==="amt"&&l.kind==="opt"&&!l.on&&n(el.value)>0){ l.on=true; const cb=document.getElementById("on-"+l.id); if(cb){ cb.checked=true; cb.closest(".line").classList.remove("is-off"); } }
+    refresh(); save(); return; }
+  if(el.dataset.path){ const t=el.dataset.type; const val=(t&&t!=="text")?cleanNum(el):el.value;
+    set(state,el.dataset.path,val); if(el.dataset.flag) set(state,el.dataset.flag,String(val).trim()!=="");
+    refresh(); save(); }
+});
+main.addEventListener("focusout",e=>{ const el=e.target;
+  if(el&&el.tagName==="INPUT"&&(el.dataset.type==="money"||el.dataset.field==="amt")){ const f=fmtIn(el.value); if(f!==el.value) el.value=f; }
+  setTimeout(refresh,0); });
+document.addEventListener("change",e=>{
+  const el=e.target;
+  if(el.dataset.jump){ goTo(+el.value); return; }
+  if(!main.contains(el)) return;
+  if(el.type!=="checkbox"&&el.type!=="radio"&&el.tagName!=="SELECT") return;
+  if(el.dataset.line){ const l=state.lines.find(x=>x.id===el.dataset.line); if(!l) return;
+    l[el.dataset.field]=el.type==="checkbox"?el.checked:el.value; renderStep(); save(); return; }
+  if(el.dataset.inv!=null){ state.habits.invoice[+el.dataset.inv]=el.checked; refresh(); save(); return; }
+  if(el.dataset.list){ const arr=get(state,el.dataset.list); const i=arr.indexOf(el.value);
+    if(el.checked&&i<0) arr.push(el.value); if(!el.checked&&i>=0) arr.splice(i,1);
+    if(el.dataset.rerender) renderStep(); else refresh(); save(); return; }
+  if(el.dataset.path){ const val=el.type==="checkbox"?el.checked:el.value; set(state,el.dataset.path,val);
+    if(el.dataset.flag) set(state,el.dataset.flag,true);
+    if(el.dataset.rerender) renderStep(); else refresh(); save(); }
+});
+document.addEventListener("click",e=>{
+  const b=e.target.closest("[data-act]"); if(!b) return;
+  const a=b.dataset.act;
+  switch(a){
+    case "tip":{ const t=document.getElementById(b.getAttribute("aria-controls")); const open=b.getAttribute("aria-expanded")==="true"; b.setAttribute("aria-expanded",String(!open)); if(t) t.hidden=open; postHeight(); break; }
+    case "start": goTo(1); break;
+    case "next":
+      if(state.step===1&&!state.industry){ const er=$("#indErr"); if(er){ er.hidden=false; er.focus&&er.setAttribute("tabindex","-1"); er.focus(); } return; }
+      goTo(state.step+1); break;
+    case "back": goTo(state.step-1); break;
+    case "goto": goTo(+b.dataset.step); break;
+    case "industry":{ const id=b.dataset.id; if(state.industry===id) break;
+      if(state.lines.length&&!confirm(`Switch to ${IND[id].name}? Your startup and monthly cost lines will be replaced with the new starting list. Your other answers stay.`)) break;
+      state.industry=id; state.lines=buildLines(id,state.size); state.example=false;
+      if(!state.productTouched) state.productOn=id==="retail";
+      renderStep(); save(); break; }
+    case "size":{ const sz=b.dataset.size; if(state.size===sz) break;
+      if(state.industry&&state.lines.length&&!confirm(`Switch to ${SIZES[sz][0]}? Your startup and monthly cost lines will be replaced with the new starting list. Your other answers stay.`)) break;
+      state.size=sz; if(state.industry){ state.lines=buildLines(state.industry,sz); state.example=false; } renderStep(); save(); break; }
+    case "addCustom":{ const l={id:nid(),name:"",amt:"",period:b.dataset.period,kind:"custom",on:true,status:"confirmed",labor:false}; state.lines.push(l); renderStep(); const f=document.getElementById("nm-"+l.id); if(f) f.focus(); save(); break; }
+    case "removeLine": state.lines=state.lines.filter(l=>l.id!==b.dataset.id); renderStep(); save(); break;
+    case "resetFinal": state.svc.finalOverride=false; state.svc.finalPrice=""; refresh(); save(); break;
+    case "resetPFinal": state.prod.finalOverride=false; state.prod.finalPrice=""; refresh(); save(); break;
+    case "useExpected": state.svc.plannedJobs=String(b.dataset.n); renderStep(); save(); break;
+    case "cashMode": state.cash.mode=b.dataset.mode; renderStep(); save(); break;
+    case "resetSentence": state.sentenceEdited=false; state.sentence=""; renderStep(); save(); break;
+    case "copySentence":{ const ta=$("#sentence"); const t=(ta?ta.value:currentSentence(compute(state))).trim(); if(!t){ setStatus("Finish pricing one job first, then copy your sentence."); break; } copyText(t,"Copied your snapshot sentence."); break; }
+    case "copyKeys": copyText(keyText(compute(state)),"Copied your key numbers."); break;
+    case "pdf": window.print(); break;
+    case "excel": downloadExcel(); break;
+    case "loadExample":
+      if(hasData()&&!state.example&&!confirm("Load the Fresh Coat Painting example? It will replace the numbers you’ve entered on this device.")) break;
+      state=example(); goTo(1); break;
+    case "startOver":
+      if(!confirm("Start over? This clears every number you’ve entered on this device. Download your Excel file first if you want to keep it.")) break;
+      try{ localStorage.removeItem(STORE_KEY); }catch(_){}
+      state=defaults(); $("#saved").textContent=""; renderStep(); window.scrollTo(0,0); break;
+  }
+});
+
+/* ---------- Copy ---------- */
+function keyText(c){
+  const e=c.scen&&c.scen.expected;
+  const L=[`Money Snapshot: ${c.core.name}`,
+    `Total startup: ${money(c.startupTotal)}${c.startupTbdCount?` (includes ${money(c.startupTbd)} across ${plural(c.startupTbdCount,"line")} still TBD)`:""}`,
+    `Monthly costs: ${money(c.overhead)} (${c.opIncluded?"includes owner’s pay of "+money(c.ownersPay):"owner’s pay not included"})`,
+    `Job price: ${c.hasPrice?money(c.core.price):"not set"}${c.hasPrice?` · Gross profit per job: ${money(c.core.gross)}`:""}`,
+    `Break-even: ${c.beOk?`${c.bePlan} ${jobsW(c.bePlan)}/month (${one(c.beExact)} exactly)`:"not calculated yet"}`,
+    `Your plan: ${e?`${e.jobs} ${jobsW(e.jobs)}/month`:"not set yet"}`,
+    e?`${netLabel(c)} at your plan: ${money(e.net)} · months to earn back startup: ${monthsText(e.months)}`:"Expected month: not calculated yet"];
+  if(c.cash) L.push(`Cash needed (startup + deepest shortfall): ${money(c.cash.required)} · ${flagText(c.cash.flag)}${c.avail!=null?` · ${money(c.avail)} available`:""}`);
+  if(c.tbdCount) L.push(`Still TBD: ${c.tbdList.map(t=>t[0]).join(", ")}`);
+  return L.join("\n");
+}
+function setStatus(t){ const s=$("#copyStatus"); if(s) s.textContent=t; announce(t); }
+async function copyText(t,ok){
+  try{ if(!navigator.clipboard||!window.isSecureContext) throw 0; await navigator.clipboard.writeText(t); setStatus(ok); return; }catch(_){}
+  const ta=document.createElement("textarea"); ta.value=t; ta.setAttribute("readonly",""); ta.style.position="fixed"; ta.style.opacity="0"; document.body.appendChild(ta); ta.select();
+  let done=false; try{ done=document.execCommand("copy"); }catch(_){} ta.remove();
+  if(done){ setStatus(ok); return; }
+  const m=$("#manual"); if(m){ m.hidden=false; m.innerHTML=`<label for="manualText">Copy didn’t work here. Select this text and copy it.</label><textarea id="manualText" readonly>${esc(t)}</textarea>`; const x=$("#manualText"); x.focus(); x.select(); postHeight(); }
+}
+
+/* ---------- Excel ---------- */
+async function downloadExcel(){
+  if(!window.ExcelJS){ setStatus("The Excel tool didn’t load. Check your connection and try again, or use Download PDF."); return; }
+  const c=compute(state), h=state.habits, wb=new ExcelJS.Workbook(); wb.creator="structure";
+  const $f='"$"#,##0;-"$"#,##0';
+  const sheet=(name,cols)=>{ const ws=wb.addWorksheet(name); ws.columns=cols.map(([hd,w])=>({header:hd,width:w}));
+    const r=ws.getRow(1); r.font={bold:true,color:{argb:"FF292D30"}}; r.eachCell(cell=>{ cell.fill={type:"pattern",pattern:"solid",fgColor:{argb:"FFECE3D4"}}; cell.border={bottom:{style:"thin",color:{argb:"FF292D30"}}}; }); return ws; };
+  const kv=(ws,label,val,isMoney,note)=>{ const r=ws.addRow([label,val==null?"":(typeof val==="number"?Math.round(val*10)/10:val),note||""]); if(isMoney&&typeof val==="number"){ r.getCell(2).value=Math.round(val); r.getCell(2).numFmt=$f; } r.getCell(3).alignment={wrapText:true,vertical:"top"}; return r; };
+  const e=c.scen&&c.scen.expected;
+  let ws=sheet("Money Snapshot",[["Item",40],["Value",22],["Note",70]]);
+  kv(ws,"Core offer",c.core.name);
+  kv(ws,"Total startup",c.startupTotal,true,c.startupTbdCount?`Includes ${money(c.startupTbd)} across ${plural(c.startupTbdCount,"line")} still TBD`:"All confirmed");
+  kv(ws,"Monthly costs",c.overhead,true,c.opIncluded?"Includes owner’s pay":"Owner’s pay not included");
+  kv(ws,"Job price",c.hasPrice?c.core.price:null,true);
+  kv(ws,"Direct cost per job",c.core.direct,true);
+  kv(ws,"Gross profit per job",c.core.gross,true);
+  kv(ws,"Break-even jobs a month (exact)",c.beOk?Math.round(c.beExact*10)/10:"Not calculated");
+  kv(ws,"Break-even jobs a month (rounded up)",c.beOk?c.bePlan:"Not calculated");
+  kv(ws,"Your plan (expected jobs a month)",e?e.jobs:"");
+  kv(ws,netLabel(c)+" at your plan",e?e.net:null,true,c.opIncluded?"Monthly costs include owner’s pay":"");
+  kv(ws,"Months to earn back startup",e?monthsText(e.months):"");
+  kv(ws,"First sales month",c.fm);
+  kv(ws,"Cash needed (startup + deepest shortfall)",c.cash?c.cash.required:null,true,c.cash?flagText(c.cash.flag):"");
+  kv(ws,"Lines still TBD",c.tbdCount,false,c.tbdList.map(t=>t[0]).join(", "));
+  kv(ws,"Snapshot sentence",currentSentence(c));
+
+  const lineSheet=(name,ls,extra)=>{ const w=sheet(name,[["Cost",44],["Amount",16],["Status",12],["Type",16]]);
+    ls.forEach(l=>{ const r=w.addRow([l.name||"Unnamed cost",Math.round(v(l.amt)),l.status==="tbd"?"TBD":"Confirmed",l.kind==="req"?"Required":l.kind==="opt"?"Optional":"Your own"]); r.getCell(2).numFmt=$f; });
+    if(extra) extra(w); return w; };
+  lineSheet("Startup",c.once,w=>{ const r=w.addRow(["Total startup",Math.round(c.startupTotal),"",""]); r.font={bold:true}; r.getCell(2).numFmt=$f;
+    const r2=w.addRow(["Confirmed so far",Math.round(c.startupConfirmed),"",""]); r2.getCell(2).numFmt=$f; });
+  lineSheet("Monthly",c.mo,w=>{ const r0=w.addRow([`Owner’s pay${c.opIncluded?"":" (not in break-even)"}`,Math.round(c.ownersPay),state.ownersPay.status==="tbd"?"TBD":"Confirmed","Owner’s pay"]); r0.getCell(2).numFmt=$f;
+    const r=w.addRow(["Total monthly costs",Math.round(c.overhead),"",""]); r.font={bold:true}; r.getCell(2).numFmt=$f; });
+
+  ws=sheet("Funding",[["Item",40],["Value",22],["Note",60]]);
+  kv(ws,"Months of runway",c.runway==null?"Not entered":c.runway);
+  kv(ws,"Runway goal",c.runwayFunding,true,"Monthly costs × months of runway (a cushion goal)");
+  kv(ws,"Startup costs",c.startupTotal,true);
+  kv(ws,"Deepest shortfall before sales catch up",c.cash?c.cash.shortfall:null,true);
+  kv(ws,"Cash needed",c.cashNeeded,true,"Startup + deepest shortfall. Same number as the Six-Month Cash tab.");
+  kv(ws,"Cash available now",c.avail,true);
+  kv(ws,c.gap!=null&&c.gap>0?"Short by":"Spare",c.gap==null?null:Math.abs(c.gap),true,c.gap!=null&&c.gap>0?"Phase purchases, adjust owner’s pay, or plan a slower start, then look again.":"");
+  kv(ws,"Funding sources",sourcesText());
+
+  ws=sheet("Price One Job",[["Item",40],["Value",22],["Note",60]]);
+  const sv=state.svc;
+  kv(ws,"Job or offer name",sv.name);
+  kv(ws,"Hours to deliver",v(sv.hours)); kv(ws,"Hourly rate",v(sv.rate),true,"Sets the price only. Not a monthly cost.");
+  kv(ws,"Materials",v(sv.materials),true); kv(ws,"Helpers / subcontractors",v(sv.helpers),true); kv(ws,"Other direct costs",v(sv.otherDirect),true);
+  kv(ws,"Planned jobs per month",c.planned==null?"Not entered":c.planned); kv(ws,"Desired margin %",v(sv.margin));
+  kv(ws,"Time value",c.timeValue,true); kv(ws,"Direct cost per job",c.direct,true); kv(ws,"Share of monthly costs",c.ohShare,true);
+  kv(ws,"Cost to cover (before margin)",c.ctc,true); kv(ws,"Suggested price",c.suggested,true); kv(ws,"Final price",c.finalPrice||null,true);
+  kv(ws,"Gross profit per job",c.gross,true); kv(ws,"Left after share of monthly costs",c.leftAfter,true);
+  kv(ws,"Market range",(n(sv.mktLow)!=null&&n(sv.mktHigh)!=null)?`${money(n(sv.mktLow))} to ${money(n(sv.mktHigh))}`:"Not entered",false,c.market?c.market.msg:"");
+  if(c.p){ ws.addRow([]); kv(ws,"Product",state.prod.name||"My product"); kv(ws,"Direct cost per unit",c.p.direct,true); kv(ws,"Share of monthly costs per unit",c.p.oh,true);
+    kv(ws,"Suggested price",c.p.suggested,true); kv(ws,"Final price",c.p.finalPrice||null,true); kv(ws,"Gross profit per unit",c.p.gross,true);
+    kv(ws,"Core offer for projections",c.track==="product"?"Product":"Service"); }
+
+  ws=sheet("Projections",[["Scenario",16],["Jobs",10],["Revenue",14],["Direct costs",14],["Gross profit",14],["Left over",14],["Months to earn back",26]]);
+  if(c.scen) ["slow","expected","great"].forEach(k=>{ const s=c.scen[k]; if(!s) return; const r=ws.addRow([k[0].toUpperCase()+k.slice(1),s.jobs,Math.round(s.rev),Math.round(s.dir),Math.round(s.gp),Math.round(s.net),monthsText(s.months)]); [3,4,5,6].forEach(i=>r.getCell(i).numFmt=$f); if(k==="expected") r.font={bold:true}; });
+  else ws.addRow(["Not calculated yet. Enter a price with positive gross profit."]);
+
+  ws=sheet("Six-Month Cash",[["Month",22],["Jobs",10],["Sales",14],["Direct costs",14],["Monthly costs",14],["Left over",14],["Cash position",16]]);
+  if(c.cash){ const r0=ws.addRow(["Start (startup paid)","","","","","",Math.round(c.cash.start)]); r0.getCell(7).numFmt=$f;
+    c.cash.months.forEach(m=>{ const r=ws.addRow(["Month "+m.m,m.jobs==null?"":m.jobs,Math.round(m.rev),Math.round(m.dir),Math.round(c.overhead),Math.round(m.net),Math.round(m.cum)]); [3,4,5,6,7].forEach(i=>r.getCell(i).numFmt=$f); });
+    ws.addRow([]); const rr=ws.addRow(["Cash needed (startup + deepest shortfall)","","","","","",Math.round(c.cash.required)]); rr.font={bold:true}; rr.getCell(7).numFmt=$f;
+    if(c.avail!=null){ const ra=ws.addRow(["Cash available now","","","","","",Math.round(c.avail)]); ra.getCell(7).numFmt=$f; }
+    ws.addRow(["Flag",flagText(c.cash.flag)]); ws.addRow(["Mode",c.cashMode==="jobs"?"By jobs":"By dollar sales"]); }
+  else ws.addRow(["Not calculated yet. Enter a final price or switch to dollar sales."]);
+
+  ws=sheet("Habits",[["Item",34],["Answer",70]]);
+  [["Business bank account",bankText(h)],["Invoice must-haves",`${c.invoiceCount} of 6: ${INVOICE.filter((_,i)=>h.invoice[i]).join(", ")}`],["Payment terms",termsText(h)],
+   ["Tax set-aside %",n(h.taxPct)!=null?h.taxPct+"% (planning estimate, not tax advice)":"Not set"],["Accountant",h.accountant||"Not set"],
+   ["Quarterly reminders",h.quarters.join("; ")],["Weekly 15-minute check",h.weekly?"Yes: cash in, cash out, jobs booked":"Not yet"],
+   ["Money tracking tool",toolText(h)],["90-day money goal",h.goal||""]].forEach(r=>{ const x=ws.addRow(r); x.getCell(2).alignment={wrapText:true}; });
+
+  const label=(sv.name&&sv.name.trim()&&sv.name.trim()!=="My core offer")?sv.name:(c.ind?c.ind.name:"");
+  const safe=label.replace(/[^A-Za-z0-9]+/g,"_").replace(/^_|_$/g,"").slice(0,40);
+  const fname=safe?`Money_Snapshot_${safe}.xlsx`:"Money_Snapshot_Structure_Launch.xlsx";
+  try{ const buf=await wb.xlsx.writeBuffer(); const blob=new Blob([buf],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
+    const url=URL.createObjectURL(blob); const a=document.createElement("a"); a.href=url; a.download=fname; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),4000);
+    setStatus("Excel file downloaded."+(window.self!==window.top?" If nothing downloaded, open this page in a new tab and try again.":""));
+  }catch(err){ setStatus("The Excel file couldn’t be created here. Open this page in a new tab and try again, or use Download PDF."); }
+}
+
+/* ---------- Init ---------- */
+(function init(){
+  let framed=false; try{ framed=window.self!==window.top; }catch(e){ framed=true; }
+  if(framed){ const fb=$("#framebar"); fb.hidden=false; $("#openNew").href=location.href; }
+  if(state.step===2&&!state.industry) state.step=1;
+  renderStep();
+  if(state.maxStep>0) $("#saved").textContent="Saved on this device";
+  window.addEventListener("resize",postHeight);
+  if(window.ResizeObserver) new ResizeObserver(postHeight).observe(document.body);
+  window.addEventListener("load",postHeight);
+})();
+})();
+</script>
+</body>
+</html>
