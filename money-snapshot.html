@@ -322,7 +322,7 @@ footer{max-width:1120px;margin:0 auto;padding:22px 20px 34px;color:var(--stone);
 
 /* ---------- Constants ---------- */
 // TODO(Blimi): Replace with the exact Module 6 lesson URL when you have it.
-const COURSE_URL = "https://www.blimiadler.com/products/launch-mode-by-pivot-yes";
+const COURSE_URL = "https://www.structurefirm.com/products/launch-mode-by-structure";
 const STORE_KEY = "structure-launch-m6-money-snapshot-v1";
 const SCHEMA = 1;
 const STEP_NAMES = ["Welcome","Your business","Startup costs","Monthly costs","Funding","Price one job","Jobs needed","Cash picture","Money habits","Your snapshot"];
@@ -654,7 +654,7 @@ function stepWelcome(){
   const resume=state.maxStep>1?`<button type="button" class="btn ghost" data-act="goto" data-step="${state.step>0?state.step:state.maxStep}">Pick up where you left off</button>`:"";
   return `<section class="step">
     <h1 id="stitle" tabindex="-1">Module 6: Your Money Snapshot</h1>
-    <p class="lede">This calculator does the math. You enter the numbers you have, and mark anything you’re still quoting. By the end you’ll have a price for one real job, the number of jobs you need each month, and a one-page Money Snapshot to paste into your Business Blueprint.</p>
+    <p class="lede">This calculator does the math. You enter the numbers you have, and mark anything you’re still quoting. By the end you’ll have a price for one real job, the number of jobs you need each month, and a one-page Money Snapshot to paste into your business plan.</p>
     <p class="help">Estimates are fine. You can come back and replace them with quotes.</p>
     <div class="actions"><button type="button" class="btn cta" data-act="start">Start with my numbers</button><button type="button" class="btn ghost" data-act="loadExample">See it with a sample painting business</button>${resume}</div>
     <p class="hint">Your work is saved in this browser on this device. It is not sent to us. Use the same browser when you come back, or download your Excel file.</p>
@@ -913,8 +913,8 @@ function stepSnapshot(){
     <div><h3>Module 6 checklist</h3><ul class="outcomes" style="margin-top:10px">${oc}</ul></div>
     <p class="mindset">Confidence with money begins the moment you stop avoiding it.</p>
     <div class="blueprint">
-      <h3>Add this to your Business Blueprint</h3>
-      <p class="print-hide">Copy your Money Snapshot sentence and key numbers into the Module 6 section of your Business Blueprint. Then return to the course and complete the short Module 6 check.</p>
+      <h3>Add this to your business plan</h3>
+      <p class="print-hide">Copy your Money Snapshot sentence and key numbers into the Module 6 section of your business plan. Then return to the course and complete the short Module 6 check.</p>
       <div class="field print-hide"><label for="sentence">Your snapshot sentence (you can edit it)</label>
         <textarea id="sentence" data-sentence="1">${esc(sent||"")}</textarea>
         ${sent?"":`<p class="hint" style="color:#D9D2C6">Finish pricing one job and your three scenarios, and we’ll write this for you.</p>`}
